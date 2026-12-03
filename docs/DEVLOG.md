@@ -15,6 +15,14 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-03: Toot Run art style test (toy / cel / voxel)
+**What:** a dev flag `--style=flat|toy|cel|voxel` that renders the same game in four styles. Comparison sheets of Pine Creek, Red Canyon and the menu were sent to Keval. The default stays flat until he picks.
+**How:** `scripts/style/art_style.gd`: every procedural mesh passes through `ArtStyle.process` in `Meshes._finish`. Toy/cel get smooth normals and an inverted-hull outline pass (`shaders/outline.gdshader`). Voxel rebuilds each mesh from cubes (surface sampled into a grid, hidden faces dropped, light baked per face), the animal and the donut included. Lighting per style is in `shaders/style_light.gdshaderinc` (wrapped soft / 3 bands / lambert); water and banks get crisp foam, or blocky patterns and terraces.
+**Found:** the older cone/cylinder/sphere builders wind triangles inside out. Flat shading hid it; outlines exposed it. `ArtStyle._fix_inside_out` flips a mesh when most of its triangles face its spine.
+**Next:** Keval picks a style; then the style pass becomes real (props redesigned for it, not just filtered), then toot charge jump → upgrades + waterfall gates → new obstacles and food power-ups.
+
+---
+
 ## 2026-12-03: Toot Run v0.2: curved world, waterfalls, biomes, sections, duck, juice
 **What:** curved world; real 7 m waterfalls you fly off; three biomes (Pine Creek, Red Canyon, Jungle Falls) switching at each waterfall; 19 hand-made sections in place of random rows; swipe down to duck under footbridges and fallen trunks; squash and stretch, head turns and toot strain on the animal; slow-mo + FOV punch on PERFECT; speed lines, coin sparkles, waterfall spray, camera roll; far hills in place of the snowy mountains. Details in `docs/TOOT_RUN.md`.
 **Why:** Keval wants it to look polished (Subway Surfers as the bar), not like a generic AI-made game, and asked for the best version to try. We agreed: stay on Godot for native performance.

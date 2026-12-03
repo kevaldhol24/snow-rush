@@ -41,6 +41,11 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 
 [shader_globals]
 
+art_style={
+"type": "int",
+"value": 0
+}
+
 flow={
 "type": "float",
 "value": 0.0

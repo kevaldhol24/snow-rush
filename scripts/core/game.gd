@@ -61,6 +61,7 @@ var _last_toot := -1
 
 func _ready() -> void:
 	randomize()
+	ArtStyle.set_from_args()
 	_setup_environment()
 	river = River.new()
 	add_child(river)
@@ -239,6 +240,14 @@ func _setup_environment() -> void:
 	sun.shadow_bias = 0.05
 	sun.shadow_blur = 2.0
 	add_child(sun)
+	match ArtStyle.style:
+		1: # toy: brighter fill, very soft shadows
+			env.ambient_light_energy = 0.8
+			sun.shadow_blur = 4.0
+			env.tonemap_exposure = 1.05
+		2: # cel: flatter fill so the bands read
+			env.ambient_light_energy = 0.45
+			sun.light_energy = 1.6
 	hills = MeshInstance3D.new()
 	hills.mesh = RiverMeshes.hills()
 	hills_mat = hills.mesh.surface_get_material(0)
@@ -519,6 +528,12 @@ func _target_speed() -> float:
 	return START_SPEED + (MAX_SPEED - START_SPEED) * (1.0 - exp(-run_time / 75.0))
 
 func _play_step(delta: float) -> void:
+	if "--still" in OS.get_cmdline_user_args():
+		river.update(dist)
+		raft.step(delta, false)
+		croc.visible = false
+		ui.update_hud(int(score), run_coins, int(dist), speed, {"magnet": [0.0, 1.0]})
+		return
 	run_time += delta
 	speed_mod = move_toward(speed_mod, 1.0, 0.25 * delta)
 	speed = move_toward(speed, _target_speed() * speed_mod, 8.0 * delta)

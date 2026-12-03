@@ -7,6 +7,7 @@ global uniform vec4 fog_color : source_color;
 global uniform float fog_start;
 global uniform float fog_end;
 #include "res://shaders/river_world.gdshaderinc"
+#include "res://shaders/style_light.gdshaderinc"
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform bool use_vertex_color = true;
@@ -72,8 +73,19 @@ void fragment() {
 		float r = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 		em += vec3(1.0) * r * rim_strength;
 	}
+	if (art_style == 1) {
+		col = mix(col, vec3(1.0), 0.12); // pastel
+	} else if (art_style == 2) {
+		float l = dot(col, vec3(0.3, 0.59, 0.11));
+		col = clamp(mix(vec3(l), col, 1.25), 0.0, 1.0); // punchier
+	}
 	ALBEDO = col * (1.0 - f);
 	EMISSION = mix(em, fog_color.rgb, f);
 	ROUGHNESS = roughness;
 	METALLIC = metallic;
+}
+
+void light() {
+	DIFFUSE_LIGHT += style_diffuse(NORMAL, LIGHT, ATTENUATION, LIGHT_COLOR);
+	SPECULAR_LIGHT += style_specular(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION) * (1.0 - roughness);
 }

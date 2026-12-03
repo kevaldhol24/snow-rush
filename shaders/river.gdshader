@@ -6,6 +6,7 @@ global uniform vec4 fog_color : source_color;
 global uniform float fog_start;
 global uniform float fog_end;
 #include "res://shaders/river_world.gdshaderinc"
+global uniform int art_style;
 
 uniform float half_width = 6.5;
 uniform vec3 deep : source_color = vec3(0.04, 0.42, 0.58);
@@ -44,6 +45,9 @@ void vertex() {
 
 void fragment() {
 	vec2 p = vec2(v_flat.x, v_flat.z - flow);
+	if (art_style == 3) {
+		p = floor(p * 2.0) / 2.0; // blocky water
+	}
 	float n = vnoise(p * vec2(0.6, 0.12)) * 0.6 + vnoise(p * vec2(1.7, 0.4) + TIME * 0.2) * 0.4;
 	float k = smoothstep(pal_d + 1.0, pal_d + 4.0, flow - v_flat.z);
 	vec3 col = mix(mix(deep, deep_b, k), mix(shallow, shallow_b, k), smoothstep(0.25, 0.85, n));
@@ -57,6 +61,9 @@ void fragment() {
 	// waterfalls: fast white sheets going over, churned water under
 	float sheet = vnoise(vec2(p.x * 3.0, p.y * 0.6 + TIME * 6.0));
 	foam = max(foam, v_drop * mix(0.55, 1.0, sheet));
+	if (art_style == 2 || art_style == 3) {
+		foam = step(0.45, foam); // crisp foam
+	}
 	col = mix(col, foam_col, foam);
 	// a little sky glint at grazing angles
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);

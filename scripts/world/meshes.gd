@@ -39,6 +39,7 @@ static func mat(key: String = "vc") -> ShaderMaterial:
 		"ice":
 			m.set_shader_parameter("roughness", 0.15)
 			m.set_shader_parameter("rim_strength", 0.25)
+	ArtStyle.with_outline(m)
 	_mats[key] = m
 	return m
 
@@ -84,7 +85,7 @@ static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector
 
 static func _finish(st: SurfaceTool) -> ArrayMesh:
 	st.generate_normals()
-	return st.commit()
+	return ArtStyle.process(st.commit())
 
 static func _begin() -> SurfaceTool:
 	var st := SurfaceTool.new()

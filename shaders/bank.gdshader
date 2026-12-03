@@ -6,6 +6,7 @@ global uniform vec4 fog_color : source_color;
 global uniform float fog_start;
 global uniform float fog_end;
 #include "res://shaders/river_world.gdshaderinc"
+global uniform int art_style;
 
 uniform float water_edge = 6.5;
 uniform vec3 grass_a : source_color = vec3(0.30, 0.58, 0.22);
@@ -35,12 +36,18 @@ float vnoise(vec2 p) {
 
 void vertex() {
 	v_flat = VERTEX;
+	if (art_style == 3) {
+		VERTEX.y = floor(VERTEX.y / 0.5 + 0.5) * 0.5; // terraces
+	}
 	VERTEX.y += level_at(flow - VERTEX.z);
 	VERTEX = bend(VERTEX);
 }
 
 void fragment() {
 	vec2 p = vec2(v_flat.x, v_flat.z - flow);
+	if (art_style == 3) {
+		p = floor(p * 1.0);
+	}
 	float k = smoothstep(pal_d + 1.0, pal_d + 4.0, flow - v_flat.z);
 	float n = vnoise(p * 0.25) * 0.6 + vnoise(p * 0.9) * 0.4;
 	vec3 grass = mix(mix(grass_a, grass_a2, k), mix(grass_b, grass_b2, k), n);

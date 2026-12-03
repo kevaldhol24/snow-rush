@@ -57,6 +57,7 @@ var toot_fx: CPUParticles3D
 var splash_fx: CPUParticles3D
 var wake_fx: CPUParticles3D
 var shadow: MeshInstance3D
+var voxel_donut: MeshInstance3D
 var _t := 0.0
 var _lane_prev_x := 0.0
 
@@ -85,6 +86,7 @@ func _build_raft() -> void:
 	torus.position.y = 0.4
 	icing_mat = ShaderMaterial.new()
 	icing_mat.shader = preload("res://shaders/donut.gdshader")
+	ArtStyle.with_outline(icing_mat)
 	torus.material_override = icing_mat
 	body.add_child(torus)
 	var deck := MeshInstance3D.new()
@@ -125,6 +127,13 @@ func _build_raft() -> void:
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	body.add_child(mmi)
+	if ArtStyle.style == 3:
+		# voxel: the donut, deck and sprinkles rebuilt from blocks in one mesh
+		torus.visible = false
+		deck.visible = false
+		mmi.visible = false
+		voxel_donut = MeshInstance3D.new()
+		body.add_child(voxel_donut)
 	# soft shadow on the water
 	shadow = MeshInstance3D.new()
 	var q := QuadMesh.new()
@@ -156,24 +165,79 @@ func set_animal(id: String) -> void:
 		animal.queue_free()
 	var scene: PackedScene = load("res://assets/animals/%s.glb" % id)
 	animal = scene.instantiate()
+	if ArtStyle.style == 3:
+		# rebuild the model from blocks
+		var mis := animal.find_children("*", "MeshInstance3D", true, false)
+		if not mis.is_empty():
+			var mi: MeshInstance3D = mis[0]
+			var merged := _merged(animal)
+			for other in mis:
+				other.queue_free()
+			var vm := MeshInstance3D.new()
+			vm.mesh = ArtStyle.voxelize(merged, 20.0)
+			animal.add_child(vm)
 	animal.position.y = 0.06
 	animal.scale = Vector3.ONE * 1.2
 	animal.rotation.y = PI # the models face +z; we ride towards -z
 	body.add_child(animal)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = false
-	mat.roughness = 0.75
-	mat.rim_enabled = true
-	mat.rim = 0.35
-	mat.rim_tint = 0.4
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/world.gdshader")
+	mat.set_shader_parameter("curved", false)
+	mat.set_shader_parameter("roughness", 0.7)
+	mat.set_shader_parameter("rim_strength", 0.25)
+	ArtStyle.with_outline(mat)
 	for mi in animal.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat
+
+## All of a model's meshes in one, in the model's space (for the voxel style).
+func _merged(root: Node3D) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		var xf: Transform3D = root.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform if root.is_inside_tree() else (mi as MeshInstance3D).transform
+		for sidx in m.get_surface_count():
+			st.append_from(m, sidx, xf)
+	return st.commit()
 
 func set_raft(id: String) -> void:
 	var d := Save.raft_def(id)
 	icing_mat.set_shader_parameter("icing", d.icing)
 	icing_mat.set_shader_parameter("dough", d.dough)
+	if voxel_donut:
+		voxel_donut.mesh = _voxel_donut(d.icing, d.dough)
+		voxel_donut.material_override = Meshes.mat("vc")
+
+## Donut + deck + sprinkles as one coloured mesh, then turned into blocks.
+func _voxel_donut(icing: Color, dough: Color) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.82
+	tm.outer_radius = 1.5
+	var arr := tm.get_mesh_arrays()
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var cols := [Color(1, 1, 1), Color(1, 0.82, 0.25), Color(0.31, 0.76, 0.97), Color(0.49, 0.85, 0.34)]
+	for i in idx:
+		var v := verts[i]
+		var a := atan2(v.z, v.x)
+		var drip := 0.02 + 0.06 * sin(a * 9.0)
+		var c := icing if v.y > drip else dough
+		if v.y > 0.25 and int(floor(a * 12.0)) % 5 == 0:
+			c = cols[int(floor(a * 7.0 + 10.0)) % cols.size()]
+		st.set_color(c)
+		st.add_vertex(v + Vector3(0, 0.4, 0))
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.0
+	cm.bottom_radius = 1.0
+	cm.height = 0.12
+	var ca := cm.get_mesh_arrays()
+	var cv: PackedVector3Array = ca[Mesh.ARRAY_VERTEX]
+	for i in (ca[Mesh.ARRAY_INDEX] as PackedInt32Array):
+		st.set_color(Color(0.79, 0.54, 0.24))
+		st.add_vertex(cv[i] + Vector3(0, 0.22, 0))
+	return ArtStyle.voxelize(st.commit(), 24.0)
 
 func _puff_mesh(col: Color, size: float) -> QuadMesh:
 	var q := QuadMesh.new()
