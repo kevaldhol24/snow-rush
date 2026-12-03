@@ -2,6 +2,11 @@
 
 An endless river runner. An animal from Fart Rafting rides a donut raft down a river. It toots to jump, flips in the air and tries to stay ahead of a crocodile. This branch reuses Snow Rush's Godot project (CI, export, UI kit, mesh helpers, fog shader, pooling, dev tools). The snowboard game stays on `main`.
 
+## Builds
+Every push to `toot-runner` triggers CI (`.github/workflows/android.yml`), which:
+- puts the debug APK on the **`toot-run-latest`** pre-release: https://github.com/kevaldhol24/snow-rush/releases/tag/toot-run-latest (it's replaced each time)
+- exports the **Web** preset (single-threaded, so it needs no special headers) to the `gh-pages` branch: https://kevaldhol24.github.io/snow-rush/ (Settings → Pages must point at `gh-pages` / root)
+
 ## Controls (one finger)
 | Input | On the water | In the air |
 |---|---|---|

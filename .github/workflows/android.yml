@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK + web
 
 on:
   push:
@@ -7,6 +7,9 @@ on:
 
 env:
   GODOT_VERSION: 4.3
+
+permissions:
+  contents: write
 
 jobs:
   apk:
@@ -26,7 +29,7 @@ jobs:
           path: |
             ~/godot
             ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}
+          key: godot-${{ env.GODOT_VERSION }}-web
 
       - name: Download Godot + Android templates
         if: steps.cache-godot.outputs.cache-hit != 'true'
@@ -37,7 +40,7 @@ jobs:
           unzip -q Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip && rm *.zip
           mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot
           wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
-          unzip -oj -q Godot_v${GODOT_VERSION}-stable_export_templates.tpz 'templates/android_debug.apk' 'templates/android_release.apk' 'templates/version.txt' -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          unzip -oj -q Godot_v${GODOT_VERSION}-stable_export_templates.tpz 'templates/android_debug.apk' 'templates/android_release.apk' 'templates/web_nothreads_release.zip' 'templates/web_nothreads_debug.zip' 'templates/version.txt' -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
           rm *.tpz
 
       - name: Configure Android export
@@ -68,3 +71,31 @@ jobs:
         with:
           name: TootRun-apk
           path: build/TootRun.apk
+
+      # Toot Run: a fixed download link (no login, no zip) + the web build on GitHub Pages
+      - name: Publish APK as a release
+        if: github.ref == 'refs/heads/toot-runner'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete toot-run-latest -y --cleanup-tag || true
+          gh release create toot-run-latest build/TootRun.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Toot Run prototype (latest)" \
+            --notes "Debug APK from ${GITHUB_SHA::7} on toot-runner. Play in the browser: https://kevaldhol24.github.io/snow-rush/"
+
+      - name: Export web build
+        if: github.ref == 'refs/heads/toot-runner'
+        run: |
+          mkdir -p build/web
+          ~/godot/godot --headless --path . --export-release "Web" build/web/index.html
+          touch build/web/.nojekyll
+          ls -la build/web
+
+      - name: Publish web build to gh-pages
+        if: github.ref == 'refs/heads/toot-runner'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ github.token }}
+          publish_dir: build/web
+          force_orphan: true
+          commit_message: Toot Run web build

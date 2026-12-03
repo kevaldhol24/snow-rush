@@ -15,6 +15,13 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-03: Toot Run builds: APK release + GitHub Pages
+**What:** CI on `toot-runner` now publishes the APK as the `toot-run-latest` pre-release and the web build to `gh-pages` (https://kevaldhol24.github.io/snow-rush/). Added a "Web" export preset (no threads, Compatibility renderer).
+**Why:** Keval couldn't find the APK. The Actions artifact is a zip at the bottom of the run page, needs a login and doesn't show in the mobile app.
+**Result:** the local web export (39 MB, mostly the 35 MB engine wasm) boots and plays in headless Chrome.
+
+---
+
 ## 2026-12-03: Toot Run prototype (branch `toot-runner`)
 **Phase:** side project, prototype · **Commits:** this commit · **Build:** CI debug APK from the `toot-runner` branch (`TootRun-apk` artifact)
 **What:** a new game on this Godot project. An endless 3-lane river runner with Fart Rafting's animals on a donut raft: swipe = lane, tap = toot jump, tap in the air = air toot, hold in the air = flip, toot meter, ramps, coins, toot beans, magnet, a croc that closes in on each bump, shop (10 animals, 5 icings, 4 upgrades), revive. Details: `docs/TOOT_RUN.md`.
