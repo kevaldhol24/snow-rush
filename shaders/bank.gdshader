@@ -1,15 +1,26 @@
-// River banks: grassy meadow with dirt patches and a rocky edge down to the water. Scrolls with `flow`.
+// River banks: meadow / sand with patches and a rocky edge down to the water. Stepped at falls, curved.
 shader_type spatial;
 render_mode world_vertex_coords, diffuse_lambert, cull_disabled;
 
 global uniform vec4 fog_color : source_color;
 global uniform float fog_start;
 global uniform float fog_end;
+#include "res://shaders/river_world.gdshaderinc"
 
-uniform float flow = 0.0;
 uniform float water_edge = 6.5;
+uniform vec3 grass_a : source_color = vec3(0.30, 0.58, 0.22);
+uniform vec3 grass_b : source_color = vec3(0.50, 0.76, 0.30);
+uniform vec3 dirt : source_color = vec3(0.55, 0.45, 0.30);
+uniform vec3 stone_a : source_color = vec3(0.45, 0.43, 0.41);
+uniform vec3 stone_b : source_color = vec3(0.62, 0.60, 0.57);
+uniform vec3 grass_a2 : source_color = vec3(0.30, 0.58, 0.22);
+uniform vec3 grass_b2 : source_color = vec3(0.50, 0.76, 0.30);
+uniform vec3 dirt2 : source_color = vec3(0.55, 0.45, 0.30);
+uniform vec3 stone_a2 : source_color = vec3(0.45, 0.43, 0.41);
+uniform vec3 stone_b2 : source_color = vec3(0.62, 0.60, 0.57);
+uniform float pal_d = 1e9;
 
-varying vec3 v_world;
+varying vec3 v_flat;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -23,18 +34,21 @@ float vnoise(vec2 p) {
 }
 
 void vertex() {
-	v_world = VERTEX;
+	v_flat = VERTEX;
+	VERTEX.y += level_at(flow - VERTEX.z);
+	VERTEX = bend(VERTEX);
 }
 
 void fragment() {
-	vec2 p = vec2(v_world.x, v_world.z - flow);
+	vec2 p = vec2(v_flat.x, v_flat.z - flow);
+	float k = smoothstep(pal_d + 1.0, pal_d + 4.0, flow - v_flat.z);
 	float n = vnoise(p * 0.25) * 0.6 + vnoise(p * 0.9) * 0.4;
-	vec3 grass = mix(vec3(0.30, 0.58, 0.22), vec3(0.50, 0.76, 0.30), n);
-	float dirt = smoothstep(0.72, 0.85, vnoise(p * 0.12 + 7.0));
-	grass = mix(grass, vec3(0.55, 0.45, 0.30), dirt * 0.7);
-	float ax = abs(v_world.x);
+	vec3 grass = mix(mix(grass_a, grass_a2, k), mix(grass_b, grass_b2, k), n);
+	float patch = smoothstep(0.72, 0.85, vnoise(p * 0.12 + 7.0));
+	grass = mix(grass, mix(dirt, dirt2, k), patch * 0.7);
+	float ax = abs(v_flat.x);
 	float rocky = 1.0 - smoothstep(water_edge + 0.2, water_edge + 1.4 + n * 0.8, ax);
-	vec3 stone = mix(vec3(0.45, 0.43, 0.41), vec3(0.62, 0.6, 0.57), vnoise(p * 1.6));
+	vec3 stone = mix(mix(stone_a, stone_a2, k), mix(stone_b, stone_b2, k), vnoise(p * 1.6));
 	vec3 col = mix(grass, stone, rocky);
 	float dist = length(VERTEX);
 	float f = smoothstep(fog_start, fog_end, dist);

@@ -41,6 +41,31 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 
 [shader_globals]
 
+flow={
+"type": "float",
+"value": 0.0
+}
+curve_down={
+"type": "float",
+"value": 0.0012
+}
+curve_side={
+"type": "float",
+"value": 0.0
+}
+falls_d={
+"type": "vec4",
+"value": Vector4(1e+09, 1e+09, 1e+09, 1e+09)
+}
+falls_h={
+"type": "float",
+"value": 7.0
+}
+level_base={
+"type": "float",
+"value": 0.0
+}
+
 fog_color={
 "type": "color",
 "value": Color(0.72, 0.80, 0.93, 1)

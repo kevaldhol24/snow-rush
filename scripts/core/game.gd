@@ -17,8 +17,13 @@ var cam: CameraRig
 var ui: UI
 var input: TouchInput
 var sun: DirectionalLight3D
-var mountains: MeshInstance3D
+var hills: MeshInstance3D
+var hills_mat: ShaderMaterial
+var sky_mat: ProceduralSkyMaterial
 var env: Environment
+var speed_fx: CPUParticles3D
+var coin_fx: CPUParticles3D
+var mist_fx: CPUParticles3D
 var perf: Label
 
 var dist := 0.0
@@ -43,6 +48,10 @@ var _debug_seed := 0
 var auto_test := false
 var autopilot: Autopilot
 var death_reason := ""
+var _lvl := 0.0 # the raft's river level (steps at each waterfall)
+var _biome_shown := 0
+var _falls_warned := -1.0
+var _slowmo := 0.0
 
 var sfx := {}
 var toots: Array = []
@@ -59,13 +68,14 @@ func _ready() -> void:
 	add_child(raft)
 	croc = MeshInstance3D.new()
 	croc.mesh = RiverMeshes.croc()
-	croc.scale = Vector3.ONE * 1.15
+	croc.scale = Vector3.ONE * 0.85
 	add_child(croc)
 	cam = CameraRig.new()
 	cam.fov = 66
 	cam.far = 1200
 	add_child(cam)
 	cam.current = true
+	_build_fx()
 	input = TouchInput.new()
 	add_child(input)
 	input.swipe.connect(_on_swipe)
@@ -109,6 +119,86 @@ func _ready() -> void:
 			DevShots.run(self, a.substr(8), args)
 
 # ------------------------------------------------------------------ setup
+func _streak_mesh(col: Color, size: Vector2) -> QuadMesh:
+	var q := QuadMesh.new()
+	q.size = size
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_texture = Meshes.dot_texture()
+	m.albedo_color = col
+	m.vertex_color_use_as_albedo = true
+	q.material = m
+	return q
+
+func _build_fx() -> void:
+	# speed lines streaming past the camera
+	speed_fx = CPUParticles3D.new()
+	speed_fx.amount = 40
+	speed_fx.lifetime = 0.35
+	speed_fx.emitting = false
+	speed_fx.local_coords = false
+	speed_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	speed_fx.emission_box_extents = Vector3(7, 3.5, 2)
+	speed_fx.direction = Vector3(0, 0, 1)
+	speed_fx.spread = 0.0
+	speed_fx.gravity = Vector3.ZERO
+	speed_fx.initial_velocity_min = 60.0
+	speed_fx.initial_velocity_max = 80.0
+	var line := BoxMesh.new()
+	line.size = Vector3(0.035, 2.6, 0.035)
+	var lm := StandardMaterial3D.new()
+	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	lm.albedo_color = Color(1, 1, 1, 0.28)
+	line.material = lm
+	speed_fx.mesh = line
+	speed_fx.particle_flag_align_y = true # stretch along the way they fly
+	speed_fx.position = Vector3(0, 2.5, -14)
+	add_child(speed_fx)
+	# coin sparkle
+	coin_fx = CPUParticles3D.new()
+	coin_fx.amount = 10
+	coin_fx.lifetime = 0.4
+	coin_fx.one_shot = true
+	coin_fx.emitting = false
+	coin_fx.explosiveness = 1.0
+	coin_fx.local_coords = false
+	coin_fx.direction = Vector3(0, 1, 0)
+	coin_fx.spread = 180.0
+	coin_fx.initial_velocity_min = 2.5
+	coin_fx.initial_velocity_max = 4.5
+	coin_fx.gravity = Vector3(0, -4, 0)
+	coin_fx.scale_amount_min = 0.4
+	coin_fx.scale_amount_max = 0.9
+	coin_fx.mesh = _streak_mesh(Color(1.0, 0.85, 0.3, 0.9), Vector2(0.35, 0.35))
+	add_child(coin_fx)
+	# spray when landing below a waterfall
+	mist_fx = CPUParticles3D.new()
+	mist_fx.amount = 70
+	mist_fx.lifetime = 1.1
+	mist_fx.one_shot = true
+	mist_fx.emitting = false
+	mist_fx.explosiveness = 0.9
+	mist_fx.local_coords = false
+	mist_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	mist_fx.emission_box_extents = Vector3(5.5, 0.3, 1.5)
+	mist_fx.direction = Vector3(0, 1, 0.3)
+	mist_fx.spread = 35.0
+	mist_fx.initial_velocity_min = 4.0
+	mist_fx.initial_velocity_max = 9.0
+	mist_fx.gravity = Vector3(0, -9, 0)
+	mist_fx.damping_min = 1.0
+	mist_fx.damping_max = 2.0
+	mist_fx.scale_amount_min = 1.0
+	mist_fx.scale_amount_max = 2.6
+	mist_fx.mesh = _streak_mesh(Color(0.95, 1.0, 1.0, 0.55), Vector2(0.7, 0.7))
+	(mist_fx.mesh.material as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	add_child(mist_fx)
+
 func _setup_environment() -> void:
 	RenderingServer.global_shader_parameter_set("fog_color", Color(0.74, 0.86, 0.95))
 	RenderingServer.global_shader_parameter_set("fog_start", 70.0)
@@ -116,6 +206,7 @@ func _setup_environment() -> void:
 	env = Environment.new()
 	var sky := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
+	sky_mat = sm
 	sm.sky_top_color = Color(0.22, 0.52, 0.92)
 	sm.sky_horizon_color = Color(0.74, 0.86, 0.95)
 	sm.ground_bottom_color = Color(0.35, 0.5, 0.4)
@@ -148,10 +239,12 @@ func _setup_environment() -> void:
 	sun.shadow_bias = 0.05
 	sun.shadow_blur = 2.0
 	add_child(sun)
-	mountains = MeshInstance3D.new()
-	mountains.mesh = Meshes.mountains()
-	mountains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mountains)
+	hills = MeshInstance3D.new()
+	hills.mesh = RiverMeshes.hills()
+	hills_mat = hills.mesh.surface_get_material(0)
+	hills.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hills.extra_cull_margin = 1000.0
+	add_child(hills)
 
 func _setup_audio() -> void:
 	for i in 9:
@@ -228,6 +321,10 @@ func _new_run_world() -> void:
 	river.reset(_seed)
 	raft.reset()
 	_ramp = {}
+	_lvl = 0.0
+	_biome_shown = 0
+	_falls_warned = -1.0
+	_apply_biome(0.0, 1.0)
 	cam.snap()
 
 func go_menu() -> void:
@@ -241,6 +338,10 @@ func go_menu() -> void:
 
 func start_run() -> void:
 	_new_run_world()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--start_dist="): # dev: start further down the river
+			dist = float(a.substr(13))
+			river.update(dist)
 	speed = START_SPEED
 	speed_mod = 1.0
 	run_time = 0.0
@@ -255,7 +356,7 @@ func start_run() -> void:
 	grace_t = 0.0
 	danger = 1 # the croc starts right behind you, then drops back
 	danger_t = 0.0
-	croc_z = 4.4
+	croc_z = 4.0
 	croc.visible = true
 	state = State.PLAY
 	input.enabled = true
@@ -282,6 +383,8 @@ func resume() -> void:
 func _die(reason: String) -> void:
 	if state != State.PLAY:
 		return
+	Engine.time_scale = 1.0
+	_slowmo = 0.0
 	state = State.DEAD
 	death_reason = reason
 	input.enabled = false
@@ -343,7 +446,7 @@ func _on_swipe(dir: String) -> void:
 		"up":
 			raft.toot()
 		"down":
-			raft.slam()
+			raft.duck()
 
 func _on_tap() -> void:
 	if state == State.PLAY:
@@ -398,7 +501,15 @@ func _process(delta: float) -> void:
 			pass
 	if state != State.PAUSED:
 		river.animate(t)
-	mountains.position = cam.position + Vector3(0, 138.0, 0)
+	hills.position = Vector3(cam.position.x, cam.position.y - 6.0, cam.position.z)
+	if state == State.PLAY or state == State.MENU:
+		RenderingServer.global_shader_parameter_set("curve_side", sin(dist / 260.0) * 0.0009)
+		_biome_env()
+	speed_fx.emitting = state == State.PLAY and (speed > 24.0 or (not raft.grounded and raft.vy < -8.0))
+	if _slowmo > 0.0:
+		_slowmo -= delta / max(Engine.time_scale, 0.01)
+		if _slowmo <= 0.0:
+			Engine.time_scale = 1.0
 	if perf.visible:
 		perf.text = "%d fps  %d dc  %dk tri" % [Engine.get_frames_per_second(),
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
@@ -418,20 +529,21 @@ func _play_step(delta: float) -> void:
 		if run_time > 300.0 and "--quit_on_death" in OS.get_cmdline_user_args():
 			_autotest_report("alive_at_cap")
 		if int(run_time / 20.0) != int((run_time - delta) / 20.0):
-			print("AUTOTEST t=%.0f dist=%.0f speed=%.1f gas=%.0f danger=%d score=%d coins=%d flips=%d perfect=%d rows=%d" % [run_time, dist, speed,
-				raft.gas, danger, int(score + trick_score), run_coins, flips_total, perfects, river.rows_made])
+			print("AUTOTEST t=%.0f dist=%.0f speed=%.1f gas=%.0f danger=%d score=%d coins=%d flips=%d perfect=%d sections=%d" % [run_time, dist, speed,
+				raft.gas, danger, int(score + trick_score), run_coins, flips_total, perfects, river.sections_made])
 	raft.step(delta, hold and not raft.grounded)
+	_falls_step(delta)
 	_ramp_step()
 	river.update(dist)
 	# obstacles
-	var hit := river.hit_test(raft.x, raft.y, dist)
+	var hit := river.hit_test(raft.x, raft.y, dist, raft.head())
 	if not hit.is_empty() and grace_t <= 0.0:
-		if abs(hit.x - raft.x) < 0.95:
+		if hit.over or abs(hit.x - raft.x) < 0.95:
 			if auto_test:
 				print("HIT kind=%s dd=%.1f lane=%d x=%.1f y=%.2f vy=%.1f grounded=%s gas=%.0f ramp=%s air_toots=%d" % [hit.kind, hit.d - dist, raft.lane, raft.x, raft.y, raft.vy, raft.grounded, raft.gas, not _ramp.is_empty(), raft.air_toots])
 			_die(hit.kind)
 			return
-		# clipped the side while changing lanes: bounce back, croc gets closer
+		# clipped the side while changing lanes: bounce back, croc gets closer (never under a bridge: that's head-on)
 		hit.dead = true
 		raft.lane = clampi(raft.lane + (1 if raft.x > hit.x else -1), 0, 2)
 		_bump("BUMP!")
@@ -446,6 +558,63 @@ func _play_step(delta: float) -> void:
 	score += speed * delta * 0.5
 	ui.update_hud(int(score + trick_score), run_coins, int(dist), speed, {"magnet": [magnet_t, Save.magnet_time()]})
 	ui.set_gas(raft.gas / raft.gas_max, raft.gas < Raft.JUMP_COST)
+
+## Waterfalls: the raft's level steps down at the lip; the render reference eases after it so the camera
+## follows the drop instead of jumping.
+func _falls_step(delta: float) -> void:
+	var lv := river.hard_level(dist)
+	if lv < _lvl - 0.01:
+		raft.over_lip(_lvl - lv, 6.0)
+		_ramp = {}
+		_sfx("boost", -4.0)
+		ui.popup("WATERFALL!", Color(0.55, 0.9, 1.0), true)
+	_lvl = lv
+	river.ref = lerp(river.ref, _lvl, 1.0 - exp(-3.2 * delta))
+	raft.y_vis = _lvl - river.ref
+	var nf := river.next_falls(dist)
+	if nf - dist < 90.0 and _falls_warned != nf:
+		_falls_warned = nf
+		ui.stamp("WATERFALL AHEAD", Color(0.55, 0.9, 1.0))
+	var b := river.biome_at(dist)
+	if b != _biome_shown and raft.grounded:
+		_biome_shown = b
+		ui.stamp(River.BIOMES[b].name, Color(1.0, 0.9, 0.5))
+
+## Sky, fog, sun and hills: blend between biomes around each waterfall.
+func _biome_env() -> void:
+	var nf := river.next_falls(dist)
+	var pf := -1e9
+	for f in river.falls:
+		if f <= dist:
+			pf = f
+	var a := river.biome_at(dist)
+	var t := 1.0
+	var b := a
+	if nf - dist < 60.0:
+		b = river.biome_at(nf + 5.0)
+		t = 1.0 - smoothstep(nf - 60.0, nf + 10.0, dist)
+	elif dist - pf < 10.0:
+		a = river.biome_at(pf - 5.0)
+		b = river.biome_at(dist)
+		t = 1.0 - smoothstep(pf - 60.0, pf + 10.0, dist)
+	_apply_biome_mix(a, b, t)
+
+func _apply_biome(_d: float, _t: float) -> void:
+	_apply_biome_mix(0, 0, 1.0)
+
+func _apply_biome_mix(a: int, b: int, t: float) -> void:
+	var A: Dictionary = River.BIOMES[a]
+	var B: Dictionary = River.BIOMES[b]
+	var fog: Color = B.fog.lerp(A.fog, t)
+	RenderingServer.global_shader_parameter_set("fog_color", fog)
+	sky_mat.sky_horizon_color = fog
+	sky_mat.ground_horizon_color = fog
+	sky_mat.sky_top_color = B.sky.lerp(A.sky, t)
+	sun.light_color = B.sun.lerp(A.sun, t)
+	sun.light_energy = lerp(float(B.sun_e), float(A.sun_e), t)
+	sun.rotation_degrees = B.sun_rot.lerp(A.sun_rot, t)
+	env.ambient_light_color = B.amb.lerp(A.amb, t)
+	hills_mat.set_shader_parameter("hill_col", B.hills.lerp(A.hills, t))
 
 func _ramp_step() -> void:
 	if not raft.grounded:
@@ -490,10 +659,10 @@ func _croc_step(delta: float) -> void:
 		if danger == 0:
 			ui.set_croc("")
 	# the camera sees the water from z ~2.7 forward, so the croc's jaws only show when it's close
-	var want := 14.0 if danger == 0 else (3.9 if danger >= Save.hits_allowed() else 5.0)
+	var want := 14.0 if danger == 0 else (3.4 if danger >= Save.hits_allowed() else 4.3)
 	croc_z = move_toward(croc_z, want, 4.0 * delta)
 	croc.visible = croc_z < 9.0
-	croc.position = Vector3(lerp(croc.position.x, raft.x, 1.0 - exp(-2.5 * delta)), -0.12 + sin(run_time * 9.0) * 0.05, croc_z)
+	croc.position = Vector3(lerp(croc.position.x, raft.x, 1.0 - exp(-2.5 * delta)), raft.y_vis - 0.12 + sin(run_time * 9.0) * 0.05, croc_z)
 	croc.rotation.y = sin(run_time * 4.0) * 0.15
 	if danger == 0 and croc_z > 8.0:
 		ui.set_croc("")
@@ -538,6 +707,8 @@ func _take(p: Dictionary) -> void:
 		"coin":
 			run_coins += 1
 			_sfx("coin", -12.0, randf_range(0.95, 1.1))
+			coin_fx.global_position = p.node.global_position
+			coin_fx.restart()
 		"beans":
 			raft.gas = min(raft.gas_max, raft.gas + 45.0)
 			_sfx("pickup", -4.0)
@@ -553,6 +724,9 @@ func _on_landed(grade: String, flips: int, air: float) -> void:
 	_sfx("splash", -10.0 if air < 0.8 else -5.0)
 	if air > 0.9:
 		cam.shake = clamp(air * 0.12, 0.1, 0.35)
+	if air > 1.0:
+		mist_fx.global_position = Vector3(raft.x * 0.5, raft.y_vis, 0.5)
+		mist_fx.restart()
 	match grade:
 		"crash":
 			ui.popup("BELLY FLOP!", Color(1.0, 0.5, 0.35))
@@ -568,6 +742,10 @@ func _on_landed(grade: String, flips: int, air: float) -> void:
 			var name := "BACKFLIP" if flips == 1 else ("DOUBLE FLIP" if flips == 2 else "%dx FLIP" % flips)
 			ui.trick(name if combo <= 1 else "%s  x%d" % [name, combo], pts)
 			ui.stamp("PERFECT!", Color(0.45, 1.0, 0.55))
+			if not auto_test:
+				Engine.time_scale = 0.5
+				_slowmo = 0.16
+			cam.kick()
 			ui.popup("+%d  +TOOT" % pts, Color(1.0, 0.85, 0.2), true)
 		"sloppy":
 			combo = 0
@@ -583,7 +761,7 @@ func _on_landed(grade: String, flips: int, air: float) -> void:
 				ui.popup("BIG AIR +%d" % pts, Color(0.7, 1.0, 0.7))
 
 func _autotest_report(reason: String) -> void:
-	print("AUTOTEST died reason=%s dist=%d t=%.0fs speed=%.1f score=%d coins=%d flips=%d perfect=%d rows=%d" % [
-		reason, dist, run_time, speed, int(score + trick_score), run_coins, flips_total, perfects, river.rows_made])
+	print("AUTOTEST died reason=%s dist=%d t=%.0fs speed=%.1f score=%d coins=%d flips=%d perfect=%d sections=%d" % [
+		reason, dist, run_time, speed, int(score + trick_score), run_coins, flips_total, perfects, river.sections_made])
 	if "--quit_on_death" in OS.get_cmdline_user_args():
 		get_tree().quit()

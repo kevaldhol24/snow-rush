@@ -6,6 +6,7 @@ render_mode world_vertex_coords, diffuse_lambert, specular_schlick_ggx;
 global uniform vec4 fog_color : source_color;
 global uniform float fog_start;
 global uniform float fog_end;
+#include "res://shaders/river_world.gdshaderinc"
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform bool use_vertex_color = true;
@@ -16,11 +17,15 @@ uniform float metallic : hint_range(0.0, 1.0) = 0.0;
 uniform float rim_strength = 0.0;
 uniform float sparkle = 0.0; // snow glitter
 uniform bool terrain = false; // subtle large-scale snow tint variation
+uniform bool curved = true; // Toot Run: follow the curved world
 
 varying vec3 v_world;
 
 void vertex() {
 	v_world = VERTEX;
+	if (curved) {
+		VERTEX = bend(VERTEX);
+	}
 }
 
 float hash(vec3 p) {

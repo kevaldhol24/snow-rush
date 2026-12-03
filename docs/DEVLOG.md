@@ -15,6 +15,15 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-03: Toot Run v0.2: curved world, waterfalls, biomes, sections, duck, juice
+**What:** curved world; real 7 m waterfalls you fly off; three biomes (Pine Creek, Red Canyon, Jungle Falls) switching at each waterfall; 19 hand-made sections in place of random rows; swipe down to duck under footbridges and fallen trunks; squash and stretch, head turns and toot strain on the animal; slow-mo + FOV punch on PERFECT; speed lines, coin sparkles, waterfall spray, camera roll; far hills in place of the snowy mountains. Details in `docs/TOOT_RUN.md`.
+**Why:** Keval wants it to look polished (Subway Surfers as the bar), not like a generic AI-made game, and asked for the best version to try. We agreed: stay on Godot for native performance.
+**How:** global shader params + a shared include (`river_world.gdshaderinc`) for the curve and the stepped river level. CPU mirror `River.level_at` / `hard_level`, with a render reference eased after the raft so the waterfall drop is a camera dive, not a jump. Two palettes in the water/bank shaders, switching at `pal_d` (the next waterfall).
+**Result:** bot over 7 seeds: no script errors; it reaches the 300 s cap (8.4 km) on 5 of them; it died twice on rocks with an empty toot meter. Screenshots of every biome, the waterfall approach and the dive look right.
+**Next:** Keval plays it. Open: a proper rigged and animated hero animal (the biggest remaining gap), difficulty for humans (the bot is too good to judge by), more section variety.
+
+---
+
 ## 2026-12-03: Toot Run builds: APK release + GitHub Pages
 **What:** CI on `toot-runner` now publishes the APK as the `toot-run-latest` pre-release and the web build to `gh-pages` (https://kevaldhol24.github.io/snow-rush/). Added a "Web" export preset (no threads, Compatibility renderer).
 **Why:** Keval couldn't find the APK. The Actions artifact is a zip at the bottom of the run page, needs a login and doesn't show in the mobile app.

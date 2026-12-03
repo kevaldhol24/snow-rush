@@ -23,6 +23,9 @@ const FLIP_DRAIN := 18.0 # per second of flipping
 const GAS_REGEN := 7.0 # per second on the water
 const MAX_AIR_TOOTS := 2
 const SCALE := 0.75
+const DUCK_TIME := 0.75
+const HEAD_UP := 1.35 # top of the animal above the water
+const HEAD_DUCK := 0.6
 
 var lane := 1
 var x := 0.0
@@ -38,6 +41,12 @@ var gas_max := 100.0
 var crashed := false
 var stumble_t := 0.0
 var wobble := 0.0
+var y_vis := 0.0 # added to y when drawn (waterfalls: the river's level vs the render reference)
+var duck_t := 0.0
+var slammed := false
+var land_t := 0.0 # squash after a landing
+var toot_t := 0.0 # strain after a toot
+var turn := 0.0 # head turn towards the last lane change
 
 var tilt: Node3D # lean + flip pivot
 var body: Node3D # raft + animal
@@ -263,6 +272,12 @@ func reset() -> void:
 	gas = gas_max
 	crashed = false
 	stumble_t = 0.0
+	duck_t = 0.0
+	slammed = false
+	land_t = 0.0
+	toot_t = 0.0
+	turn = 0.0
+	y_vis = 0.0
 	tilt.rotation = Vector3.ZERO
 	tilt.position.y = 0.55
 	visible = true
@@ -272,8 +287,22 @@ func move(dir: int) -> bool:
 	var nl := clampi(lane + dir, 0, LANES - 1)
 	if nl == lane:
 		return false
+	turn = float(dir)
 	lane = nl
 	return true
+
+func head() -> float:
+	return HEAD_DUCK if duck_t > 0.0 else HEAD_UP
+
+## Swipe down: duck into the donut on the water (under bridges and trunks), slam down in the air.
+func duck() -> void:
+	if crashed:
+		return
+	if grounded:
+		duck_t = DUCK_TIME
+	else:
+		slammed = true
+		vy = min(vy, SLAM_V)
 
 func lane_x(l: int) -> float:
 	return (l - 1) * LANE_W
@@ -291,6 +320,8 @@ func toot() -> void:
 		air_time = 0.0
 		air_toots = 0
 		flip = 0.0
+		duck_t = 0.0
+		toot_t = 0.35
 		tooted.emit(false)
 	else:
 		if air_toots >= MAX_AIR_TOOTS or gas < AIR_TOOT_COST:
@@ -299,6 +330,7 @@ func toot() -> void:
 		gas -= AIR_TOOT_COST
 		air_toots += 1
 		vy = max(vy, 0.0) + AIR_TOOT_V * Save.jump_mult()
+		toot_t = 0.35
 		tooted.emit(true)
 	toot_fx.restart()
 
@@ -308,13 +340,24 @@ func launch(v: float = RAMP_V) -> void:
 		return
 	vy = v
 	grounded = false
+	duck_t = 0.0
 	air_time = 0.0
 	air_toots = 0
 	flip = 0.0
 
+## The water fell away under us (a waterfall's lip): same place on screen, now `drop` m above the new water.
+func over_lip(drop: float, kick: float) -> void:
+	y += drop
+	if grounded:
+		grounded = false
+		air_time = 0.0
+		air_toots = 0
+		flip = 0.0
+		duck_t = 0.0
+	vy = max(vy, kick)
+
 func slam() -> void:
-	if not grounded:
-		vy = min(vy, SLAM_V)
+	duck()
 
 ## Returns time until touchdown with the current vertical speed (ballistic).
 func time_to_land() -> float:
@@ -329,6 +372,10 @@ func step(delta: float, hold: bool) -> void:
 		_sync()
 		return
 	stumble_t = max(0.0, stumble_t - delta)
+	duck_t = max(0.0, duck_t - delta)
+	land_t = max(0.0, land_t - delta)
+	toot_t = max(0.0, toot_t - delta)
+	turn = move_toward(turn, 0.0, delta * 2.5)
 	# lanes
 	var tx := lane_x(lane)
 	_lane_prev_x = x
@@ -368,6 +415,10 @@ func _land() -> void:
 		grade = "sloppy"
 	if grade != "crash":
 		flip = 0.0
+	land_t = 0.28
+	if slammed:
+		slammed = false
+		duck_t = DUCK_TIME * 0.7
 	splash_fx.restart()
 	landed.emit(grade, flips, air_time)
 
@@ -379,24 +430,42 @@ func stumble() -> void:
 	flip = 0.0
 
 func _sync() -> void:
-	position = Vector3(x, y, 0)
+	position = Vector3(x, y + y_vis, 0)
+	var dt: float = max(get_process_delta_time(), 0.001)
 	var bob := 0.0 if not grounded else sin(_t * 3.1) * 0.05
-	tilt.position.y = 0.55 + bob
-	var side_v: float = (x - _lane_prev_x) / max(get_process_delta_time(), 0.001)
-	var lean: float = clamp(-side_v * 0.025, -0.35, 0.35)
+	var duck_k: float = clamp(duck_t / 0.12, 0.0, 1.0) # in fast, out over the last 0.12 s
+	tilt.position.y = 0.55 + bob - duck_k * 0.18
+	var side_v: float = (x - _lane_prev_x) / dt
+	var lean: float = clamp(-side_v * 0.025, -0.4, 0.4)
 	if stumble_t > 0.0:
 		lean += sin(stumble_t * 30.0) * 0.25 * stumble_t
 	tilt.rotation.z = lerp(tilt.rotation.z, lean, 0.25)
 	tilt.rotation.x = flip # backflip: nose up and over
 	if grounded and not crashed:
-		tilt.rotation.x = sin(_t * 2.3) * 0.04
-	shadow.global_position = Vector3(x, 0.03, 0)
-	var s: float = clamp(1.0 - y * 0.12, 0.35, 1.0)
+		tilt.rotation.x = sin(_t * 2.3) * 0.04 - land_t * 0.5
+	elif not grounded and not flipping and abs(fmod(flip, TAU)) < 0.01:
+		# nose follows the arc a little
+		tilt.rotation.x = clamp(-vy * 0.012, -0.2, 0.25)
+	tilt.rotation.y = lerp(tilt.rotation.y, -turn * 0.35, 0.2)
+	shadow.global_position = Vector3(x, y_vis + 0.03, 0)
+	var s: float = clamp(1.0 - y * 0.12, 0.25, 1.0)
 	shadow.scale = Vector3(s, 1, s)
 	wake_fx.emitting = grounded and not crashed
 	if animal:
-		# a little squash on the water and a stretch while tooting up
+		# squash and stretch: stretch going up, squash on landing, flat when ducking, tucked in a flip,
+		# a shaky strain while tooting
 		var sq := 1.0
-		if not grounded and vy > 4.0:
-			sq = 1.08
-		animal.scale = animal.scale.lerp(Vector3(1.0 / sqrt(sq), sq, 1.0 / sqrt(sq)) * 1.2, 0.2)
+		if not grounded:
+			sq = 1.0 + clamp(vy * 0.012, -0.08, 0.14)
+		if land_t > 0.0:
+			sq = 1.0 - sin(land_t / 0.28 * PI) * 0.28
+		if duck_k > 0.0:
+			sq = lerp(sq, 0.55, duck_k)
+		if flipping:
+			sq *= 0.9
+		var w := 1.0 / sqrt(sq)
+		animal.scale = animal.scale.lerp(Vector3(w, sq, w) * 1.2, 0.35)
+		var shake := 0.0
+		if toot_t > 0.0:
+			shake = sin(_t * 70.0) * 0.06 * toot_t / 0.35
+		animal.rotation = Vector3(-toot_t * 0.6 + shake, PI + shake * 0.5, 0)

@@ -18,9 +18,15 @@ static func _done(key: String, st: SurfaceTool, mat_key := "vc") -> ArrayMesh:
 	_cache[key] = m
 	return m
 
-## Mid-river rock, radius ~1, height ~h. Mossy top.
-static func rock(seed_v: int, h: float) -> ArrayMesh:
-	var key := "rrock%d_%.1f" % [seed_v, h]
+const PALETTES := {
+	"grey": [Color(0.72, 0.68, 0.62), Color(0.58, 0.55, 0.52), Color(0.38, 0.6, 0.25)],
+	"red": [Color(0.86, 0.5, 0.32), Color(0.72, 0.38, 0.24), Color(0.93, 0.7, 0.45)],
+	"jungle": [Color(0.5, 0.52, 0.48), Color(0.38, 0.4, 0.38), Color(0.25, 0.55, 0.2)],
+}
+
+## Mid-river rock, radius ~1, height ~h. Mossy (or sun-bleached) top. pal: grey / red / jungle.
+static func rock(seed_v: int, h: float, pal := "grey") -> ArrayMesh:
+	var key := "rrock%d_%.1f_%s" % [seed_v, h, pal]
 	if _cache.has(key):
 		return _cache[key]
 	var rng := RandomNumberGenerator.new()
@@ -46,9 +52,10 @@ static func rock(seed_v: int, h: float) -> ArrayMesh:
 	for ri in rings:
 		for si in segs:
 			var sj := (si + 1) % segs
-			var col := STONE if (si + ri) % 2 == 0 else STONE_DARK
+			var pc: Array = PALETTES[pal]
+			var col: Color = pc[0] if (si + ri) % 2 == 0 else pc[1]
 			if ri == rings - 1:
-				col = MOSS if si % 3 != 0 else MOSS.darkened(0.15)
+				col = pc[2] if si % 3 != 0 else pc[2].darkened(0.15)
 			Meshes._quad(st, pts[ri][si], pts[ri][sj], pts[ri + 1][sj], pts[ri + 1][si], col)
 	return _done(key, st)
 
@@ -133,15 +140,15 @@ static func croc() -> ArrayMesh:
 	Meshes._frustum(st, Vector3(0, 0.15, 1.0), 0.55, Vector3(0, 0.2, -0.4), 0.6, 8, green)
 	Meshes._frustum(st, Vector3(0, 0.2, -0.4), 0.6, Vector3(0, 0.25, -0.9), 0.45, 8, green)
 	# eyes on top
-	Meshes._sphere(st, Vector3(-0.25, 0.65, -0.85), 0.16, Color(1, 1, 0.85), 3, 6)
-	Meshes._sphere(st, Vector3(0.25, 0.65, -0.85), 0.16, Color(1, 1, 0.85), 3, 6)
-	Meshes._sphere(st, Vector3(-0.25, 0.68, -0.98), 0.07, Color(0.05, 0.05, 0.05), 2, 4)
-	Meshes._sphere(st, Vector3(0.25, 0.68, -0.98), 0.07, Color(0.05, 0.05, 0.05), 2, 4)
+	Meshes._sphere(st, Vector3(-0.28, 0.72, -0.8), 0.22, Color(1, 0.95, 0.4), 3, 7)
+	Meshes._sphere(st, Vector3(0.28, 0.72, -0.8), 0.22, Color(1, 0.95, 0.4), 3, 7)
+	Meshes._sphere(st, Vector3(-0.28, 0.76, -0.98), 0.09, Color(0.05, 0.05, 0.05), 2, 5)
+	Meshes._sphere(st, Vector3(0.28, 0.76, -0.98), 0.09, Color(0.05, 0.05, 0.05), 2, 5)
 	# jaws: upper tilted up, lower flat
 	var up0 := Vector3(0, 0.45, -0.9)
 	var lo0 := Vector3(0, 0.05, -0.9)
 	var w := 0.38
-	var upper_tip := Vector3(0, 0.72, -2.0)
+	var upper_tip := Vector3(0, 0.5, -2.0)
 	var lower_tip := Vector3(0, 0.0, -2.1)
 	Meshes._quad(st, up0 + Vector3(-w, 0, 0), up0 + Vector3(w, 0, 0), upper_tip + Vector3(0.18, 0, 0), upper_tip + Vector3(-0.18, 0, 0), green)
 	Meshes._quad(st, up0 + Vector3(w, -0.12, 0), up0 + Vector3(-w, -0.12, 0), upper_tip + Vector3(-0.18, -0.1, 0), upper_tip + Vector3(0.18, -0.1, 0), Color(0.9, 0.35, 0.4))
@@ -173,3 +180,205 @@ static func bush(seed_v: int) -> ArrayMesh:
 		var c := Vector3(rng.randf_range(-0.5, 0.5), 0.5 + rng.randf() * 0.3, rng.randf_range(-0.5, 0.5))
 		Meshes._sphere(st, c, rng.randf_range(0.55, 0.85), GRASS.darkened(rng.randf_range(0.0, 0.3)), 4, 7)
 	return _done(key, st)
+
+## Tall layered sandstone pillar for Red Canyon (stacked, stepped blocks). ~h tall.
+static func mesa(seed_v: int, h: float) -> ArrayMesh:
+	var key := "mesa%d_%.0f" % [seed_v, h]
+	if _cache.has(key):
+		return _cache[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 700 + seed_v
+	var st := Meshes._begin()
+	var y := -1.0
+	var r := rng.randf_range(3.0, 4.2)
+	var bands := [Color(0.86, 0.48, 0.3), Color(0.78, 0.4, 0.25), Color(0.93, 0.62, 0.4), Color(0.7, 0.34, 0.22)]
+	var layers := 4 + rng.randi() % 3
+	for i in layers:
+		var lh := h / layers * rng.randf_range(0.8, 1.2)
+		var r1 := r * rng.randf_range(0.82, 0.98)
+		Meshes._frustum(st, Vector3(0, y, 0), r, Vector3(0, y + lh, 0), r1, 7, bands[i % bands.size()], i * 0.3)
+		# a ledge between layers
+		y += lh
+		r = r1 * rng.randf_range(0.92, 1.08)
+	Meshes._cone(st, Vector3(0, y, 0), r, 0.25, 7, Color(0.95, 0.72, 0.48))
+	return _done(key, st)
+
+static func cactus(seed_v: int) -> ArrayMesh:
+	var key := "cactus%d" % seed_v
+	if _cache.has(key):
+		return _cache[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 800 + seed_v
+	var st := Meshes._begin()
+	var g := Color(0.35, 0.62, 0.3)
+	var h := rng.randf_range(2.2, 3.4)
+	Meshes._frustum(st, Vector3(0, -0.2, 0), 0.32, Vector3(0, h, 0), 0.3, 7, g)
+	Meshes._sphere(st, Vector3(0, h, 0), 0.3, g, 3, 7)
+	for s in [-1, 1]:
+		if rng.randf() < 0.8:
+			var ay := rng.randf_range(0.9, h - 0.6)
+			var ax: float = 0.75 * s
+			Meshes._frustum(st, Vector3(0, ay, 0), 0.2, Vector3(ax, ay, 0), 0.2, 6, g.darkened(0.08))
+			Meshes._frustum(st, Vector3(ax, ay - 0.1, 0), 0.21, Vector3(ax, ay + 1.0, 0), 0.19, 6, g.darkened(0.08))
+			Meshes._sphere(st, Vector3(ax, ay + 1.0, 0), 0.19, g, 3, 6)
+	if rng.randf() < 0.5:
+		Meshes._sphere(st, Vector3(0, h + 0.3, 0), 0.12, Color(1.0, 0.45, 0.6), 2, 5)
+	return _done(key, st)
+
+static func palm(seed_v: int) -> ArrayMesh:
+	var key := "palm%d" % seed_v
+	if _cache.has(key):
+		return _cache[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 850 + seed_v
+	var st := Meshes._begin()
+	var lean := Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6))
+	var h := rng.randf_range(5.0, 7.0)
+	var segs := 6
+	var prev := Vector3(0, -0.3, 0)
+	for i in segs:
+		var t := float(i + 1) / segs
+		var p := Vector3(lean.x * t * t * h * 0.35, t * h, lean.z * t * t * h * 0.35)
+		var col := Color(0.6, 0.45, 0.3) if i % 2 == 0 else Color(0.5, 0.37, 0.24)
+		Meshes._frustum(st, prev, 0.3 - 0.03 * i, p, 0.27 - 0.03 * i, 6, col)
+		prev = p
+	var top := prev
+	var leaves := 7
+	for i in leaves:
+		var a := TAU * i / leaves + rng.randf() * 0.3
+		var dir := Vector3(cos(a), 0, sin(a))
+		var side := dir.cross(Vector3.UP).normalized() * 0.45
+		var mid := top + dir * 1.6 + Vector3(0, 0.35, 0)
+		var tip := top + dir * 3.0 + Vector3(0, -0.9, 0)
+		var lc := Color(0.25, 0.62, 0.22) if i % 2 == 0 else Color(0.32, 0.72, 0.28)
+		Meshes._tri(st, top, mid + side, mid - side, lc)
+		Meshes._tri(st, top, mid - side, mid + side, lc.darkened(0.25))
+		Meshes._tri(st, mid + side, tip, mid - side, lc)
+		Meshes._tri(st, mid - side, tip, mid + side, lc.darkened(0.25))
+	Meshes._sphere(st, top + Vector3(0, -0.2, 0), 0.35, Color(0.45, 0.3, 0.15), 3, 6)
+	return _done(key, st)
+
+## Big jungle fern / leafy plant.
+static func fern(seed_v: int) -> ArrayMesh:
+	var key := "fern%d" % seed_v
+	if _cache.has(key):
+		return _cache[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 880 + seed_v
+	var st := Meshes._begin()
+	var n := 9
+	for i in n:
+		var a := TAU * i / n + rng.randf() * 0.4
+		var dir := Vector3(cos(a), 0, sin(a))
+		var side := dir.cross(Vector3.UP).normalized() * 0.35
+		var len := rng.randf_range(1.6, 2.4)
+		var mid := dir * len * 0.5 + Vector3(0, len * 0.55, 0)
+		var tip := dir * len + Vector3(0, len * 0.25, 0)
+		var lc := Color(0.2, 0.5, 0.18).lightened(rng.randf() * 0.2)
+		Meshes._tri(st, Vector3.ZERO, mid + side, mid - side, lc)
+		Meshes._tri(st, Vector3.ZERO, mid - side, mid + side, lc.darkened(0.25))
+		Meshes._tri(st, mid + side, tip, mid - side, lc)
+		Meshes._tri(st, mid - side, tip, mid + side, lc.darkened(0.25))
+	return _done(key, st)
+
+## Fallen tree reaching from a bank over the water, at duck height. Root end at x=0, reaching +x for `reach` m.
+## Its underside sits at y = 1.15.
+static func trunk(reach: float, pal := "grey") -> ArrayMesh:
+	var key := "trunk%.1f%s" % [reach, pal]
+	if _cache.has(key):
+		return _cache[key]
+	var st := Meshes._begin()
+	var bark := BARK if pal != "red" else Color(0.55, 0.42, 0.3)
+	Meshes._frustum(st, Vector3(-1.0, 1.45, 0), 0.45, Vector3(reach, 1.5, 0), 0.32, 8, bark)
+	Meshes._frustum(st, Vector3(-2.2, 0.2, 0), 0.6, Vector3(-1.0, 1.45, 0), 0.45, 8, bark.darkened(0.1))
+	# roots on the bank
+	for i in 4:
+		var a := TAU * i / 4.0
+		Meshes._frustum(st, Vector3(-2.2, 0.2, 0), 0.25, Vector3(-2.2 - 0.9, -0.3 + 0.4 * sin(a), 0.9 * cos(a)), 0.1, 5, bark.darkened(0.2))
+	# leafy end
+	var leaf := Color(0.3, 0.6, 0.24) if pal != "red" else Color(0.55, 0.6, 0.3)
+	Meshes._sphere(st, Vector3(reach + 0.3, 1.75, 0), 0.9, leaf, 4, 7)
+	Meshes._sphere(st, Vector3(reach - 0.8, 2.0, 0.4), 0.7, leaf.darkened(0.1), 4, 7)
+	# a hanging vine to read the height
+	Meshes._frustum(st, Vector3(reach * 0.5, 1.2, 0), 0.05, Vector3(reach * 0.5, 0.9, 0), 0.04, 4, leaf)
+	return _done(key, st)
+
+## Footbridge across the whole river. Deck underside at y = 1.15, spans x = -w/2..w/2, posts on the banks.
+static func bridge(w: float) -> ArrayMesh:
+	var key := "bridge%.1f" % w
+	if _cache.has(key):
+		return _cache[key]
+	var st := Meshes._begin()
+	var hw := w * 0.5
+	var planks := int(w / 0.6)
+	for i in planks:
+		var x0 := -hw + i * w / planks
+		var x1 := x0 + w / planks - 0.06
+		var col := WOOD if i % 2 == 0 else WOOD_DARK
+		Meshes._box(st, Vector3(x0, 1.15, -1.0), Vector3(x1, 1.38, 1.0), col)
+	# beams + rails
+	for z in [-1.05, 1.05]:
+		Meshes._box(st, Vector3(-hw, 1.05, z - 0.1), Vector3(hw, 1.2, z + 0.1), WOOD_DARK.darkened(0.2))
+		Meshes._box(st, Vector3(-hw, 2.1, z - 0.06), Vector3(hw, 2.2, z + 0.06), WOOD_DARK)
+		var posts := int(w / 2.4)
+		for i in posts + 1:
+			var x := -hw + i * w / posts
+			Meshes._box(st, Vector3(x - 0.07, 1.38, z - 0.07), Vector3(x + 0.07, 2.15, z + 0.07), WOOD_DARK)
+	# bank piers
+	for s in [-1, 1]:
+		Meshes._box(st, Vector3(s * hw - 0.6, -0.6, -1.3), Vector3(s * hw + 0.6, 1.15, 1.3), Color(0.55, 0.53, 0.5))
+	# red/white warning flags hanging under the middle so it reads at speed
+	for i in 7:
+		var x := -hw * 0.6 + i * hw * 1.2 / 6.0
+		var c := Color(0.95, 0.25, 0.2) if i % 2 == 0 else Color(1, 1, 1)
+		Meshes._tri(st, Vector3(x - 0.25, 1.12, 1.0), Vector3(x + 0.25, 1.12, 1.0), Vector3(x, 0.72, 1.0), c)
+		Meshes._tri(st, Vector3(x + 0.25, 1.12, 1.0), Vector3(x - 0.25, 1.12, 1.0), Vector3(x, 0.72, 1.0), c)
+	return _done(key, st)
+
+## Boulders flanking a waterfall's lip (one side; mirror with scale.x = -1). Spans x 0..4 outward.
+static func lip_rocks(pal := "grey") -> ArrayMesh:
+	var key := "lip%s" % pal
+	if _cache.has(key):
+		return _cache[key]
+	var st := Meshes._begin()
+	var pc: Array = PALETTES[pal]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 990
+	for i in 5:
+		var c := Vector3(rng.randf_range(0.3, 4.0), rng.randf_range(-1.5, 0.8), rng.randf_range(-2.5, 1.5))
+		Meshes._sphere(st, c, rng.randf_range(1.2, 2.2), pc[i % 2], 4, 7)
+	return _done(key, st)
+
+## Distant rolling hills: three silhouette bands round the horizon, coloured by the fog in the shader (flat material).
+static func hills() -> ArrayMesh:
+	if _cache.has("hills"):
+		return _cache["hills"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	var segs := 96
+	for band in 3:
+		var r := 330.0 + band * 70.0
+		var shade := 1.0 - band * 0.18
+		var hs := []
+		for i in segs:
+			hs.append(rng.randf_range(10.0, 34.0) + 18.0 * sin(i * 0.4 + band) + 10.0 * sin(i * 0.13 + band * 2.0))
+		for i in segs:
+			var a0 := TAU * i / segs
+			var a1 := TAU * (i + 1) / segs
+			var p0 := Vector3(sin(a0) * r, -40.0, cos(a0) * r)
+			var p1 := Vector3(sin(a1) * r, -40.0, cos(a1) * r)
+			var q0 := Vector3(p0.x, hs[i], p0.z)
+			var q1 := Vector3(p1.x, hs[(i + 1) % segs], p1.z)
+			var c := Color(shade, shade, shade)
+			for v in [p0, q0, q1, p0, q1, p1]:
+				st.set_color(c)
+				st.add_vertex(v)
+	st.generate_normals()
+	var m := st.commit()
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/hills.gdshader")
+	m.surface_set_material(0, sm)
+	_cache["hills"] = m
+	return m

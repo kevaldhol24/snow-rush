@@ -13,9 +13,9 @@ Every push to `toot-runner` triggers CI (`.github/workflows/android.yml`), which
 | Swipe left / right | Change lane (3 soft lanes, 2.8 m apart) | Change lane mid-air (land in another lane) |
 | Tap | **Toot jump** (costs toot) | **Air toot**: another push up (max 2 per jump, costs toot) |
 | Hold | — | **Flip** (backflip, keep holding to keep rotating; costs toot) |
-| Swipe down | — | Slam down |
+| Swipe down | **Duck** into the donut (under footbridges and fallen trunks) | Slam down (and duck on landing) |
 
-Keyboard: arrows / A D = lanes, Space / W = tap (hold to flip), S = slam, P = pause.
+Keyboard: arrows / A D = lanes, Space / W = tap (hold to flip), S = duck / slam, P = pause.
 
 ## The loop
 - **Toot meter** (bottom bar) is the core resource. Jump 22, air toot 20, flipping 18/s. It refills at 7/s on the water, +18 per flip landed clean, and +45 from a **toot bean** can.
@@ -24,6 +24,14 @@ Keyboard: arrows / A D = lanes, Space / W = tap (hold to flip), S = slam, P = pa
 - **The croc**: it starts right behind you, then drops back. Each bump brings it closer. One bump more than your helmet allows and it **chomps** you. It backs off one step after 9 s without a bump.
 - **Ramps** (wooden kickers with a red/white lip) launch you about 1 s into the air, with coins in an arc and sometimes a bean can up high.
 - Speed goes 15 → 32 m/s over about 3 minutes.
+
+## The river (v0.2)
+- **Curved world**: past 14 m ahead the world bends down and drifts sideways (`shaders/river_world.gdshaderinc`, global shader params), so the horizon rolls over like Subway's. It's visual only; gameplay stays flat.
+- **Waterfalls**: the first at 640 m, then every 720–860 m. The river steps down 7 m. You fly off the lip (big air: a flip moment), coins run down the flight, and the camera dives with you. Water and banks are stepped per vertex in the shaders. Props get the same level on the CPU (`River.level_at`), and the render reference `River.ref` eases after the raft's level so nothing jumps.
+- **Biomes** change at each waterfall: **Pine Creek** → **Red Canyon** (sandstone mesas, cactus, warm low sun) → **Jungle Falls** (palms, ferns, humid haze), then round again. Water and banks show the next biome past the lip. Sky, fog, sun and hills blend across the drop.
+- **Hand-made sections** (`River.SECTIONS`, 19 of them over 3 tiers, mirrored at random, spaced out as the river speeds up) instead of random rows. Every section was checked to have a way through: dodge, toot-jump, duck, or ramp over.
+- Obstacles: rock and log (jump), boulder (dodge or air-toot), **fallen trunk** from a bank and **footbridge** across the river (duck, or be well above it).
+- Juice: squash and stretch on the animal (stretch going up, squash landing, flat ducking, tucked flipping, a shaky lean-back when it toots), head turn into lane changes, slow-mo + field-of-view punch on a PERFECT landing, speed lines, coin sparkles, waterfall spray, camera roll.
 
 ## Meta (prototype level)
 - Coins → **Shop**: 10 animals (pig free; frog, penguin, sheep, bunny, cat, fox, bear, hippo, panda), 5 raft icings. All cosmetic.
@@ -47,9 +55,10 @@ Keyboard: arrows / A D = lanes, Space / W = tap (hold to flip), S = slam, P = pa
 | `scripts/fx/camera_rig.gd` | Chase camera + menu camera |
 | `shaders/river.gdshader`, `bank.gdshader`, `donut.gdshader` | Water, banks, raft icing |
 | `scripts/dev/autopilot.gd`, `shots.gd` | Bot for `--autotest`, screenshots |
+| `shaders/river_world.gdshaderinc`, `hills.gdshader` | Curved world + waterfall levels (shared), far hills |
 
 ## Test commands
-Same as `docs/TECH.md §4`. `--animal=frog` previews another animal. Bot runs: `--autotest --quit_on_death --seed=N` (capped at 300 s).
+Same as `docs/TECH.md §4`. `--animal=frog` previews another animal. `--start_dist=600` starts a run further down the river (600 = just before the first waterfall, 1600 ≈ the jungle). Bot runs: `--autotest --quit_on_death --seed=N` (capped at 300 s).
 
 ## Open questions for Keval
 - Name ("Toot Run" is a placeholder). Portrait like Snow Rush, or landscape like Fart Rafting?

@@ -1,20 +1,77 @@
 class_name River
 extends Node3D
-## The river: water + banks that scroll, lane obstacles in rows, coins, beans, ramps and bank scenery.
-## Everything is placed by absolute distance `d`; a node sits at z = dist - d (the raft stays at z = 0).
+## The river: water + banks (stepped at waterfalls, curved by the shaders), hand-designed sections of obstacles,
+## coins and pickups, three biomes that change at each waterfall, and bank scenery.
+## Everything is placed by absolute distance `d`; a node sits at z = dist - d (the raft stays at z = 0), and at
+## y = its own height + level_at(d) - ref, where `ref` is the render reference level Game eases after the raft.
 
 const HALF_W := 6.5 # water half width (3 lanes of 2.8 m + white water)
-const AHEAD := 150.0
+const AHEAD := 175.0
 const BEHIND := 14.0
+const FALLS_H := 7.0
+const FALL_LEN := 2.5 # keep in step with river_world.gdshaderinc
+const FALLS_FIRST := 640.0
+const FALLS_GAP := [720.0, 860.0]
+const FALLS_CLEAR := 38.0 # no obstacles this close before a falls
+const RAMP_LEN := 4.0
+const RAMP_H := 1.3
 
-# obstacle kinds: h = height to clear, r = half width across, depth = half length along the river
+# obstacles: h = height to clear (jump over), r = half width across, depth = half length along the river.
+# Overhead ones (trunk, bridge) have a gap under them: bottom..top; duck under, or be above top.
 const KINDS := {
 	"rock": {"h": 0.95, "r": 0.95, "depth": 0.8, "jump": true},
 	"boulder": {"h": 2.6, "r": 1.15, "depth": 1.0, "jump": false},
 	"log": {"h": 0.8, "r": 1.3, "depth": 0.45, "jump": true},
+	"trunk": {"over": true, "bottom": 1.1, "top": 2.0, "r": 1.4, "depth": 0.5},
+	"bridge": {"over": true, "bottom": 1.1, "top": 2.2, "r": 9.0, "depth": 1.05},
 }
-const RAMP_LEN := 4.0
-const RAMP_H := 1.3
+
+const BIOMES := [
+	{"name": "PINE CREEK", "rocks": "grey",
+		"deep": Color(0.04, 0.42, 0.58), "shallow": Color(0.16, 0.72, 0.78),
+		"grass_a": Color(0.30, 0.58, 0.22), "grass_b": Color(0.50, 0.76, 0.30), "dirt": Color(0.55, 0.45, 0.30),
+		"stone_a": Color(0.45, 0.43, 0.41), "stone_b": Color(0.62, 0.60, 0.57),
+		"fog": Color(0.74, 0.86, 0.95), "sky": Color(0.22, 0.52, 0.92), "hills": Color(0.36, 0.58, 0.5),
+		"sun": Color(1.0, 0.96, 0.88), "sun_e": 1.3, "sun_rot": Vector3(-42, 150, 0), "amb": Color(0.62, 0.72, 0.9)},
+	{"name": "RED CANYON", "rocks": "red",
+		"deep": Color(0.03, 0.42, 0.48), "shallow": Color(0.2, 0.72, 0.68),
+		"grass_a": Color(0.86, 0.6, 0.36), "grass_b": Color(0.94, 0.72, 0.46), "dirt": Color(0.78, 0.44, 0.27),
+		"stone_a": Color(0.72, 0.38, 0.24), "stone_b": Color(0.86, 0.52, 0.33),
+		"fog": Color(1.0, 0.8, 0.62), "sky": Color(0.3, 0.5, 0.88), "hills": Color(0.85, 0.48, 0.32),
+		"sun": Color(1.0, 0.8, 0.6), "sun_e": 1.35, "sun_rot": Vector3(-26, 120, 0), "amb": Color(0.85, 0.7, 0.75)},
+	{"name": "JUNGLE FALLS", "rocks": "jungle",
+		"deep": Color(0.02, 0.36, 0.34), "shallow": Color(0.12, 0.62, 0.48),
+		"grass_a": Color(0.16, 0.42, 0.16), "grass_b": Color(0.28, 0.58, 0.22), "dirt": Color(0.42, 0.32, 0.2),
+		"stone_a": Color(0.38, 0.4, 0.36), "stone_b": Color(0.5, 0.52, 0.47),
+		"fog": Color(0.66, 0.84, 0.76), "sky": Color(0.25, 0.58, 0.78), "hills": Color(0.2, 0.45, 0.3),
+		"sun": Color(1.0, 0.98, 0.85), "sun_e": 1.2, "sun_rot": Vector3(-55, 160, 0), "amb": Color(0.6, 0.78, 0.72)},
+]
+
+## Hand-made sections: [metres from the section start, "LCR"]. Lane tokens:
+## . empty  r rock  B boulder  l log  ^ ramp  t trunk from the nearest bank (lanes 0 / 2 only)
+## c 5-coin line  a coin arc (over a jump)  u toot beans  m magnet. "===" = footbridge across the river.
+## tier: from which difficulty tier it can show up.
+const SECTIONS := [
+	{"name": "warmup", "tier": 0, "rows": [[0, "r.."], [16, "..r"], [32, ".l."]]},
+	{"name": "first ramp", "tier": 0, "rows": [[0, "c^c"], [20, ".a."]]},
+	{"name": "log line", "tier": 0, "rows": [[0, ".c."], [14, "lll"], [14, ".a."]]},
+	{"name": "duck the bridge", "tier": 0, "rows": [[0, ".c."], [16, "==="], [26, "c.c"]]},
+	{"name": "boulder pair", "tier": 0, "rows": [[0, "B.B"], [0, ".c."], [18, ".r."], [18, "a.a"]]},
+	{"name": "breather", "tier": 0, "rows": [[0, "c.c"], [20, ".u."], [24, "c.c"]]},
+	{"name": "trunks", "tier": 0, "rows": [[0, "t.."], [0, ".c."], [18, "..t"], [18, "c.."]]},
+	{"name": "slalom", "tier": 1, "rows": [[0, "BB."], [16, ".BB"], [32, "BB."], [16, "..c"], [32, "c.."]]},
+	{"name": "corridor", "tier": 1, "rows": [[0, "B.B"], [12, "B.B"], [24, "B.B"], [0, ".c."], [36, ".l."], [36, ".a."]]},
+	{"name": "ramp over rocks", "tier": 1, "rows": [[0, "B^B"], [16, "rrr"], [30, "c.c"]]},
+	{"name": "bridge then logs", "tier": 1, "rows": [[0, "==="], [18, "lll"], [18, "..a"]]},
+	{"name": "trunk weave", "tier": 1, "rows": [[0, "t.B"], [16, "B.t"], [8, ".c."], [32, "r.r"]]},
+	{"name": "magnet run", "tier": 1, "rows": [[0, ".m."], [10, "c.c"], [26, "r.r"], [26, ".c."], [40, "c.c"]]},
+	{"name": "ramp choice", "tier": 1, "rows": [[0, "^B^"], [22, ".l."], [28, "c.c"]]},
+	{"name": "toot test", "tier": 2, "rows": [[0, "lll"], [15, "rrr"], [0, "a.a"]]},
+	{"name": "zigzag fast", "tier": 2, "rows": [[0, "B.B"], [11, "BB."], [22, ".BB"], [33, "B.B"]]},
+	{"name": "bridge sandwich", "tier": 2, "rows": [[0, "l.l"], [12, "==="], [26, "rlr"]]},
+	{"name": "ramp gauntlet", "tier": 2, "rows": [[0, "B^B"], [12, "BrB"], [24, "B.B"], [36, "lll"]]},
+	{"name": "mixed bag", "tier": 2, "rows": [[0, "t.r"], [14, "Bl."], [28, "..t"], [28, "c.."], [42, "B.B"]]},
+]
 
 var water: MeshInstance3D
 var banks: Array = []
@@ -23,15 +80,17 @@ var bank_mat: ShaderMaterial
 var pool: Pool
 var rng := RandomNumberGenerator.new()
 
-var obstacles: Array = [] # {kind, d, lane, x, h, r, depth, node, dead}
-var ramps: Array = [] # {d, lane, x, node, used}
+var obstacles: Array = [] # {kind, d, lane, x, h, r, depth, node, dead, y0, over, bottom, top}
+var ramps: Array = [] # {d, lane, x, node, used, y0}
 var pickups: Array = [] # {type, d, x, y, node, taken}
-var decor: Array = [] # {d, node}
-var next_row := 0.0
+var decor: Array = [] # {d, node, y0}
+var falls: Array = [] # absolute distances
+var cursor := 0.0
 var next_decor := 0.0
-var rows_made := 0
-var last_all_jump := -10
-var last_free_lane := 1
+var sections_made := 0
+var ref := 0.0 # render reference level (Game eases it after the raft)
+var pal_from := 0 # biome index before `pal_d`
+var pal_d := 0.0
 
 func _ready() -> void:
 	pool = Pool.new(self)
@@ -40,13 +99,14 @@ func _ready() -> void:
 	water_mat.set_shader_parameter("half_width", HALF_W)
 	water = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(HALF_W * 2.0 + 0.6, 240)
-	pm.subdivide_width = 12
-	pm.subdivide_depth = 120
+	pm.size = Vector2(HALF_W * 2.0 + 0.6, 260)
+	pm.subdivide_width = 10
+	pm.subdivide_depth = 170
 	water.mesh = pm
 	water.material_override = water_mat
-	water.position = Vector3(0, 0, -100)
+	water.position = Vector3(0, 0, -105)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	water.extra_cull_margin = 60.0
 	add_child(water)
 	bank_mat = ShaderMaterial.new()
 	bank_mat.shader = preload("res://shaders/bank.gdshader")
@@ -56,28 +116,32 @@ func _ready() -> void:
 		b.mesh = _bank_mesh(s)
 		b.material_override = bank_mat
 		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.extra_cull_margin = 60.0
 		add_child(b)
 		banks.append(b)
 
-## A bank strip: a sloped rocky edge out of the water, then flat meadow rising gently to the side.
+const BANK_XS := [HALF_W - 0.4, HALF_W + 1.0, HALF_W + 4.0, HALF_W + 14.0, HALF_W + 40.0]
+const BANK_YS := [-0.4, 0.7, 1.1, 2.4, 9.0]
+
+## A bank strip cut every 2 m along the river, so the shader can step it down at waterfalls.
 func _bank_mesh(side: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var xs := [HALF_W - 0.3, HALF_W + 1.2, HALF_W + 4.0, HALF_W + 14.0, HALF_W + 40.0]
-	var ys := [-0.3, 0.7, 1.1, 2.2, 7.0]
-	var z0 := 20.0
-	var z1 := -220.0
-	for i in xs.size() - 1:
-		var a := Vector3(xs[i] * side, ys[i], z0)
-		var b := Vector3(xs[i + 1] * side, ys[i + 1], z0)
-		var c := Vector3(xs[i + 1] * side, ys[i + 1], z1)
-		var d := Vector3(xs[i] * side, ys[i], z1)
-		if side > 0:
-			st.add_vertex(a); st.add_vertex(c); st.add_vertex(b)
-			st.add_vertex(a); st.add_vertex(d); st.add_vertex(c)
-		else:
-			st.add_vertex(a); st.add_vertex(b); st.add_vertex(c)
-			st.add_vertex(a); st.add_vertex(c); st.add_vertex(d)
+	var z := 22.0
+	while z > -240.0:
+		var z1 := z - 2.0
+		for i in BANK_XS.size() - 1:
+			var a := Vector3(BANK_XS[i] * side, BANK_YS[i], z)
+			var b := Vector3(BANK_XS[i + 1] * side, BANK_YS[i + 1], z)
+			var c := Vector3(BANK_XS[i + 1] * side, BANK_YS[i + 1], z1)
+			var d := Vector3(BANK_XS[i] * side, BANK_YS[i], z1)
+			if side > 0:
+				st.add_vertex(a); st.add_vertex(c); st.add_vertex(b)
+				st.add_vertex(a); st.add_vertex(d); st.add_vertex(c)
+			else:
+				st.add_vertex(a); st.add_vertex(b); st.add_vertex(c)
+				st.add_vertex(a); st.add_vertex(c); st.add_vertex(d)
+		z = z1
 	st.generate_normals()
 	return st.commit()
 
@@ -87,25 +151,100 @@ func reset(seed_v: int) -> void:
 		for e in lst:
 			pool.give(e.node)
 		lst.clear()
-	next_row = 45.0
+	falls.clear()
+	falls.append(FALLS_FIRST)
+	cursor = 40.0
 	next_decor = -BEHIND
-	rows_made = 0
-	last_all_jump = -10
-	last_free_lane = 1
+	sections_made = 0
+	ref = 0.0
+	pal_from = 0
+	pal_d = FALLS_FIRST
+	_apply_palette()
 	update(0.0)
 
 func lane_x(l: int) -> float:
 	return (l - 1) * Raft.LANE_W
 
+# ------------------------------------------------------------------ levels, biomes
+func _ensure_falls(upto: float) -> void:
+	if falls.is_empty():
+		falls.append(FALLS_FIRST)
+	while falls[-1] < upto:
+		falls.append(falls[-1] + rng.randf_range(FALLS_GAP[0], FALLS_GAP[1]))
+
+func level_at(d: float) -> float:
+	var l := 0.0
+	for f in falls:
+		if d <= f:
+			break
+		var t: float = clamp((d - f) / FALL_LEN, 0.0, 1.0)
+		l -= FALLS_H * t * t * (3.0 - 2.0 * t)
+	return l
+
+## The level the raft rides at: steps down a whole falls the moment it passes the lip (it's flying by then).
+func hard_level(d: float) -> float:
+	var n := 0
+	for f in falls:
+		if d > f:
+			n += 1
+	return -FALLS_H * n
+
+func biome_at(d: float) -> int:
+	var n := 0
+	for f in falls:
+		if d > f + 2.0:
+			n += 1
+	return n % BIOMES.size()
+
+func next_falls(d: float) -> float:
+	for f in falls:
+		if f > d:
+			return f
+	return 1e9
+
+## Push the river frame to the shaders: flow, the 4 falls nearest ahead, the base level, the palettes.
+func push_globals(dist: float) -> void:
+	RenderingServer.global_shader_parameter_set("flow", dist)
+	var near := []
+	var passed := 0
+	for f in falls:
+		if f < dist - 40.0:
+			passed += 1
+		elif near.size() < 4:
+			near.append(f)
+	while near.size() < 4:
+		near.append(1e9)
+	RenderingServer.global_shader_parameter_set("falls_d", Vector4(near[0], near[1], near[2], near[3]))
+	RenderingServer.global_shader_parameter_set("level_base", -FALLS_H * passed - ref)
+	# palettes: the shaders show the next biome past pal_d; move on once the old one is out of sight
+	if dist > pal_d + 20.0:
+		while dist > pal_d + 20.0:
+			pal_from = biome_at(pal_d + 5.0)
+			pal_d = next_falls(pal_d + 1.0)
+		_apply_palette()
+
+func _apply_palette() -> void:
+	var a: Dictionary = BIOMES[pal_from]
+	var b: Dictionary = BIOMES[(pal_from + 1) % BIOMES.size()]
+	water_mat.set_shader_parameter("deep", a.deep)
+	water_mat.set_shader_parameter("shallow", a.shallow)
+	water_mat.set_shader_parameter("deep_b", b.deep)
+	water_mat.set_shader_parameter("shallow_b", b.shallow)
+	water_mat.set_shader_parameter("pal_d", pal_d)
+	for k in ["grass_a", "grass_b", "dirt", "stone_a", "stone_b"]:
+		bank_mat.set_shader_parameter(k, a[k])
+		bank_mat.set_shader_parameter(k + "2", b[k])
+	bank_mat.set_shader_parameter("pal_d", pal_d)
+
 # ------------------------------------------------------------------ streaming
 func update(dist: float) -> void:
-	water_mat.set_shader_parameter("flow", dist)
-	bank_mat.set_shader_parameter("flow", dist)
-	while next_row < dist + AHEAD:
-		_make_row(next_row, dist)
+	_ensure_falls(dist + AHEAD + 400.0)
+	push_globals(dist)
+	while cursor < dist + AHEAD:
+		_make_section()
 	while next_decor < dist + AHEAD:
 		_make_decor(next_decor)
-		next_decor += rng.randf_range(3.0, 6.0)
+		next_decor += rng.randf_range(2.6, 5.0)
 	for lst in [obstacles, ramps, pickups, decor]:
 		var i := 0
 		while i < lst.size():
@@ -116,6 +255,7 @@ func update(dist: float) -> void:
 				continue
 			var n: Node3D = e.node
 			n.position.z = dist - e.d
+			n.position.y = e.y0 + level_at(e.d) - ref
 			i += 1
 
 func animate(t: float) -> void:
@@ -127,109 +267,107 @@ func animate(t: float) -> void:
 			o.node.rotation.z = sin(t * 1.7 + o.d) * 0.05
 
 # ------------------------------------------------------------------ generation
-func _difficulty(d: float) -> float:
-	return clamp((d - 150.0) / 2200.0, 0.0, 1.0)
+func _tier(d: float) -> int:
+	if d < 500.0:
+		return 0
+	if d < 1500.0:
+		return 1
+	return 2
 
-func _make_row(d: float, _dist: float) -> void:
-	var diff := _difficulty(d)
-	rows_made += 1
-	var gap: float = lerp(30.0, 19.0, diff) + rng.randf_range(-3.0, 4.0)
-	if d < 60.0:
-		# opening: a coin line into the first ramp
-		_coin_line(1, d - 18.0, 6, 0.0)
-		_ramp(1, d)
-		next_row = d + gap
+func _make_section() -> void:
+	var nf := next_falls(cursor)
+	# the waterfall gets its own stretch: coins down the middle, then the lip and the flight
+	if cursor + 60.0 > nf - FALLS_CLEAR:
+		_coin_line(1, nf - 14.0, 5, 0.0)
+		_falls_feature(nf)
+		cursor = nf + 48.0
 		return
-	var roll := rng.randf()
-	var pattern := "single"
-	if roll < 0.16:
-		pattern = "ramp"
-	elif roll < 0.16 + 0.22 * (0.4 + diff):
-		pattern = "double"
-	elif roll < 0.5 + 0.1 * diff and rows_made - last_all_jump > 3:
-		pattern = "logs"
-	elif roll < 0.62:
-		pattern = "coins"
-	match pattern:
-		"single":
-			var l := rng.randi_range(0, 2)
-			var k: String = ["rock", "boulder", "log"][rng.randi_range(0, 2)]
-			_obstacle(k, l, d)
-			var free := _pick_other(l)
-			_coin_line(free, d - 6.0, 5, 0.0)
-			if KINDS[k].jump and rng.randf() < 0.5:
-				_coin_arc(l, d, 4)
-			last_free_lane = free
-		"double":
-			var free := rng.randi_range(0, 2)
-			for l in 3:
-				if l == free:
-					continue
-				var k: String = "boulder" if rng.randf() < 0.55 else ("rock" if rng.randf() < 0.5 else "log")
-				_obstacle(k, l, d)
-			_coin_line(free, d - 8.0, 6, 0.0)
-			last_free_lane = free
-		"logs":
-			# all three lanes blocked by low stuff: toot-jump over it
-			last_all_jump = rows_made
-			for l in 3:
-				_obstacle("log" if rng.randf() < 0.65 else "rock", l, d)
-			_coin_arc(rng.randi_range(0, 2), d, 5)
-		"ramp":
-			var l := rng.randi_range(0, 2)
-			_ramp(l, d)
-			# a boulder or two to make you take it
-			if diff > 0.25:
-				for o in 3:
-					if o != l and rng.randf() < 0.5 + diff * 0.4:
-						_obstacle("boulder", o, d + RAMP_LEN * 0.5)
-			# coins up in the air past the lip, and a bean can sometimes
+	var tier := _tier(cursor)
+	var pick := []
+	for s in SECTIONS:
+		if s.tier <= tier and (tier == 0 or s.tier >= tier - 1):
+			pick.append(s)
+	var sec: Dictionary = pick[rng.randi() % pick.size()]
+	if sections_made == 0:
+		sec = SECTIONS[1] # always open with the first ramp
+	sections_made += 1
+	# space rows out a little more as the river speeds up (same reaction time)
+	var stretch: float = lerp(1.0, 1.45, clamp(cursor / 3000.0, 0.0, 1.0))
+	var flip := rng.randf() < 0.5 # mirror half of them
+	var end := 0.0
+	for row in sec.rows:
+		var d: float = cursor + row[0] * stretch
+		var s: String = row[1]
+		if flip:
+			s = s.reverse()
+		_place_row(d, s)
+		end = max(end, row[0] * stretch)
+	cursor += end + rng.randf_range(20.0, 28.0) * stretch
+	if rng.randf() < 0.5:
+		_coin_line(rng.randi_range(0, 2), cursor - 14.0, 4, 0.0)
+
+func _place_row(d: float, s: String) -> void:
+	if s == "===":
+		_obstacle("bridge", 1, d)
+		return
+	for l in 3:
+		match s[l]:
+			"r": _obstacle("rock", l, d)
+			"B": _obstacle("boulder", l, d)
+			"l": _obstacle("log", l, d)
+			"t": _obstacle("trunk", l, d)
+			"^": _ramp(l, d)
+			"c": _coin_line(l, d - 6.0, 5, 0.0)
+			"a": _coin_arc(l, d, 5)
+			"u": _pickup("beans", d, lane_x(l), 0.6)
+			"m": _pickup("magnet", d, lane_x(l), 0.7)
+	# coins up over the flight path after a ramp
+	for l in 3:
+		if s[l] == "^":
 			for i in 6:
 				var t := float(i + 1) / 7.0
 				_pickup("coin", d + RAMP_LEN + 3.0 + i * 3.2, lane_x(l), 2.2 + sin(t * PI) * 3.2)
-			if rng.randf() < 0.45:
-				_pickup("beans", d + RAMP_LEN + 12.0, lane_x(l), 4.6)
-			gap += 8.0
-		"coins":
-			var l := rng.randi_range(0, 2)
-			_coin_line(l, d - 4.0, 8, 0.0)
-			if rng.randf() < 0.35:
-				_pickup("beans", d + 26.0, lane_x(rng.randi_range(0, 2)), 0.6)
-			elif rng.randf() < 0.18:
-				_pickup("magnet", d + 26.0, lane_x(rng.randi_range(0, 2)), 0.7)
-			gap *= 0.7
-	next_row = d + gap
-
-func _pick_other(l: int) -> int:
-	var o := rng.randi_range(0, 1)
-	var opts := []
-	for i in 3:
-		if i != l:
-			opts.append(i)
-	return opts[o]
 
 func _obstacle(kind: String, lane: int, d: float) -> void:
 	var k: Dictionary = KINDS[kind]
 	var n: MeshInstance3D
 	var seed_v := rng.randi_range(0, 5)
+	var pal: String = BIOMES[biome_at(d)].rocks
+	var x := lane_x(lane)
 	match kind:
 		"rock":
-			n = pool.take("rock%d" % seed_v, RiverMeshes.rock(seed_v, 0.95))
+			n = pool.take("rock%d%s" % [seed_v, pal], RiverMeshes.rock(seed_v, 0.95, pal))
 			n.rotation.y = rng.randf() * TAU
 		"boulder":
-			n = pool.take("boulder%d" % seed_v, RiverMeshes.rock(seed_v + 10, 2.3))
+			n = pool.take("boulder%d%s" % [seed_v, pal], RiverMeshes.rock(seed_v + 10, 2.3, pal))
 			n.rotation.y = rng.randf() * TAU
 			n.scale = Vector3(1.2, 1.0, 1.1)
 		"log":
 			n = pool.take("log", RiverMeshes.log_mesh(2.8))
 			n.rotation.y = rng.randf_range(-0.12, 0.12)
-	n.position = Vector3(lane_x(lane), 0, 0)
-	obstacles.append({"kind": kind, "d": d, "lane": lane, "x": lane_x(lane), "h": k.h, "r": k.r, "depth": k.depth, "node": n, "dead": false})
+		"trunk":
+			# from the nearest bank, reaching over this lane only
+			lane = 0 if lane <= 1 else 2
+			x = lane_x(lane)
+			var side := -1.0 if lane == 0 else 1.0
+			n = pool.take("trunk%s%d" % [pal, int(side)], RiverMeshes.trunk(4.8, pal))
+			n.scale = Vector3(-side, 1, 1)
+		"bridge":
+			n = pool.take("bridge", RiverMeshes.bridge(HALF_W * 2.0 + 2.4))
+			x = 0.0
+	n.position.x = x
+	if kind == "trunk":
+		n.position.x = (-1.0 if lane == 0 else 1.0) * HALF_W
+	var e := {"kind": kind, "d": d, "lane": lane, "x": x, "r": k.r, "depth": k.depth, "node": n, "dead": false, "y0": 0.0,
+		"over": k.get("over", false), "h": k.get("h", 0.0), "bottom": k.get("bottom", 0.0), "top": k.get("top", 0.0)}
+	obstacles.append(e)
+	obstacles.sort_custom(func(a, b): return a.d < b.d)
 
 func _ramp(lane: int, d: float) -> void:
 	var n := pool.take("ramp", RiverMeshes.ramp(2.5, RAMP_LEN, RAMP_H))
 	n.position = Vector3(lane_x(lane), 0, 0)
-	ramps.append({"d": d, "lane": lane, "x": lane_x(lane), "node": n, "used": false})
+	ramps.append({"d": d, "lane": lane, "x": lane_x(lane), "node": n, "used": false, "y0": 0.0})
+	ramps.sort_custom(func(a, b): return a.d < b.d)
 
 func _pickup(type: String, d: float, x: float, y: float) -> void:
 	var n: MeshInstance3D
@@ -243,7 +381,7 @@ func _pickup(type: String, d: float, x: float, y: float) -> void:
 		"magnet":
 			n = pool.take("magnet", Meshes.magnet())
 	n.position = Vector3(x, y + 0.6, 0)
-	pickups.append({"type": type, "d": d, "x": x, "y": y + 0.6, "node": n, "taken": false})
+	pickups.append({"type": type, "d": d, "x": x, "y": y + 0.6, "y0": y + 0.6, "node": n, "taken": false})
 
 func _coin_line(lane: int, d: float, count: int, y: float) -> void:
 	for i in count:
@@ -255,48 +393,92 @@ func _coin_arc(lane: int, d: float, count: int) -> void:
 		var t := float(i) / (count - 1)
 		_pickup("coin", d - 7.0 + t * 14.0, lane_x(lane), sin(t * PI) * 1.9 + 0.2)
 
+## A waterfall at f: lip rocks either side and coins down the flight in every lane.
+func _falls_feature(f: float) -> void:
+	var pal: String = BIOMES[biome_at(f - 5.0)].rocks
+	for s in [-1, 1]:
+		var n := pool.take("lip%s%d" % [pal, s], RiverMeshes.lip_rocks(pal))
+		n.position = Vector3(s * (HALF_W - 0.6), 0, 0)
+		n.scale = Vector3(s, 1, 1)
+		decor.append({"d": f, "node": n, "y0": 0.0})
+	# heights above the lower water along the flight (lip kick ~6 m/s, gravity 30, ~20 m/s forward)
+	var hs := [FALLS_H + 1.0, FALLS_H + 1.3, FALLS_H + 0.9, FALLS_H - 0.2, FALLS_H - 2.0, FALLS_H - 4.4, 1.2]
+	for l in 3:
+		for i in hs.size():
+			var d := f + 3.0 + i * 3.4
+			# y is relative to level_at(d), which is already the lower water past the lip
+			_pickup("coin", d, lane_x(l), hs[i] - 0.6)
+
 func _make_decor(d: float) -> void:
+	var b: int = biome_at(d)
 	for side in [-1, 1]:
-		if rng.randf() < 0.25:
+		if rng.randf() < 0.2:
 			continue
-		var x: float = side * rng.randf_range(HALF_W + 2.0, HALF_W + 16.0)
+		var x: float = side * rng.randf_range(HALF_W + 2.0, HALF_W + 17.0)
 		var roll := rng.randf()
 		var n: MeshInstance3D
-		if roll < 0.55:
-			var v := rng.randi_range(0, 2)
-			n = pool.take("pine%d" % v, Meshes.pine(v, false))
-			n.scale = Vector3.ONE * rng.randf_range(0.9, 1.5)
-		elif roll < 0.85:
-			var v := rng.randi_range(0, 3)
-			n = pool.take("bush%d" % v, RiverMeshes.bush(v))
-			n.scale = Vector3.ONE * rng.randf_range(0.8, 1.3)
-		else:
-			var v := rng.randi_range(0, 5)
-			n = pool.take("bankrock%d" % v, RiverMeshes.rock(v + 20, 1.2))
-			n.scale = Vector3.ONE * rng.randf_range(0.8, 1.6)
+		match b:
+			0: # pine creek
+				if roll < 0.55:
+					var v := rng.randi_range(0, 2)
+					n = pool.take("pine%d" % v, Meshes.pine(v, false))
+					n.scale = Vector3.ONE * rng.randf_range(0.9, 1.5)
+				elif roll < 0.85:
+					var v := rng.randi_range(0, 3)
+					n = pool.take("bush%d" % v, RiverMeshes.bush(v))
+					n.scale = Vector3.ONE * rng.randf_range(0.8, 1.3)
+				else:
+					var v := rng.randi_range(0, 5)
+					n = pool.take("bankrock%d" % v, RiverMeshes.rock(v + 20, 1.2))
+					n.scale = Vector3.ONE * rng.randf_range(0.8, 1.6)
+			1: # red canyon: tall mesas close to the water make the canyon walls
+				if roll < 0.45:
+					var v := rng.randi_range(0, 4)
+					n = pool.take("mesa%d" % v, RiverMeshes.mesa(v, 14.0 + v * 2.0))
+					n.scale = Vector3.ONE * rng.randf_range(0.9, 1.4)
+					x = side * rng.randf_range(HALF_W + 4.5, HALF_W + 9.0)
+				elif roll < 0.75:
+					var v := rng.randi_range(0, 3)
+					n = pool.take("cactus%d" % v, RiverMeshes.cactus(v))
+				else:
+					var v := rng.randi_range(0, 5)
+					n = pool.take("redrock%d" % v, RiverMeshes.rock(v + 20, 1.2, "red"))
+					n.scale = Vector3.ONE * rng.randf_range(0.8, 1.8)
+			_: # jungle
+				if roll < 0.5:
+					var v := rng.randi_range(0, 3)
+					n = pool.take("palm%d" % v, RiverMeshes.palm(v))
+					n.scale = Vector3.ONE * rng.randf_range(0.9, 1.3)
+				elif roll < 0.85:
+					var v := rng.randi_range(0, 3)
+					n = pool.take("fern%d" % v, RiverMeshes.fern(v))
+					n.scale = Vector3.ONE * rng.randf_range(1.0, 1.6)
+				else:
+					var v := rng.randi_range(0, 3)
+					n = pool.take("jbush%d" % v, RiverMeshes.bush(v + 10))
+					n.scale = Vector3.ONE * rng.randf_range(1.2, 1.8)
 		n.rotation.y = rng.randf() * TAU
-		n.position = Vector3(x, _bank_y(abs(x)), 0)
-		decor.append({"d": d + rng.randf_range(-1.5, 1.5), "node": n})
+		n.position.x = x
+		decor.append({"d": d + rng.randf_range(-1.5, 1.5), "node": n, "y0": _bank_y(abs(x))})
 	# white-water rocks poking out at the edges
 	if rng.randf() < 0.35:
 		var s := -1 if rng.randf() < 0.5 else 1
 		var v := rng.randi_range(0, 5)
-		var n := pool.take("edgerock%d" % v, RiverMeshes.rock(v + 30, 0.5))
-		n.position = Vector3(s * rng.randf_range(HALF_W - 0.8, HALF_W), 0, 0)
+		var pal: String = BIOMES[b].rocks
+		var n := pool.take("edgerock%d%s" % [v, pal], RiverMeshes.rock(v + 30, 0.5, pal))
+		n.position.x = s * rng.randf_range(HALF_W - 0.8, HALF_W)
 		n.rotation.y = rng.randf() * TAU
-		decor.append({"d": d, "node": n})
+		decor.append({"d": d, "node": n, "y0": 0.0})
 
 func _bank_y(ax: float) -> float:
-	var xs := [HALF_W - 0.3, HALF_W + 1.2, HALF_W + 4.0, HALF_W + 14.0, HALF_W + 40.0]
-	var ys := [-0.3, 0.7, 1.1, 2.2, 7.0]
-	for i in xs.size() - 1:
-		if ax <= xs[i + 1]:
-			return lerp(float(ys[i]), float(ys[i + 1]), (ax - xs[i]) / (xs[i + 1] - xs[i]))
-	return ys[-1]
+	for i in BANK_XS.size() - 1:
+		if ax <= BANK_XS[i + 1]:
+			return lerp(float(BANK_YS[i]), float(BANK_YS[i + 1]), (ax - BANK_XS[i]) / (BANK_XS[i + 1] - BANK_XS[i]))
+	return BANK_YS[-1]
 
 # ------------------------------------------------------------------ queries
-## First live obstacle the raft overlaps, or {}.
-func hit_test(x: float, y: float, dist: float) -> Dictionary:
+## First live obstacle the raft overlaps, or {}. `head` = how tall the raft is right now (ducking = low).
+func hit_test(x: float, y: float, dist: float, head: float) -> Dictionary:
 	for o in obstacles:
 		if o.dead:
 			continue
@@ -308,7 +490,11 @@ func hit_test(x: float, y: float, dist: float) -> Dictionary:
 			continue
 		if abs(o.x - x) > o.r + 0.65:
 			continue
-		if y >= o.h:
+		if o.over:
+			# overhead: clear if the top of the raft is under its bottom, or the raft is above it
+			if y + head <= o.bottom or y >= o.top:
+				continue
+		elif y >= o.h:
 			continue
 		return o
 	return {}
