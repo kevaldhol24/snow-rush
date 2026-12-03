@@ -1,38 +1,50 @@
 extends Node
-## Persistent player data + shop catalogue.
+## Toot Run save + shop catalogue (prototype). Autoload "Save".
 
-const PATH := "user://save.cfg"
+const PATH := "user://toot_save.cfg"
 
-# Boards: tier stats. jump = jump velocity multiplier, trick = trick score multiplier,
-# handling = lane-switch speed multiplier, coin = coin value.
-const BOARDS := [
-	{"id": "plank", "name": "Pine Plank", "price": 0, "color": Color(0.62, 0.40, 0.22), "accent": Color(0.95, 0.85, 0.6), "glow": 0.0,
-		"jump": 1.00, "trick": 1.0, "handling": 1.00, "coin": 1, "desc": "Trusty starter board."},
-	{"id": "frost", "name": "Frost Runner", "price": 600, "color": Color(0.35, 0.75, 1.0), "accent": Color(1, 1, 1), "glow": 0.25,
-		"jump": 1.06, "trick": 1.25, "handling": 1.10, "coin": 1, "desc": "+6% jump, x1.25 tricks"},
-	{"id": "lava", "name": "Lava Rider", "price": 1800, "color": Color(1.0, 0.38, 0.08), "accent": Color(1.0, 0.85, 0.2), "glow": 0.8,
-		"jump": 1.10, "trick": 1.5, "handling": 1.18, "coin": 1, "desc": "+10% jump, x1.5 tricks"},
-	{"id": "aurora", "name": "Aurora", "price": 4500, "color": Color(0.55, 0.25, 0.95), "accent": Color(0.3, 1.0, 0.75), "glow": 1.0,
-		"jump": 1.14, "trick": 2.0, "handling": 1.25, "coin": 1, "desc": "+14% jump, x2 tricks"},
-	{"id": "gold", "name": "Golden Legend", "price": 12000, "color": Color(1.0, 0.78, 0.15), "accent": Color(1, 1, 0.85), "glow": 0.6,
-		"jump": 1.18, "trick": 2.5, "handling": 1.32, "coin": 2, "desc": "+18% jump, x2.5 tricks, 2x coins"},
+## Animals from Fart Rafting (assets/animals/*.glb, exported from TootRapids src/world/Animals.ts).
+const ANIMALS := [
+	{"id": "pig", "name": "Pig", "price": 0, "pitch": 1.0},
+	{"id": "frog", "name": "Frog", "price": 500, "pitch": 1.25},
+	{"id": "penguin", "name": "Penguin", "price": 800, "pitch": 1.15},
+	{"id": "sheep", "name": "Sheep", "price": 1200, "pitch": 1.05},
+	{"id": "bunny", "name": "Bunny", "price": 1800, "pitch": 1.35},
+	{"id": "cat", "name": "Cat", "price": 2500, "pitch": 1.2},
+	{"id": "fox", "name": "Fox", "price": 3500, "pitch": 1.1},
+	{"id": "bear", "name": "Bear", "price": 5000, "pitch": 0.8},
+	{"id": "hippo", "name": "Hippo", "price": 7000, "pitch": 0.7},
+	{"id": "panda", "name": "Panda", "price": 9000, "pitch": 0.85},
 ]
 
+const RAFTS := [
+	{"id": "strawberry", "name": "Strawberry", "price": 0, "icing": Color(1.0, 0.55, 0.72), "dough": Color(0.93, 0.68, 0.38)},
+	{"id": "mint", "name": "Mint", "price": 400, "icing": Color(0.55, 0.95, 0.78), "dough": Color(0.93, 0.68, 0.38)},
+	{"id": "lemon", "name": "Lemon", "price": 900, "icing": Color(1.0, 0.92, 0.35), "dough": Color(0.93, 0.68, 0.38)},
+	{"id": "choc", "name": "Chocolate", "price": 1600, "icing": Color(0.42, 0.24, 0.14), "dough": Color(0.96, 0.76, 0.48)},
+	{"id": "blueberry", "name": "Blueberry", "price": 2600, "icing": Color(0.45, 0.55, 1.0), "dough": Color(0.93, 0.68, 0.38)},
+]
+
+## Stat upgrades: kept to four on purpose (everything else is cosmetic).
 const UPGRADES := [
-	{"id": "magnet", "name": "Coin Magnet", "desc": "Longer magnet", "base": 6.0, "step": 2.0, "max": 5},
-	{"id": "boost", "name": "Avalanche Boost", "desc": "Longer boost", "base": 4.0, "step": 1.2, "max": 5},
-	{"id": "x2", "name": "Double Score", "desc": "Longer 2x score", "base": 8.0, "step": 2.5, "max": 5},
+	{"id": "tank", "name": "Toot Tank", "desc": "Bigger toot meter", "max": 5},
+	{"id": "power", "name": "Toot Power", "desc": "Higher toot jumps", "max": 5},
+	{"id": "magnet", "name": "Bean Magnet", "desc": "Longer coin magnet", "max": 5},
+	{"id": "helmet", "name": "Helmet", "desc": "Shrug off one more bump", "max": 2},
 ]
 
 var coins := 0
 var best := 0
-var owned := ["plank"]
-var equipped := "plank"
-var levels := {"magnet": 0, "boost": 0, "x2": 0}
+var best_dist := 0
+var animal := "pig"
+var raft := "strawberry"
+var owned_animals := ["pig"]
+var owned_rafts := ["strawberry"]
+var levels := {"tank": 0, "power": 0, "magnet": 0, "helmet": 0}
 var total_runs := 0
 var sound_on := true
-# sens: 0 low,1 med,2 high steering sensitivity; quality: 0 low,1 high; fps: show perf overlay
-var settings := {"sens": 1, "quality": 1, "fps": false}
+var music_on := true
+var settings := {"fps": false, "quality": 1}
 
 func _ready() -> void:
 	load_data()
@@ -43,13 +55,17 @@ func load_data() -> void:
 		return
 	coins = cf.get_value("p", "coins", 0)
 	best = cf.get_value("p", "best", 0)
-	owned = cf.get_value("p", "owned", ["plank"])
-	equipped = cf.get_value("p", "equipped", "plank")
+	best_dist = cf.get_value("p", "best_dist", 0)
+	animal = cf.get_value("p", "animal", "pig")
+	raft = cf.get_value("p", "raft", "strawberry")
+	owned_animals = cf.get_value("p", "owned_animals", ["pig"])
+	owned_rafts = cf.get_value("p", "owned_rafts", ["strawberry"])
 	var lv: Dictionary = cf.get_value("p", "levels", {})
 	for k in levels.keys():
 		levels[k] = int(lv.get(k, 0))
 	total_runs = cf.get_value("p", "runs", 0)
 	sound_on = cf.get_value("p", "sound", true)
+	music_on = cf.get_value("p", "music", true)
 	var st: Dictionary = cf.get_value("p", "settings", {})
 	for k in settings.keys():
 		if st.has(k):
@@ -57,28 +73,47 @@ func load_data() -> void:
 
 func save_data() -> void:
 	var cf := ConfigFile.new()
+	cf.set_value("p", "version", 1)
 	cf.set_value("p", "coins", coins)
 	cf.set_value("p", "best", best)
-	cf.set_value("p", "owned", owned)
-	cf.set_value("p", "equipped", equipped)
+	cf.set_value("p", "best_dist", best_dist)
+	cf.set_value("p", "animal", animal)
+	cf.set_value("p", "raft", raft)
+	cf.set_value("p", "owned_animals", owned_animals)
+	cf.set_value("p", "owned_rafts", owned_rafts)
 	cf.set_value("p", "levels", levels)
 	cf.set_value("p", "runs", total_runs)
 	cf.set_value("p", "sound", sound_on)
+	cf.set_value("p", "music", music_on)
 	cf.set_value("p", "settings", settings)
-	cf.set_value("p", "version", 2)
 	cf.save(PATH)
 
-func board() -> Dictionary:
-	for b in BOARDS:
-		if b.id == equipped:
-			return b
-	return BOARDS[0]
+# ------------------------------------------------------------------ stats
+func tank_max() -> float:
+	return 100.0 + 20.0 * levels.tank
 
-func board_by_id(id: String) -> Dictionary:
-	for b in BOARDS:
-		if b.id == id:
-			return b
-	return BOARDS[0]
+func jump_mult() -> float:
+	return 1.0 + 0.06 * levels.power
+
+func magnet_time() -> float:
+	return 6.0 + 2.0 * levels.magnet
+
+func hits_allowed() -> int:
+	return 1 + levels.helmet # bumps you can take before the croc gets you
+
+func animal_def(id: String = "") -> Dictionary:
+	var want := animal if id == "" else id
+	for a in ANIMALS:
+		if a.id == want:
+			return a
+	return ANIMALS[0]
+
+func raft_def(id: String = "") -> Dictionary:
+	var want := raft if id == "" else id
+	for r in RAFTS:
+		if r.id == want:
+			return r
+	return RAFTS[0]
 
 func upgrade_def(id: String) -> Dictionary:
 	for u in UPGRADES:
@@ -86,23 +121,10 @@ func upgrade_def(id: String) -> Dictionary:
 			return u
 	return {}
 
-func duration(id: String) -> float:
-	var u := upgrade_def(id)
-	return u.base + u.step * levels[id]
-
 func upgrade_cost(id: String) -> int:
 	var l: int = levels[id]
-	return int(round(250.0 * pow(l + 1, 1.7) / 10.0) * 10)
-
-func try_buy_board(id: String) -> bool:
-	var b := board_by_id(id)
-	if id in owned or coins < b.price:
-		return false
-	coins -= b.price
-	owned.append(id)
-	equipped = id
-	save_data()
-	return true
+	var base := 1500 if id == "helmet" else 300
+	return int(round(base * pow(l + 1, 1.6) / 10.0) * 10)
 
 func try_upgrade(id: String) -> bool:
 	var u := upgrade_def(id)
@@ -113,5 +135,33 @@ func try_upgrade(id: String) -> bool:
 		return false
 	coins -= c
 	levels[id] += 1
+	save_data()
+	return true
+
+func try_animal(id: String) -> bool:
+	if id in owned_animals:
+		animal = id
+		save_data()
+		return true
+	var d := animal_def(id)
+	if coins < d.price:
+		return false
+	coins -= d.price
+	owned_animals.append(id)
+	animal = id
+	save_data()
+	return true
+
+func try_raft(id: String) -> bool:
+	if id in owned_rafts:
+		raft = id
+		save_data()
+		return true
+	var d := raft_def(id)
+	if coins < d.price:
+		return false
+	coins -= d.price
+	owned_rafts.append(id)
+	raft = id
 	save_data()
 	return true

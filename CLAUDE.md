@@ -1,5 +1,7 @@
 # CLAUDE.md: start here
 
+> **Branch `toot-runner`:** this branch is a different game, **Toot Run** (endless river runner with Fart Rafting's animals). Read `docs/TOOT_RUN.md` first. The snowboard notes below are about `main`.
+
 Snow Rush is a mobile (Android) endless downhill **free-carve snowboarding** game in **Godot 4.3**, for KDIT Labs (Keval Dhol).
 
 ## ⚠️ Work in progress

@@ -1,0 +1,402 @@
+class_name Raft
+extends Node3D
+## The player: an animal on a donut raft (both from Fart Rafting). Lanes, toot jumps, air toots, flips.
+## Moves only in x/y; the river scrolls past (world distance lives in Game.dist).
+
+signal tooted(air: bool)
+signal landed(grade: String, flips: int, air_time: float)
+signal no_gas
+
+const LANES := 3
+const LANE_W := 2.8
+const LANE_SPEED := 16.0 # m/s sideways
+const GRAVITY := 30.0
+const JUMP_V := 10.5 # toot jump (~1.8 m, ~0.7 s)
+const AIR_TOOT_V := 9.0
+const RAMP_V := 14.5 # ramps launch higher (~1 s of air)
+const SLAM_V := -24.0
+const FLIP_RATE := TAU / 0.55 # rad/s while holding
+const ASSIST_RATE := TAU / 0.9 # after letting go, roll on to the nearest upright
+const JUMP_COST := 22.0
+const AIR_TOOT_COST := 20.0
+const FLIP_DRAIN := 18.0 # per second of flipping
+const GAS_REGEN := 7.0 # per second on the water
+const MAX_AIR_TOOTS := 2
+const SCALE := 0.75
+
+var lane := 1
+var x := 0.0
+var y := 0.0
+var vy := 0.0
+var grounded := true
+var air_time := 0.0
+var air_toots := 0
+var flip := 0.0 # rad, accumulated this jump
+var flipping := false
+var gas := 100.0
+var gas_max := 100.0
+var crashed := false
+var stumble_t := 0.0
+var wobble := 0.0
+
+var tilt: Node3D # lean + flip pivot
+var body: Node3D # raft + animal
+var animal: Node3D
+var torus: MeshInstance3D
+var icing_mat: ShaderMaterial
+var toot_fx: CPUParticles3D
+var splash_fx: CPUParticles3D
+var wake_fx: CPUParticles3D
+var shadow: MeshInstance3D
+var _t := 0.0
+var _lane_prev_x := 0.0
+
+func _ready() -> void:
+	tilt = Node3D.new()
+	tilt.position.y = 0.55
+	add_child(tilt)
+	body = Node3D.new()
+	body.position.y = -0.55
+	body.scale = Vector3.ONE * SCALE
+	tilt.add_child(body)
+	_build_raft()
+	_build_fx()
+	set_animal(Save.animal)
+	set_raft(Save.raft)
+
+# ------------------------------------------------------------------ looks
+func _build_raft() -> void:
+	torus = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.82
+	tm.outer_radius = 1.5
+	tm.rings = 32
+	tm.ring_segments = 14
+	torus.mesh = tm
+	torus.position.y = 0.4
+	icing_mat = ShaderMaterial.new()
+	icing_mat.shader = preload("res://shaders/donut.gdshader")
+	torus.material_override = icing_mat
+	body.add_child(torus)
+	var deck := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.06
+	cm.bottom_radius = 1.06
+	cm.height = 0.12
+	cm.radial_segments = 28
+	deck.mesh = cm
+	deck.position.y = 0.22
+	deck.material_override = Meshes.plain_mat(Color(0.79, 0.54, 0.24))
+	body.add_child(deck)
+	# sprinkles on the icing
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.035
+	cap.height = 0.16
+	cap.radial_segments = 6
+	cap.rings = 1
+	var sm := StandardMaterial3D.new()
+	sm.vertex_color_use_as_albedo = true
+	sm.roughness = 0.5
+	cap.material = sm
+	mm.mesh = cap
+	var cols := [Color(1, 1, 1), Color(1, 0.82, 0.25), Color(0.31, 0.76, 0.97), Color(0.49, 0.85, 0.34), Color(1, 0.42, 0.42), Color(0.7, 0.53, 1)]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	mm.instance_count = 70
+	for i in mm.instance_count:
+		var a := rng.randf() * TAU
+		var r := 1.16 + rng.randf_range(-0.22, 0.22)
+		var h := 0.4 + sqrt(max(0.0, 0.34 * 0.34 - pow(r - 1.16, 2))) - 0.01
+		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5 + rng.randf_range(-0.3, 0.3))
+		mm.set_instance_transform(i, Transform3D(b, Vector3(cos(a) * r, h, sin(a) * r)))
+		mm.set_instance_color(i, cols[rng.randi() % cols.size()])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	body.add_child(mmi)
+	# soft shadow on the water
+	shadow = MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(2.6, 2.6)
+	q.orientation = PlaneMesh.FACE_Y
+	shadow.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = _shadow_tex()
+	m.albedo_color = Color(0.02, 0.1, 0.2, 0.55)
+	shadow.material_override = m
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shadow)
+
+func _shadow_tex() -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	return t
+
+func set_animal(id: String) -> void:
+	if animal:
+		animal.queue_free()
+	var scene: PackedScene = load("res://assets/animals/%s.glb" % id)
+	animal = scene.instantiate()
+	animal.position.y = 0.06
+	animal.scale = Vector3.ONE * 1.2
+	animal.rotation.y = PI # the models face +z; we ride towards -z
+	body.add_child(animal)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = false
+	mat.roughness = 0.75
+	mat.rim_enabled = true
+	mat.rim = 0.35
+	mat.rim_tint = 0.4
+	for mi in animal.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = mat
+
+func set_raft(id: String) -> void:
+	var d := Save.raft_def(id)
+	icing_mat.set_shader_parameter("icing", d.icing)
+	icing_mat.set_shader_parameter("dough", d.dough)
+
+func _puff_mesh(col: Color, size: float) -> QuadMesh:
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	var pm := StandardMaterial3D.new()
+	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.albedo_texture = Meshes.dot_texture()
+	pm.albedo_color = col
+	pm.vertex_color_use_as_albedo = true
+	q.material = pm
+	return q
+
+func _build_fx() -> void:
+	toot_fx = CPUParticles3D.new()
+	toot_fx.emitting = false
+	toot_fx.one_shot = true
+	toot_fx.explosiveness = 0.85
+	toot_fx.amount = 22
+	toot_fx.lifetime = 0.9
+	toot_fx.local_coords = false
+	toot_fx.position = Vector3(0, 0.45, 0.75)
+	toot_fx.direction = Vector3(0, -0.4, 1)
+	toot_fx.spread = 50
+	toot_fx.initial_velocity_min = 2.0
+	toot_fx.initial_velocity_max = 5.0
+	toot_fx.gravity = Vector3(0, 0.6, 0)
+	toot_fx.damping_min = 2.0
+	toot_fx.damping_max = 3.0
+	toot_fx.scale_amount_min = 0.7
+	toot_fx.scale_amount_max = 1.5
+	var c := Curve.new()
+	c.add_point(Vector2(0, 0.5))
+	c.add_point(Vector2(0.3, 1.0))
+	c.add_point(Vector2(1, 0.0))
+	toot_fx.scale_amount_curve = c
+	var g := Gradient.new()
+	g.set_color(0, Color(0.75, 1.0, 0.35, 0.95))
+	g.set_color(1, Color(0.55, 0.8, 0.3, 0.0))
+	toot_fx.color_ramp = g
+	toot_fx.mesh = _puff_mesh(Color(1, 1, 1), 0.9)
+	tilt.add_child(toot_fx)
+
+	splash_fx = CPUParticles3D.new()
+	splash_fx.emitting = false
+	splash_fx.one_shot = true
+	splash_fx.explosiveness = 0.95
+	splash_fx.amount = 40
+	splash_fx.lifetime = 0.7
+	splash_fx.local_coords = false
+	splash_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	splash_fx.emission_ring_axis = Vector3.UP
+	splash_fx.emission_ring_radius = 1.0
+	splash_fx.emission_ring_inner_radius = 0.7
+	splash_fx.emission_ring_height = 0.1
+	splash_fx.direction = Vector3(0, 1, 0)
+	splash_fx.spread = 40
+	splash_fx.initial_velocity_min = 3.0
+	splash_fx.initial_velocity_max = 6.5
+	splash_fx.gravity = Vector3(0, -18, 0)
+	splash_fx.scale_amount_min = 0.5
+	splash_fx.scale_amount_max = 1.1
+	splash_fx.mesh = _puff_mesh(Color(0.92, 0.98, 1.0, 0.9), 0.35)
+	add_child(splash_fx)
+
+	wake_fx = CPUParticles3D.new()
+	wake_fx.amount = 26
+	wake_fx.lifetime = 0.6
+	wake_fx.local_coords = false
+	wake_fx.position = Vector3(0, 0.08, 0.6)
+	wake_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	wake_fx.emission_box_extents = Vector3(0.7, 0.02, 0.1)
+	wake_fx.direction = Vector3(0, 0.6, 1)
+	wake_fx.spread = 30
+	wake_fx.initial_velocity_min = 2.0
+	wake_fx.initial_velocity_max = 3.5
+	wake_fx.gravity = Vector3(0, -9, 0)
+	wake_fx.scale_amount_min = 0.5
+	wake_fx.scale_amount_max = 1.0
+	wake_fx.mesh = _puff_mesh(Color(0.95, 1.0, 1.0, 0.8), 0.3)
+	add_child(wake_fx)
+
+# ------------------------------------------------------------------ control
+func reset() -> void:
+	lane = 1
+	x = 0.0
+	y = 0.0
+	vy = 0.0
+	grounded = true
+	air_time = 0.0
+	air_toots = 0
+	flip = 0.0
+	flipping = false
+	gas_max = Save.tank_max()
+	gas = gas_max
+	crashed = false
+	stumble_t = 0.0
+	tilt.rotation = Vector3.ZERO
+	tilt.position.y = 0.55
+	visible = true
+	_sync()
+
+func move(dir: int) -> bool:
+	var nl := clampi(lane + dir, 0, LANES - 1)
+	if nl == lane:
+		return false
+	lane = nl
+	return true
+
+func lane_x(l: int) -> float:
+	return (l - 1) * LANE_W
+
+func toot() -> void:
+	if crashed:
+		return
+	if grounded:
+		if gas < JUMP_COST:
+			no_gas.emit()
+			return
+		gas -= JUMP_COST
+		vy = JUMP_V * Save.jump_mult()
+		grounded = false
+		air_time = 0.0
+		air_toots = 0
+		flip = 0.0
+		tooted.emit(false)
+	else:
+		if air_toots >= MAX_AIR_TOOTS or gas < AIR_TOOT_COST:
+			no_gas.emit()
+			return
+		gas -= AIR_TOOT_COST
+		air_toots += 1
+		vy = max(vy, 0.0) + AIR_TOOT_V * Save.jump_mult()
+		tooted.emit(true)
+	toot_fx.restart()
+
+func launch(v: float = RAMP_V) -> void:
+	if not grounded:
+		vy = max(vy, v * 0.7)
+		return
+	vy = v
+	grounded = false
+	air_time = 0.0
+	air_toots = 0
+	flip = 0.0
+
+func slam() -> void:
+	if not grounded:
+		vy = min(vy, SLAM_V)
+
+## Returns time until touchdown with the current vertical speed (ballistic).
+func time_to_land() -> float:
+	if grounded:
+		return 0.0
+	var disc := vy * vy + 2.0 * GRAVITY * y
+	return (vy + sqrt(max(disc, 0.0))) / GRAVITY
+
+func step(delta: float, hold: bool) -> void:
+	_t += delta
+	if crashed:
+		_sync()
+		return
+	stumble_t = max(0.0, stumble_t - delta)
+	# lanes
+	var tx := lane_x(lane)
+	_lane_prev_x = x
+	x = move_toward(x, tx, LANE_SPEED * delta)
+	# vertical
+	if not grounded:
+		air_time += delta
+		vy -= GRAVITY * delta
+		y += vy * delta
+		# flips: rotate while held (and there's gas), else roll on to the nearest upright
+		flipping = hold and gas > 0.0
+		if flipping:
+			flip += FLIP_RATE * delta
+			gas = max(0.0, gas - FLIP_DRAIN * delta)
+		else:
+			var target: float = round(flip / TAU) * TAU
+			flip = move_toward(flip, target, ASSIST_RATE * delta)
+		if y <= 0.0 and vy < 0.0:
+			_land()
+	else:
+		flipping = false
+		gas = min(gas_max, gas + GAS_REGEN * delta)
+	_sync()
+
+func _land() -> void:
+	y = 0.0
+	vy = 0.0
+	grounded = true
+	var flips := int(round(flip / TAU))
+	var err: float = abs(flip - flips * TAU)
+	var grade := "clean"
+	if err > 0.9:
+		grade = "crash"
+	elif flips > 0 and err < 0.4:
+		grade = "perfect"
+	elif flips > 0:
+		grade = "sloppy"
+	if grade != "crash":
+		flip = 0.0
+	splash_fx.restart()
+	landed.emit(grade, flips, air_time)
+
+func crash() -> void:
+	crashed = true
+
+func stumble() -> void:
+	stumble_t = 0.9
+	flip = 0.0
+
+func _sync() -> void:
+	position = Vector3(x, y, 0)
+	var bob := 0.0 if not grounded else sin(_t * 3.1) * 0.05
+	tilt.position.y = 0.55 + bob
+	var side_v: float = (x - _lane_prev_x) / max(get_process_delta_time(), 0.001)
+	var lean: float = clamp(-side_v * 0.025, -0.35, 0.35)
+	if stumble_t > 0.0:
+		lean += sin(stumble_t * 30.0) * 0.25 * stumble_t
+	tilt.rotation.z = lerp(tilt.rotation.z, lean, 0.25)
+	tilt.rotation.x = flip # backflip: nose up and over
+	if grounded and not crashed:
+		tilt.rotation.x = sin(_t * 2.3) * 0.04
+	shadow.global_position = Vector3(x, 0.03, 0)
+	var s: float = clamp(1.0 - y * 0.12, 0.35, 1.0)
+	shadow.scale = Vector3(s, 1, s)
+	wake_fx.emitting = grounded and not crashed
+	if animal:
+		# a little squash on the water and a stretch while tooting up
+		var sq := 1.0
+		if not grounded and vy > 4.0:
+			sq = 1.08
+		animal.scale = animal.scale.lerp(Vector3(1.0 / sqrt(sq), sq, 1.0 / sqrt(sq)) * 1.2, 0.2)

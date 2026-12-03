@@ -15,6 +15,14 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-03: Toot Run prototype (branch `toot-runner`)
+**Phase:** side project, prototype · **Commits:** this commit · **Build:** CI debug APK from the `toot-runner` branch (`TootRun-apk` artifact)
+**What:** a new game on this Godot project. An endless 3-lane river runner with Fart Rafting's animals on a donut raft: swipe = lane, tap = toot jump, tap in the air = air toot, hold in the air = flip, toot meter, ramps, coins, toot beans, magnet, a croc that closes in on each bump, shop (10 animals, 5 icings, 4 upgrades), revive. Details: `docs/TOOT_RUN.md`.
+**Why:** Keval wanted a new runner reusing Fart Rafting (TootRapids). We discussed lanes vs free steer and he agreed to soft 3 lanes (D-016), because one finger can't steer and also tap/hold.
+**How:** the snowboard-only code was removed on this branch (rider, track, terrain, generator, world, bump probe; `main` keeps it). Kept: CI, export, UI kit (restyled screens), `Meshes` helpers, the fog shader, `Pool`, dev shots/autopilot pattern. The animals were exported from TootRapids' own `makeAnimal()` to glTF (vertex colours) by a Node script; the raft, water, banks and croc are new code. Audio: TootRapids' CC0 toots/SFX and Keval's music. New package id `com.kditlabs.tootrun` so it installs next to Snow Rush.
+**Result:** headless bot over 8 seeds: no script errors; it dies at a median of ~2.4 km / ~105 s (bot limits: late lane picks, landing on rocks). xvfb screenshots of menu, shop, gameplay, flip, croc look right.
+**Next:** Keval plays the APK → feel of tap-to-jump latency (fires on release), flip timing, speed curve, croc rule; then name / orientation / brand.
+
 ## 2026-11-12: Steering sensitivity + Phase 1 sign-off, merged to main
 **Phase:** 1 → **done** (Keval's go) · **Commits:** sensitivity commit + this docs/merge commit · **Build:** `SnowRush-v0.3.1-phase1-debug.apk` (versionCode 5, sent in chat)
 **Feedback (Keval, on v0.3.0):** "it is good but now it is a little bit uncontrollable, like too much sensitive. And let's now work on phase 2, looks and graphics." → treated as the Phase 1 go, with the sensitivity fix included.

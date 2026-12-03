@@ -1,6 +1,6 @@
 class_name UI
 extends CanvasLayer
-## All menus + HUD, built in code. Portrait 720x1280 reference.
+## Toot Run menus + HUD, built in code. Portrait 720x1280 reference.
 
 signal play_pressed
 signal retry_pressed
@@ -8,7 +8,7 @@ signal menu_pressed
 signal revive_pressed
 signal pause_pressed
 signal resume_pressed
-signal board_changed
+signal look_changed
 signal settings_changed
 
 const FONT := preload("res://assets/fonts/lilita_one_regular.ttf")
@@ -18,6 +18,9 @@ const C_GREEN := Color(0.25, 0.8, 0.35)
 const C_PURPLE := Color(0.55, 0.3, 0.9)
 const C_GOLD := Color(1.0, 0.82, 0.2)
 const C_DARK := Color(0.07, 0.15, 0.32)
+const ANIMAL_COL := {"pig": Color(1.0, 0.68, 0.72), "frog": Color(0.45, 0.8, 0.35), "penguin": Color(0.2, 0.25, 0.35),
+	"sheep": Color(0.95, 0.93, 0.88), "bunny": Color(0.9, 0.85, 0.8), "cat": Color(1.0, 0.65, 0.3), "fox": Color(0.95, 0.45, 0.15),
+	"bear": Color(0.55, 0.35, 0.2), "hippo": Color(0.6, 0.55, 0.75), "panda": Color(0.95, 0.95, 0.95)}
 
 var root: Control
 var menu: Control
@@ -52,7 +55,11 @@ var o_revive: Button
 # shop refs
 var shop_list: VBoxContainer
 var shop_coins: Label
-var shop_tab := "boards"
+var shop_tab := "animals"
+var gas_bar: ProgressBar
+var gas_fill: StyleBoxFlat
+var gas_l: Label
+var croc_l: Label
 
 func _ready() -> void:
 	layer = 10
@@ -216,7 +223,7 @@ func _build_hud() -> void:
 	pv.add_theme_constant_override("separation", 10)
 	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(pv)
-	for k in [["magnet", "MAGNET", Color(1, 0.3, 0.35)], ["boost", "BOOST", Color(0.3, 0.85, 1)], ["x2", "2X", Color(1, 0.4, 0.9)]]:
+	for k in [["magnet", "MAGNET", Color(1, 0.3, 0.35)]]:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 2)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -267,12 +274,57 @@ func _build_hud() -> void:
 	stamp_l.position = Vector2(-300, 250)
 	stamp_l.size = Vector2(600, 90)
 	hud.add_child(stamp_l)
+	_build_gas()
 	speed_l = _label("", 30, Color(0.9, 0.95, 1.0), 7)
 	speed_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	speed_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	speed_l.position = Vector2(-150, -90)
 	speed_l.size = Vector2(300, 50)
 	hud.add_child(speed_l)
+
+## The toot meter: a big green bar along the bottom, the thing every decision spends.
+func _build_gas() -> void:
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	box.position = Vector2(-260, -160)
+	box.size = Vector2(520, 90)
+	box.add_theme_constant_override("separation", 4)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(box)
+	gas_l = _label("TOOT", 30, Color(0.85, 1.0, 0.6), 7)
+	gas_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(gas_l)
+	gas_bar = ProgressBar.new()
+	gas_bar.custom_minimum_size = Vector2(520, 34)
+	gas_bar.show_percentage = false
+	gas_bar.max_value = 1.0
+	gas_bar.add_theme_stylebox_override("background", _sb(Color(0.02, 0.1, 0.15, 0.55), 17))
+	gas_fill = _sb(Color(0.55, 0.9, 0.25), 17)
+	gas_fill.content_margin_top = 0
+	gas_fill.content_margin_bottom = 0
+	gas_bar.add_theme_stylebox_override("fill", gas_fill)
+	gas_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(gas_bar)
+	croc_l = _label("", 40, Color(1.0, 0.45, 0.35), 9)
+	croc_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	croc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	croc_l.position = Vector2(-300, -230)
+	croc_l.size = Vector2(600, 60)
+	hud.add_child(croc_l)
+
+func set_gas(frac: float, low: bool) -> void:
+	gas_bar.value = frac
+	gas_fill.bg_color = Color(1.0, 0.35, 0.3) if low else Color(0.55, 0.9, 0.25)
+
+func set_croc(txt: String) -> void:
+	croc_l.text = txt
+
+func shake_gas() -> void:
+	var tw := create_tween()
+	var p := gas_bar.position
+	for i in 4:
+		tw.tween_property(gas_bar, "position", p + Vector2(10 if i % 2 == 0 else -10, 0), 0.04)
+	tw.tween_property(gas_bar, "position", p, 0.04)
 
 func show_hud(tutorial: bool) -> void:
 	_hide_all()
@@ -287,7 +339,7 @@ func show_hud(tutorial: bool) -> void:
 		hint_l.text = ""
 
 func _run_tutorial() -> void:
-	var steps := ["HOLD & DRAG left / right\nto carve", "FLICK UP to jump", "Lips & cliffs launch you!\nIn the air: FLICK UP = backflip\nFLICK LEFT/RIGHT = spin", "Finish the trick before you land!"]
+	var steps := ["SWIPE left / right\nto change lane", "TAP to toot-jump", "In the air:\nTAP again = air toot\nHOLD = flip", "Let go upright to land it!\nFlips refill your toot", "Bump twice and\nthe croc gets you!"]
 	for s in steps:
 		hint_l.text = s
 		hint_l.modulate.a = 0.0
@@ -299,11 +351,11 @@ func _run_tutorial() -> void:
 	var tw2 := create_tween()
 	tw2.tween_property(hint_l, "modulate:a", 0.0, 0.3)
 
-func update_hud(score: int, coins: int, dist: int, _speed: float, pus: Dictionary, pending: int) -> void:
+func update_hud(score: int, coins: int, dist: int, _speed: float, pus: Dictionary, pending: int = 0) -> void:
 	score_l.text = str(score)
 	coins_l.text = str(coins)
 	dist_l.text = "%d m" % dist
-	speed_l.text = "%d km/h" % int(_speed * 3.6)
+	speed_l.text = ""
 	for k in pus:
 		var v: Array = pus[k]
 		var on: bool = v[0] > 0.0
@@ -354,8 +406,8 @@ func _build_menu() -> void:
 	top.add_child(sp)
 	m_coins = _label("0", 38, C_GOLD, 8)
 	top.add_child(_pill(_coin_row(m_coins, 40)))
-	var title := _label("SNOW\nRUSH", 150, Color.WHITE, 26)
-	title.label_settings.outline_color = Color(0.1, 0.35, 0.8)
+	var title := _label("TOOT\nRUN", 150, Color.WHITE, 26)
+	title.label_settings.outline_color = Color(0.95, 0.35, 0.55)
 	title.label_settings.line_spacing = -40
 	title.label_settings.shadow_size = 6
 	title.label_settings.shadow_offset = Vector2(0, 12)
@@ -365,7 +417,7 @@ func _build_menu() -> void:
 	title.position = Vector2(-340, 150)
 	title.size = Vector2(680, 330)
 	menu.add_child(title)
-	var sub := _label("ENDLESS DOWNHILL", 34, Color(0.85, 0.95, 1.0), 8)
+	var sub := _label("PROTOTYPE  ·  RIVER RUNNER", 34, Color(0.85, 1.0, 0.7), 8)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	sub.position = Vector2(-340, 470)
@@ -448,11 +500,15 @@ func _build_shop() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 14)
 	v.add_child(tabs)
-	var tb := _button("BOARDS", C_ORANGE, 34, 300, 76)
+	var tb := _button("ANIMALS", C_ORANGE, 30, 200, 76)
 	tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tb.pressed.connect(func(): shop_tab = "boards"; _refresh_shop())
+	tb.pressed.connect(func(): shop_tab = "animals"; _refresh_shop())
 	tabs.add_child(tb)
-	var tu := _button("UPGRADES", C_GREEN, 34, 300, 76)
+	var tr := _button("RAFTS", Color(0.95, 0.4, 0.6), 30, 200, 76)
+	tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tr.pressed.connect(func(): shop_tab = "rafts"; _refresh_shop())
+	tabs.add_child(tr)
+	var tu := _button("UPGRADES", C_GREEN, 30, 200, 76)
 	tu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tu.pressed.connect(func(): shop_tab = "upgrades"; _refresh_shop())
 	tabs.add_child(tu)
@@ -496,38 +552,43 @@ func _refresh_shop() -> void:
 	shop_coins.text = str(Save.coins)
 	for c in shop_list.get_children():
 		c.queue_free()
-	if shop_tab == "boards":
-		for b in Save.BOARDS:
-			var parts := _card(b.color)
+	if shop_tab == "animals" or shop_tab == "rafts":
+		var animals := shop_tab == "animals"
+		var defs: Array = Save.ANIMALS if animals else Save.RAFTS
+		for b in defs:
+			var col: Color = ANIMAL_COL.get(b.id, Color.WHITE) if animals else b.icing
+			var parts := _card(col)
 			var info: VBoxContainer = parts[2]
 			info.add_child(_label(b.name, 36, C_DARK, 0))
-			var d := _label(b.desc, 24, Color(0.35, 0.42, 0.55), 0)
-			d.autowrap_mode = TextServer.AUTOWRAP_WORD
-			info.add_child(d)
+			var owned: bool = b.id in (Save.owned_animals if animals else Save.owned_rafts)
+			var on: bool = b.id == (Save.animal if animals else Save.raft)
+			info.add_child(_label("Cosmetic" if b.price > 0 else "Starter", 24, Color(0.35, 0.42, 0.55), 0))
 			var btn: Button
-			if b.id == Save.equipped:
+			if on:
 				btn = _button("ON", Color(0.55, 0.6, 0.7), 30, 150, 80)
 				btn.disabled = true
-			elif b.id in Save.owned:
+			elif owned:
 				btn = _button("USE", C_BLUE, 30, 150, 80)
-				btn.pressed.connect(func(): Save.equipped = b.id; Save.save_data(); board_changed.emit(); _refresh_shop())
 			else:
 				btn = _button(str(b.price), C_GREEN if Save.coins >= b.price else Color(0.6, 0.62, 0.68), 30, 150, 80)
+			if not on:
+				var id: String = b.id
 				btn.pressed.connect(func():
-					if Save.try_buy_board(b.id):
-						board_changed.emit()
+					var ok := Save.try_animal(id) if animals else Save.try_raft(id)
+					if ok:
+						look_changed.emit()
 					_refresh_shop())
 			btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			parts[1].add_child(btn)
 			shop_list.add_child(parts[0])
 	else:
-		var cols := {"magnet": Color(1, 0.3, 0.35), "boost": Color(0.3, 0.8, 1.0), "x2": Color(1, 0.4, 0.9)}
+		var cols := {"tank": Color(0.55, 0.9, 0.25), "power": Color(1.0, 0.6, 0.2), "magnet": Color(1, 0.3, 0.35), "helmet": Color(0.4, 0.6, 1.0)}
 		for u in Save.UPGRADES:
 			var parts := _card(cols[u.id])
 			var info: VBoxContainer = parts[2]
 			info.add_child(_label(u.name, 34, C_DARK, 0))
 			var lv: int = Save.levels[u.id]
-			var d := _label("%s  %.0fs   LV %d/%d" % [u.desc, Save.duration(u.id), lv, u.max], 26, Color(0.35, 0.42, 0.55), 0)
+			var d := _label("%s   LV %d/%d" % [u.desc, lv, u.max], 26, Color(0.35, 0.42, 0.55), 0)
 			info.add_child(d)
 			var btn: Button
 			if lv >= u.max:
@@ -634,7 +695,7 @@ func show_game_over(d: Dictionary) -> void:
 	o_score.text = str(d.score)
 	o_newbest.visible = d.new_best
 	o_newbest.text = "NEW BEST!" if d.new_best else ""
-	o_stats.text = "%d m    %d coins    %d tricks\nBEST  %d" % [d.dist, d.coins, d.tricks, d.best]
+	o_stats.text = "%d m    %d coins    %d flips\nBEST  %d" % [d.dist, d.coins, d.tricks, d.best]
 	o_revive.visible = d.can_revive
 	o_revive.text = "REVIVE  (%d coins)" % d.revive_cost
 	_fade_in(over)
@@ -674,7 +735,7 @@ func _build_settings() -> void:
 	var t := _label("SETTINGS", 80)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	for row in [["sens", "STEERING"], ["quality", "GRAPHICS"], ["sound", "SOUND"], ["fps", "FPS METER"]]:
+	for row in [["quality", "GRAPHICS"], ["sound", "SOUND"], ["music", "MUSIC"], ["fps", "FPS METER"]]:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 16)
 		var l := _label(row[1], 40)
@@ -696,7 +757,7 @@ func _build_settings() -> void:
 
 func _cycle_setting(key: String) -> void:
 	match key:
-		"sens": Save.settings.sens = (int(Save.settings.sens) + 1) % 3
+		"music": Save.music_on = not Save.music_on
 		"quality": Save.settings.quality = 1 - int(Save.settings.quality)
 		"fps": Save.settings.fps = not Save.settings.fps
 		"sound": Save.sound_on = not Save.sound_on
@@ -705,7 +766,7 @@ func _cycle_setting(key: String) -> void:
 	settings_changed.emit()
 
 func _refresh_settings() -> void:
-	_set_btns.sens.text = ["LOW", "MEDIUM", "HIGH"][int(Save.settings.sens)]
+	_set_btns.music.text = "ON" if Save.music_on else "OFF"
 	_set_btns.quality.text = "HIGH" if int(Save.settings.quality) == 1 else "LOW"
 	_set_btns.sound.text = "ON" if Save.sound_on else "OFF"
 	_set_btns.fps.text = "ON" if Save.settings.fps else "OFF"

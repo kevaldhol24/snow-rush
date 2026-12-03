@@ -60,3 +60,7 @@ Claude's cloud sessions can download from **GitHub, npm and PyPI only**. Quatern
 | Lilita One font | via Kenney Starter Kit 3D Platformer | SIL OFL 1.1 | Juan Montoreano | UI font |
 | wind/whoosh/splash/powerup .wav | generated (Python) | own | KDIT Labs | SFX |
 | All trees/rocks/ramps/coins/terrain in v0.1 | procedural code | own | KDIT Labs | v0.1 visuals (to be replaced) |
+| 10 animals `assets/animals/*.glb` (Toot Run) | exported from Fart Rafting (kevaldhol24/TootRapids `src/world/Animals.ts`) | own | KDIT Labs | Toot Run riders |
+| toot-1..9, pop, splash, boost, boing, smash, fall, stall .mp3 (Toot Run) | freesound.org via TootRapids `public/CREDITS.txt` (kuchtaa, KataVlogsYT, Breviceps, Under7dude, ycbcr, oldedgar, Cheeseman2354, FlashTrauma, Laumark, swordofkings128, qubodup, reelworldstudio, egomassive, v0idation, LittleRainySeasons) | CC0 | see TootRapids CREDITS.txt | Toot Run SFX |
+| bump, pickup, click .mp3 (Toot Run) | Kenney via TootRapids | CC0 | Kenney | Toot Run SFX |
+| music-menu, music-rumble-1 .mp3 (Toot Run) | original music made for Fart Rafting | own | KDIT Labs | Toot Run music |

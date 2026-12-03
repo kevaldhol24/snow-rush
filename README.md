@@ -1,5 +1,7 @@
 # Snow Rush
 
+> **This branch (`toot-runner`) holds the Toot Run prototype, a river runner. See [docs/TOOT_RUN.md](docs/TOOT_RUN.md).**
+
 Endless downhill **free-carve snowboarding** game for Android, built in **Godot 4.3**, by KDIT Labs.
 
 > **Status:** v0.1 lane-based prototype (commit `6a25503`). Next: Phase 1 (free steer + real downhill). See **[docs/ROADMAP.md](docs/ROADMAP.md)**.

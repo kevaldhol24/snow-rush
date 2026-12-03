@@ -1,0 +1,52 @@
+# Toot Run: prototype (branch `toot-runner`)
+
+An endless river runner. An animal from Fart Rafting rides a donut raft down a river. It toots to jump, flips in the air and tries to stay ahead of a crocodile. This branch reuses Snow Rush's Godot project (CI, export, UI kit, mesh helpers, fog shader, pooling, dev tools). The snowboard game stays on `main`.
+
+## Controls (one finger)
+| Input | On the water | In the air |
+|---|---|---|
+| Swipe left / right | Change lane (3 soft lanes, 2.8 m apart) | Change lane mid-air (land in another lane) |
+| Tap | **Toot jump** (costs toot) | **Air toot**: another push up (max 2 per jump, costs toot) |
+| Hold | — | **Flip** (backflip, keep holding to keep rotating; costs toot) |
+| Swipe down | — | Slam down |
+
+Keyboard: arrows / A D = lanes, Space / W = tap (hold to flip), S = slam, P = pause.
+
+## The loop
+- **Toot meter** (bottom bar) is the core resource. Jump 22, air toot 20, flipping 18/s. It refills at 7/s on the water, +18 per flip landed clean, and +45 from a **toot bean** can.
+- **Flips**: let go and the raft rolls on to the nearest upright. Landing within ~23° of upright = **PERFECT** (200 × flips × combo, refills toot, speed burst). Within ~52° = **SLOPPY**. Worse = **BELLY FLOP**, which counts as a bump. A full flip needs about 0.55 s of air, so a plain toot jump isn't enough. You need a **ramp** or an **air toot**: flips cost toots.
+- **Obstacles**: low rocks and logs can be toot-jumped. Boulders can't be jumped (unless you air-toot over them). Hit one head-on = out. Clip one while changing lanes = **BUMP** (you bounce back).
+- **The croc**: it starts right behind you, then drops back. Each bump brings it closer. One bump more than your helmet allows and it **chomps** you. It backs off one step after 9 s without a bump.
+- **Ramps** (wooden kickers with a red/white lip) launch you about 1 s into the air, with coins in an arc and sometimes a bean can up high.
+- Speed goes 15 → 32 m/s over about 3 minutes.
+
+## Meta (prototype level)
+- Coins → **Shop**: 10 animals (pig free; frog, penguin, sheep, bunny, cat, fox, bear, hippo, panda), 5 raft icings. All cosmetic.
+- 4 stat upgrades only: **Toot Tank** (+20 a level), **Toot Power** (+6% jump), **Bean Magnet** (coin magnet time), **Helmet** (one more bump before the croc gets you, max 2).
+- Revive once per run for 200 coins.
+
+## What came from Fart Rafting (TootRapids)
+- **Animals**: the 10 code-made animals from `src/world/Animals.ts`, exported to `assets/animals/*.glb` (vertex colours, ~4.4k triangles each) by a one-off script that runs the game's own `makeAnimal()` in Node and writes glTF. To re-export after an animal changes, run `npx tsx <script> <outDir>` from the TootRapids checkout (the script must sit inside that repo so `three` resolves).
+- **Donut raft**: rebuilt in Godot (same proportions: ring 1.16 m, tube 0.34 m, scaled 0.75), icing shader with a drip line, sprinkles.
+- **Audio**: the 9 toot sounds (pitched per animal), pop, splash, pickup, boing, boost, smash, fall, bump, stall, click (all CC0), plus Keval's own `music-menu` and `music-rumble-1`.
+
+## Code
+| File | Role |
+|---|---|
+| `scripts/core/game.gd` | States, speed, scoring, toot meter, croc chase, pickups, audio |
+| `scripts/core/save.gd` | Save (`user://toot_save.cfg`) + catalogue (animals, rafts, upgrades) |
+| `scripts/player/raft.gd` | The player: lanes, toot jump / air toot / flips, landing grades, FX |
+| `scripts/player/touch_input.gd` | Swipe / tap / hold (+ keyboard) |
+| `scripts/world/river.gd` | Water + banks, row generator (single / double / logs / ramp / coins), hit tests, pooling |
+| `scripts/world/river_meshes.gd` | Rocks, logs, ramp, bean can, croc, bushes |
+| `scripts/fx/camera_rig.gd` | Chase camera + menu camera |
+| `shaders/river.gdshader`, `bank.gdshader`, `donut.gdshader` | Water, banks, raft icing |
+| `scripts/dev/autopilot.gd`, `shots.gd` | Bot for `--autotest`, screenshots |
+
+## Test commands
+Same as `docs/TECH.md §4`. `--animal=frog` previews another animal. Bot runs: `--autotest --quit_on_death --seed=N` (capped at 300 s).
+
+## Open questions for Keval
+- Name ("Toot Run" is a placeholder). Portrait like Snow Rush, or landscape like Fart Rafting?
+- Same brand as Fart Rafting (cross-promo) or its own thing?
+- Difficulty: top speed 32 m/s and the croc rule are first guesses.

@@ -17,6 +17,6 @@ static func run(game, dir: String, args: PackedStringArray) -> void:
 		elapsed = times[i]
 		var img: Image = game.get_viewport().get_texture().get_image()
 		img.save_png("%s/shot_%02d.png" % [dir, i])
-		print("SHOT %d state=%d a=%.0f speed=%.1f score=%d fps=%d" % [i, game.state, game.rider.a, game.speed,
-			int(game.score + game.trick_score), Engine.get_frames_per_second()])
+		print("SHOT %d state=%d dist=%.0f speed=%.1f y=%.1f flip=%.1f score=%d fps=%d" % [i, game.state, game.dist, game.speed,
+			game.raft.y, game.raft.flip, int(game.score + game.trick_score), Engine.get_frames_per_second()])
 	game.get_tree().quit()
