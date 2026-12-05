@@ -223,6 +223,11 @@ func next_falls(d: float) -> float:
 ## Push the river frame to the shaders: flow, the 4 falls nearest ahead, the base level, the palettes.
 func push_globals(dist: float) -> void:
 	RenderingServer.global_shader_parameter_set("flow", dist)
+	# keep the water's and banks' vertices fixed to the world (not to the camera), so a waterfall lip always
+	# falls on the same vertices instead of jittering between them as the river scrolls
+	water.position.z = -105.0 + fposmod(dist, 260.0 / 170.0)
+	for b in banks:
+		b.position.z = fposmod(dist, 2.0)
 	var near := []
 	var passed := 0
 	for f in falls:

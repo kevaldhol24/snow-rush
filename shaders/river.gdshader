@@ -138,7 +138,7 @@ void fragment() {
 	// a little sky glint at grazing angles
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	if (jungle_look == 1) {
-		col = mix(col, fog_color.rgb * 0.9, fres * 0.45);
+		col = mix(col, fog_color.rgb * 0.8, fres * 0.12);
 		fres = 0.0;
 	}
 	float dist = length(VERTEX);
@@ -150,6 +150,6 @@ void fragment() {
 	}
 	float self_lit = jungle_look == 1 ? 0.32 : 0.1; // clear water keeps its turquoise in the shade
 	EMISSION = mix(col * self_lit + vec3(fres * 0.25), fc, f);
-	ROUGHNESS = jungle_look == 1 ? 0.45 : mix(0.1, 0.6, foam);
-	SPECULAR = jungle_look == 1 ? 0.25 : 0.65;
+	ROUGHNESS = jungle_look == 1 ? 1.0 : mix(0.1, 0.6, foam);
+	SPECULAR = jungle_look == 1 ? 0.0 : 0.65;
 }

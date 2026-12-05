@@ -15,6 +15,20 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-05: Toot Run: fixes from Keval's phone test of 0.4.2 (40 fps at 1x)
+**Phase:** look-dev · **Build:** TootRunJungle.apk 0.4.3-jungle-fixes (code 7), sent by hand
+**Feedback:** the water was too shiny (a flat white surface); trees disappeared past ~3000 m, with none at all by 5000 m; the forest was good but the plain zone (Pirate Cove) far too bright; the waterfall edge flickered; 40 fps at 1x.
+**Fixes:**
+- Vanishing scenery: each batch chunk's culling box had a fixed height, and the river drops 7 m per waterfall, so after about four falls the trees were culled. The box now sits at the chunk's own height (`DecorBatch._get_chunk(…, y)`).
+- Waterfall flicker: the water mesh (a vertex every 1.5 m) and the banks (cut every 2 m) stayed with the camera while the 2.5 m lip scrolled through them, so the lip's shape jittered. Both are now snapped to the world (`push_globals`: position z = fposmod(dist, step)).
+- Water: no specular and much less sky reflection in the jungle look.
+- Pirate Cove → "Palm Jungle": the forest's light and banks, palms and banana mixed with canopy trees.
+- FPS: the soft shadow filter goes to low, 40 m chunks (fewer draw calls), full-detail trees within 38 m, slightly fewer overhanging trees.
+- The dev jump (`--start_dist`) now lands at the right river level (the test renders showed the world sunk below the camera).
+**Next:** Keval's FPS on 0.4.3.
+
+---
+
 ## 2026-12-05: Toot Run: jungle tunnel (dense canopy, backlit sun, sun haze), obstacles off
 **Phase:** look-dev · **Build:** TootRunJungle.apk 0.4.2-jungle-tunnel (code 6), sent by hand
 **What:** Keval's feedback on 0.4.1: the light shafts were flickering stripes, not light; he wants a dense big jungle with the stream running through it, lighting like the pack's shots, and no obstacles for now.

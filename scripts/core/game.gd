@@ -428,6 +428,8 @@ func start_run() -> void:
 		if a.begins_with("--start_dist="): # dev: start further down the river
 			dist = float(a.substr(13))
 			river.update(dist)
+			_lvl = river.hard_level(dist)
+			river.ref = _lvl
 	speed = START_SPEED
 	speed_mod = 1.0
 	run_time = 0.0
@@ -650,6 +652,7 @@ func _target_speed() -> float:
 func _play_step(delta: float) -> void:
 	if "--still" in OS.get_cmdline_user_args():
 		river.update(dist)
+		river.ref = river.hard_level(dist)
 		raft.step(delta, false)
 		croc.visible = false
 		ui.update_hud(int(score), run_coins, int(dist), speed, {"magnet": [0.0, 1.0]})

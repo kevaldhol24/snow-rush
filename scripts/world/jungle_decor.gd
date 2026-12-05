@@ -23,12 +23,12 @@ const ZONES := [
 		"stone_a": Color(0.48, 0.42, 0.32), "stone_b": Color(0.6, 0.52, 0.4),
 		"fog": Color(0.7, 0.78, 0.6), "sky": Color(0.14, 0.44, 0.78), "hills": Color(0.2, 0.32, 0.26),
 		"sun": Color(1.0, 0.8, 0.5), "sun_e": 1.9, "sun_rot": Vector3(-24, 168, 0), "amb": Color(0.54, 0.56, 0.42)},
-	{"name": "PIRATE COVE", "rocks": "jungle", "rock_tex": "Rocks_Dark_Green.png",
-		"deep": Color(0.0, 0.34, 0.5), "shallow": Color(0.6, 1.05, 1.0),
-		"grass_a": Color(0.6, 0.48, 0.32), "grass_b": Color(0.68, 0.55, 0.37), "dirt": Color(0.3, 0.45, 0.15),
-		"stone_a": Color(0.6, 0.52, 0.4), "stone_b": Color(0.72, 0.62, 0.48),
-		"fog": Color(0.84, 0.88, 0.82), "sky": Color(0.08, 0.38, 0.86), "hills": Color(0.3, 0.46, 0.44),
-		"sun": Color(1.0, 0.9, 0.72), "sun_e": 1.8, "sun_rot": Vector3(-42, 150, 0), "amb": Color(0.58, 0.64, 0.7)},
+	{"name": "PALM JUNGLE", "rocks": "jungle", "rock_tex": "Rocks_Dark_Green.png",
+		"deep": Color(0.0, 0.3, 0.36), "shallow": Color(0.52, 1.0, 0.94),
+		"grass_a": Color(0.32, 0.38, 0.11), "grass_b": Color(0.44, 0.5, 0.15), "dirt": Color(0.58, 0.42, 0.25),
+		"stone_a": Color(0.5, 0.42, 0.32), "stone_b": Color(0.62, 0.52, 0.4),
+		"fog": Color(0.82, 0.85, 0.68), "sky": Color(0.12, 0.45, 0.86), "hills": Color(0.24, 0.4, 0.34),
+		"sun": Color(1.0, 0.85, 0.58), "sun_e": 2.0, "sun_rot": Vector3(-30, 186, 0), "amb": Color(0.62, 0.6, 0.44)},
 ]
 
 # Scenery per zone and layer: [model names, LOD, weight, scale range, lean (radians, towards the water)].
@@ -68,15 +68,14 @@ const SCENERY := [
 			[CLIFF, 0, 1.0, [1.0, 1.4]], [BUSH, 2, 1.0, [1.2, 1.6], 0.0]],
 		"far": [[CARDS, 3, 8, [0.9, 1.3]], [["Env_Tree_Pohutukawa_01", "Env_Tree_Pohutukawa_02"], 2, 0.6, [1.0, 1.4]]],
 	},
-	{ # pirate cove: sand, palms, red trees, sandstone
-		"edge": [[["Env_DriftWood_02", "Env_DriftWood_04"], 0, 2, [0.8, 1.1]], [["Prop_Coconut_01", "Prop_Coconut_02"], 0, 1.5, [1.4, 1.8]],
-			[["Prop_Starfish_01", "Prop_Starfish_02"], 0, 1, [1.6, 2.2]], [GRASS, 1, 2, [0.8, 1.2]], [ROCK_S, 0, 1.5, [0.3, 0.6]]],
-		"near": [[["Env_Tree_Palm_01", "Env_Tree_Palm_02", "Env_Tree_Palm_04"], 1, 5, [0.9, 1.3], 0.38], [RED, 1, 1.2, [1.2, 1.6], 0.0],
-			[BUSH, 1, 2, [0.9, 1.2], 0.0], [["Prop_Barrel_Broken_02"], 0, 0.4, [0.9, 1.1]], [["Prop_Tiki_Torch_02"], 0, 0.5, [1.2, 1.4]],
-			[CLIFF, 0, 0.6, [0.6, 0.9]]],
-		"mid": [[P1, 2, 4, [1.0, 1.45], 0.2], [CLIFF, 0, 1.2, [1.0, 1.5]], [["Env_Rock_Pile_04", "Env_Rock_Pile_05"], 0, 0.7, [0.7, 1.0]],
-			[CARDS, 3, 0.8, [0.9, 1.2], 0.0]],
-		"far": [[["Env_Tree_Palm_01", "Env_Tree_Palm_03", "Env_Tree_Palm_04"], 3, 5, [1.2, 1.7]], [CARDS, 3, 3, [0.7, 1.0]]],
+	{ # palm jungle: the forest with palms and banana mixed in, red trees, sandstone
+		"edge": [[FERN, 1, 4, [1.0, 1.6]], [GRASS, 1, 3, [0.9, 1.5]], [BAN, 1, 1.6, [0.8, 1.1], 0.3],
+			[["Env_Bush_Tropical_01"], 1, 1.2, [1.0, 1.5], 0.0], [ROCK_S, 0, 1.5, [0.35, 0.7]],
+			[["Env_DriftWood_02", "Env_DriftWood_04"], 0, 0.8, [0.8, 1.1]], [["Env_Flowers_01", "Env_Flowers_02"], 2, 1, [0.8, 1.2]]],
+		"near": [[["Env_Tree_Palm_01", "Env_Tree_Palm_03", "Env_Tree_Palm_04"], 1, 3, [1.0, 1.35], 0.3], [BIG, 2, 1.6, [1.1, 1.5], 0.1],
+			[BAN, 1, 1.5, [0.9, 1.2], 0.05], [RED, 1, 0.6, [1.3, 1.7], 0.0], [CLIFF, 0, 0.5, [0.6, 0.9]]],
+		"mid": [[CARDS, 3, 3.0, [1.2, 1.6], 0.0], [P1, 2, 2.0, [1.1, 1.5], 0.1], [CLIFF, 0, 0.8, [1.0, 1.4]]],
+		"far": [[CARDS, 3, 5, [0.9, 1.3]], [["Env_Tree_Palm_01", "Env_Tree_Palm_03"], 3, 2, [1.2, 1.6]]],
 	},
 ]
 
@@ -98,8 +97,8 @@ const LANDMARKS := [
 		["Prop_ShipWreck_02", 0, 0.8, 7.0]],
 	[["Bld_Ruins_Archway_01", 0, 1.0, 6.5], ["Bld_Ruins_Archway_02", 0, 0.9, 8.0], ["Bld_Ruins_Wall_01", 0, 0.9, 6.0],
 		["Env_Monolith_02", 0, 0.7, 16.0], ["Bld_Giant_Column_01", 0, 0.8, 11.0]],
-	[["Prop_ShipWreck_01", 0, 1.0, 5.5], ["Prop_ShipWreck_02", 0, 1.0, 6.0], ["Env_Dock_01", 0, 1.0, 0.6],
-		["Veh_Outrigger_Canoe_01", 0, 1.0, 2.5], ["Prop_Whale_Skeleton_Skull_01", 0, 1.4, 6.0]],
+	[["Env_Dock_01", 0, 1.0, 0.6], ["Veh_Outrigger_Canoe_01", 0, 1.0, 2.5], ["Env_Rock_Cliff_02", 0, 1.0, 9.0],
+		["Env_Monolith_01", 0, 0.8, 8.0]],
 ]
 
 var next_landmark := 60.0
@@ -175,8 +174,8 @@ func decor(d: float, dens: int, rng: RandomNumberGenerator) -> void:
 			for i in 3:
 				_layer(z, "far", d, side, W + 16.0, W + 38.0, rng)
 	# overhang: a big tree right at the water, leaning in, its canopy over the edge of the river
-	for s3 in ([-1, 1] if z != 2 else []):
-		if rng.randf() > 0.42:
+	for s3 in [-1, 1]:
+		if rng.randf() > 0.36:
 			continue
 		var nm: String = BIG[rng.randi() % BIG.size()]
 		var x3: float = s3 * rng.randf_range(W + 1.4, W + 3.2)
@@ -189,7 +188,7 @@ func decor(d: float, dens: int, rng: RandomNumberGenerator) -> void:
 			var vn: String = "Env_Vines_03" if rng.randf() < 0.12 else "Env_Vines_04"
 			_put(vn, 0, dd3 + rng.randf_range(-3.0, 3.0), vx, y3 + rng.randf_range(7.5, 10.0) * sc3 * 0.85, rng.randf() * TAU, rng.randf_range(0.9, 1.3))
 	# sun shafts slanting down between the trees
-	if z != 2 and rng.randf() < 0.3:
+	if rng.randf() < 0.3:
 		var w := rng.randf_range(3.0, 6.0)
 		var l := rng.randf_range(24.0, 34.0)
 		var pos := Vector3(rng.randf_range(-W - 4.0, W + 4.0), r.level_at(d) + rng.randf_range(7.0, 10.0), -d)

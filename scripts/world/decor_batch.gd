@@ -6,15 +6,15 @@ extends Node3D
 ## are freed; chunks past `view` metres ahead stay hidden until the raft gets near (they're built early, as the
 ## river streams 175 m ahead).
 
-const CHUNK := 30.0
-const NEAR := 42.0 # tier "near" models show closer than this, tier "far" (their cards) further
+const CHUNK := 40.0
+const NEAR := 38.0 # tier "near" models show closer than this, tier "far" (their cards) further
 var cap := 16 # slots per mesh per chunk
 var view := 90.0
 var _chunks := {} # "key|chunk" -> {mmi, n, c, tier}
 var tiers := {} # key -> 1 near only, 2 far only (none = always)
 var shadow_keys := {} # keys whose models cast shadows (the big trees)
 
-func _get_chunk(key: String, mesh: Mesh, c: int) -> Dictionary:
+func _get_chunk(key: String, mesh: Mesh, c: int, y := 0.0) -> Dictionary:
 	var id := "%s|%d" % [key, c]
 	if _chunks.has(id):
 		return _chunks[id]
@@ -27,7 +27,9 @@ func _get_chunk(key: String, mesh: Mesh, c: int) -> Dictionary:
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow_keys.has(key) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the chunk's own box: the camera culls it like any mesh
-	mmi.custom_aabb = AABB(Vector3(-110, -30, -(c + 1) * CHUNK - 20.0), Vector3(220, 120, CHUNK + 40.0))
+	# the river drops 7 m at each waterfall: the box sits at this stretch's height, or after a few falls the
+	# scenery would be culled as out of sight
+	mmi.custom_aabb = AABB(Vector3(-110, y - 40.0, -(c + 1) * CHUNK - 20.0), Vector3(220, 130, CHUNK + 40.0))
 	mmi.visible = false
 	add_child(mmi)
 	var s := {"mmi": mmi, "n": 0, "c": c, "tier": tiers.get(key, 0)}
@@ -38,7 +40,7 @@ func add(key: String, mesh: Mesh, d: float, x: float, y: float, rot: float, scal
 	add_basis(key, mesh, d, Vector3(x, y, -d), Basis(Vector3.UP, rot).scaled(Vector3.ONE * scale))
 
 func add_basis(key: String, mesh: Mesh, d: float, pos: Vector3, b: Basis) -> void:
-	var s := _get_chunk(key, mesh, int(floor(d / CHUNK)))
+	var s := _get_chunk(key, mesh, int(floor(d / CHUNK)), pos.y)
 	if s.n >= cap:
 		return
 	var mm: MultiMesh = (s.mmi as MultiMeshInstance3D).multimesh
