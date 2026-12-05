@@ -210,7 +210,7 @@ func decor(d: float, dens: int, rng: RandomNumberGenerator) -> void:
 		next_arch = d + rng.randf_range(600.0, 900.0)
 		if z == 0 and r.next_falls(d) - d > 30.0:
 			# a natural stone arch over the whole river
-			_put("Env_Rock_Arch_01", 0, d, 0.0, -1.0 + r.level_at(d), 0.0 if rng.randf() < 0.5 else PI, 1.0)
+			pass # the stone arch over the river read as a gate across the water (Keval): gone
 
 func _landmark(z: int, d: float, rng: RandomNumberGenerator) -> void:
 	var l: Array = LANDMARKS[z][rng.randi() % LANDMARKS[z].size()]

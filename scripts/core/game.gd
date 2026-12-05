@@ -114,9 +114,15 @@ func _ready() -> void:
 	for a in args:
 		if a.begins_with("--seed="):
 			_debug_seed = int(a.substr(7))
+		if a == "--obstacles":
+			Save.settings.dev_no_obstacles = false
 		if a == "--batch_stats":
 			get_tree().create_timer(1.5).timeout.connect(func():
 				print("BATCH dc=%d %s" % [river.batch.draw_calls(), river.batch.stats()])
+				var near_o := []
+				for o in river.obstacles:
+					near_o.append("%s@%d vis=%s y=%.1f z=%.1f" % [o.kind, int(o.d), o.node.visible, o.node.global_position.y, o.node.global_position.z])
+				print("OBST ", " ".join(near_o))
 				var seen := {}
 				river.reset(_debug_seed)
 				for i in 400:

@@ -425,6 +425,18 @@ func _jungle_obstacle(kind: String, lane: int, d: float, v: int) -> MeshInstance
 		return n
 	var o := JungleDecor.obstacle(kind, z, v)
 	n = pool.take(o.key, o.mesh)
+	if kind == "bridge" and not n.has_meta("anchored"):
+		# a rock pillar under each end, standing on the bank, so the bridge rests on something
+		n.set_meta("anchored", true)
+		var rock := Jungle.mesh("Env_Rock_Cliff_01", 0)
+		for e in [-1, 1]:
+			var p := MeshInstance3D.new()
+			p.mesh = rock
+			# bridge node: y = 2.35, turned so its length (local z) runs across the river
+			p.position = Vector3(0.0, -2.35 + 0.2, e * 8.6)
+			p.scale = Vector3(0.75, 0.33, 0.75)
+			p.rotation.y = e * 0.7
+			n.add_child(p)
 	n.scale = Vector3.ONE
 	n.rotation = Vector3(0, o.spin if o.has("spin") else rng.randf() * TAU, 0)
 	if kind == "log":
