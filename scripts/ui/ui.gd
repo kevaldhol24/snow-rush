@@ -59,6 +59,8 @@ var shop_tab := "animals"
 var gas_bar: ProgressBar
 var gas_fill: StyleBoxFlat
 var gas_l: Label
+var toot_btn: Panel
+var toot_sb: StyleBoxFlat
 var croc_l: Label
 
 func _ready() -> void:
@@ -305,6 +307,25 @@ func _build_gas() -> void:
 	gas_bar.add_theme_stylebox_override("fill", gas_fill)
 	gas_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(gas_bar)
+	# the TOOT button (boost), bottom right under the thumb
+	toot_btn = Panel.new()
+	toot_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	toot_btn.position = Vector2(-215, -330)
+	toot_btn.size = Vector2(185, 185)
+	toot_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toot_sb = _sb(Color(0.45, 0.85, 0.2, 0.92), 92)
+	toot_sb.border_width_left = 6
+	toot_sb.border_width_top = 6
+	toot_sb.border_width_right = 6
+	toot_sb.border_width_bottom = 10
+	toot_sb.border_color = Color(0.2, 0.45, 0.08)
+	toot_btn.add_theme_stylebox_override("panel", toot_sb)
+	var tl := _label("TOOT!", 44, Color.WHITE, 8)
+	tl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	toot_btn.add_child(tl)
+	hud.add_child(toot_btn)
 	croc_l = _label("", 40, Color(1.0, 0.45, 0.35), 9)
 	croc_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	croc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -315,6 +336,8 @@ func _build_gas() -> void:
 func set_gas(frac: float, low: bool) -> void:
 	gas_bar.value = frac
 	gas_fill.bg_color = Color(1.0, 0.35, 0.3) if low else Color(0.55, 0.9, 0.25)
+	toot_sb.bg_color = Color(0.4, 0.42, 0.45, 0.75) if low else Color(0.45, 0.85, 0.2, 0.92)
+	toot_sb.border_color = Color(0.22, 0.24, 0.26) if low else Color(0.2, 0.45, 0.08)
 
 func set_croc(txt: String) -> void:
 	croc_l.text = txt
@@ -339,7 +362,7 @@ func show_hud(tutorial: bool) -> void:
 		hint_l.text = ""
 
 func _run_tutorial() -> void:
-	var steps := ["SWIPE left / right\nto change lane", "TAP to jump", "SWIPE UP to\nTOOT BOOST!", "In the air:\nHOLD = flip\nLet go upright to land it", "SWIPE DOWN\nto duck", "Bump twice and\nthe croc gets you!"]
+	var steps := ["SWIPE left / right\nto change lane", "TAP or SWIPE UP\nto jump", "Press TOOT!\nfor a speed boost", "In the air:\nHOLD = flip\nLet go upright to land it", "SWIPE DOWN\nto dive under", "Bump twice and\nthe croc gets you!"]
 	for s in steps:
 		hint_l.text = s
 		hint_l.modulate.a = 0.0

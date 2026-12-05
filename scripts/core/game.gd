@@ -87,6 +87,7 @@ func _ready() -> void:
 	add_child(input)
 	input.swipe.connect(_on_swipe)
 	input.tap.connect(_on_tap)
+	input.boost.connect(func(): if state == State.PLAY: raft.boost())
 	_setup_audio()
 	ui = UI.new()
 	add_child(ui)
@@ -564,7 +565,7 @@ func _on_swipe(dir: String) -> void:
 			if raft.move(1):
 				_sfx("whoosh", -14.0, randf_range(1.1, 1.3))
 		"up":
-			raft.boost()
+			raft.jump()
 		"down":
 			raft.duck()
 
@@ -675,6 +676,9 @@ func _play_step(delta: float) -> void:
 	if "--still" in OS.get_cmdline_user_args():
 		river.update(dist)
 		river.ref = river.hard_level(dist)
+		if "--dive" in OS.get_cmdline_user_args():
+			raft.duck_t = 0.4
+			raft._was_diving = true
 		raft.step(delta, false)
 		croc.visible = false
 		ui.update_hud(int(score), run_coins, int(dist), speed, {"magnet": [0.0, 1.0]})
@@ -721,6 +725,7 @@ func _play_step(delta: float) -> void:
 	score += speed * delta * 0.5
 	ui.update_hud(int(score + trick_score), run_coins, int(dist), speed, {"magnet": [magnet_t, Save.magnet_time()]})
 	ui.set_gas(raft.gas / raft.gas_max, raft.gas < Raft.BOOST_COST)
+	input.boost_rect = ui.toot_btn.get_global_rect().grow(20.0) if ui.toot_btn.is_visible_in_tree() else Rect2()
 
 ## Waterfalls: the raft's level steps down at the lip; the render reference eases after it so the camera
 ## follows the drop instead of jumping.

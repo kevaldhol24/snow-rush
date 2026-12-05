@@ -8,6 +8,7 @@ extends Node
 
 signal swipe(dir: String) # "left", "right", "up", "down"
 signal tap
+signal boost # keyboard Shift / B (on touch screens: the TOOT button)
 
 const SWIPE_PX := 55.0
 const TAP_MAX_T := 0.22
@@ -21,6 +22,7 @@ var _start := Vector2.ZERO
 var _down_t := 0.0
 var _used := false # this touch already became a swipe
 var _key_down_t := -1.0
+var boost_rect := Rect2() # the TOOT button on screen: a finger there boosts, nothing else
 
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
@@ -42,6 +44,9 @@ func _process(_d: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not enabled:
+		return
+	if event is InputEventScreenTouch and event.pressed and boost_rect.has_point(event.position):
+		boost.emit()
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed and _idx == -1:
@@ -71,9 +76,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				if event.pressed: swipe.emit("right")
 			KEY_DOWN, KEY_S:
 				if event.pressed: swipe.emit("down")
-			KEY_UP, KEY_W, KEY_SHIFT:
-				if event.pressed: swipe.emit("up") # toot boost
-			KEY_SPACE:
+			KEY_SHIFT, KEY_B:
+				if event.pressed: boost.emit() # toot boost
+			KEY_SPACE, KEY_UP, KEY_W:
 				if event.pressed:
 					_key_down_t = _now()
 					tap.emit()

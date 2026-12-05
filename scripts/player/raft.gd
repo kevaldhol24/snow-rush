@@ -23,9 +23,9 @@ const BOOST_TIME := 1.1 # s of boost
 const GAS_REGEN := 6.0 # per second on the water
 const MAX_AIR_TOOTS := 2
 const SCALE := 0.75
-const DUCK_TIME := 0.75
+const DUCK_TIME := 0.85 # a dive under the water
 const HEAD_UP := 1.35 # top of the animal above the water
-const HEAD_DUCK := 0.6
+const HEAD_DUCK := -0.2 # under the water: clears anything overhead
 
 var lane := 1
 var x := 0.0
@@ -55,6 +55,7 @@ var torus: MeshInstance3D
 var icing_mat: ShaderMaterial
 var toot_fx: CPUParticles3D
 var splash_fx: CPUParticles3D
+var bubble_fx: CPUParticles3D
 var wake_fx: CPUParticles3D
 var shadow: MeshInstance3D
 var voxel_donut: MeshInstance3D
@@ -303,6 +304,24 @@ func _build_fx() -> void:
 	splash_fx.scale_amount_max = 1.1
 	splash_fx.mesh = _puff_mesh(Color(0.92, 0.98, 1.0, 0.9), 0.35)
 	add_child(splash_fx)
+	# bubbles rising while we're under (a dive)
+	bubble_fx = CPUParticles3D.new()
+	bubble_fx.emitting = false
+	bubble_fx.amount = 24
+	bubble_fx.lifetime = 0.45
+	bubble_fx.local_coords = false
+	bubble_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	bubble_fx.emission_sphere_radius = 0.8
+	bubble_fx.direction = Vector3(0, 1, 0)
+	bubble_fx.spread = 25
+	bubble_fx.initial_velocity_min = 1.0
+	bubble_fx.initial_velocity_max = 2.5
+	bubble_fx.gravity = Vector3(0, 2, 0)
+	bubble_fx.scale_amount_min = 0.25
+	bubble_fx.scale_amount_max = 0.6
+	bubble_fx.mesh = _puff_mesh(Color(0.9, 1.0, 1.0, 0.85), 0.3)
+	bubble_fx.position.y = 0.15
+	add_child(bubble_fx)
 
 	wake_fx = CPUParticles3D.new()
 	wake_fx.amount = 26
@@ -359,12 +378,16 @@ func move(dir: int) -> bool:
 func head() -> float:
 	return HEAD_DUCK if duck_t > 0.0 else HEAD_UP
 
-## Swipe down: duck into the donut on the water (under bridges and trunks), slam down in the air.
+## Swipe down: dive under the water (under bridges and fallen trees), slam down in the air.
+var _was_diving := false
 func duck() -> void:
 	if crashed:
 		return
 	if grounded:
+		if duck_t <= 0.0:
+			splash_fx.restart()
 		duck_t = DUCK_TIME
+		_was_diving = true
 	else:
 		slammed = true
 		vy = min(vy, SLAM_V)
@@ -513,8 +536,14 @@ func _sync() -> void:
 	position = Vector3(x, y + y_vis, 0)
 	var dt: float = max(get_process_delta_time(), 0.001)
 	var bob := 0.0 if not grounded else sin(_t * 3.1) * 0.05
-	var duck_k: float = clamp(duck_t / 0.12, 0.0, 1.0) # in fast, out over the last 0.12 s
-	tilt.position.y = 0.55 + bob - duck_k * 0.18
+	# a dive: down under the water fast, back up over the last 0.15 s with a splash
+	var duck_k: float = smoothstep(0.0, 0.15, duck_t) * smoothstep(DUCK_TIME, DUCK_TIME - 0.1, duck_t)
+	tilt.position.y = 0.55 + bob - duck_k * 1.7
+	tilt.rotation.x += duck_k * 0.35
+	if _was_diving and duck_t <= 0.0:
+		_was_diving = false
+		splash_fx.restart()
+	bubble_fx.emitting = duck_k > 0.5
 	var side_v: float = (x - _lane_prev_x) / dt
 	var lean: float = clamp(-side_v * 0.025, -0.4, 0.4)
 	if stumble_t > 0.0:
@@ -540,7 +569,7 @@ func _sync() -> void:
 		if land_t > 0.0:
 			sq = 1.0 - sin(land_t / 0.28 * PI) * 0.28
 		if duck_k > 0.0:
-			sq = lerp(sq, 0.55, duck_k)
+			sq = lerp(sq, 0.85, duck_k)
 		if flipping:
 			sq *= 0.9
 		var w := 1.0 / sqrt(sq)
