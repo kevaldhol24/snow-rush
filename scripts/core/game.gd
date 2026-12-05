@@ -74,7 +74,7 @@ func _ready() -> void:
 	raft = Raft.new()
 	add_child(raft)
 	croc = MeshInstance3D.new()
-	croc.mesh = RiverMeshes.croc()
+	croc.mesh = LowPolyStyle.croc() if Jungle.available() else RiverMeshes.croc()
 	croc.scale = Vector3.ONE * 0.85
 	add_child(croc)
 	cam = CameraRig.new()

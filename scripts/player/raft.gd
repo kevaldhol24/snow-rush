@@ -59,6 +59,8 @@ var bubble_fx: CPUParticles3D
 var wake_fx: CPUParticles3D
 var shadow: MeshInstance3D
 var voxel_donut: MeshInstance3D
+var low_donut: MeshInstance3D
+static var _low_animals := {}
 var _t := 0.0
 var _lane_prev_x := 0.0
 
@@ -128,7 +130,14 @@ func _build_raft() -> void:
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	body.add_child(mmi)
-	if ArtStyle.style == 3:
+	if Jungle.available():
+		# the jungle pack's style: one low-poly faceted mesh (set in set_raft)
+		torus.visible = false
+		deck.visible = false
+		mmi.visible = false
+		low_donut = MeshInstance3D.new()
+		body.add_child(low_donut)
+	elif ArtStyle.style == 3:
 		# voxel: the donut, deck and sprinkles rebuilt from blocks in one mesh
 		torus.visible = false
 		deck.visible = false
@@ -181,6 +190,15 @@ func set_animal(id: String) -> void:
 	animal.scale = Vector3.ONE * 1.2
 	animal.rotation.y = PI # the models face +z; we ride towards -z
 	body.add_child(animal)
+	if Jungle.available():
+		# low-poly, faceted, lit like the jungle; no outline
+		for mi in animal.find_children("*", "MeshInstance3D", true, false):
+			var key := "%s/%s" % [id, mi.name]
+			if not _low_animals.has(key):
+				_low_animals[key] = LowPolyStyle.simplify((mi as MeshInstance3D).mesh, 0.3)
+			(mi as MeshInstance3D).mesh = _low_animals[key]
+			(mi as MeshInstance3D).material_override = null
+		return
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/world.gdshader")
 	mat.set_shader_parameter("curved", false)
@@ -205,6 +223,8 @@ func set_raft(id: String) -> void:
 	var d := Save.raft_def(id)
 	icing_mat.set_shader_parameter("icing", d.icing)
 	icing_mat.set_shader_parameter("dough", d.dough)
+	if low_donut:
+		low_donut.mesh = LowPolyStyle.donut(d.icing, d.dough)
 	if voxel_donut:
 		voxel_donut.mesh = _voxel_donut(d.icing, d.dough)
 		voxel_donut.material_override = Meshes.mat("vc")

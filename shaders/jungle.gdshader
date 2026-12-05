@@ -32,6 +32,7 @@ uniform float saturation = 1.1;
 varying vec3 v_world;
 varying vec3 v_n;
 varying float v_leaf;
+varying vec3 v_col;
 
 void vertex() {
 	v_leaf = mode == 2 ? 1.0 : (mode == 1 ? step(0.5, COLOR.b) : 0.0);
@@ -43,13 +44,16 @@ void vertex() {
 		VERTEX.y += sin(t * 1.3) * sway * w * 0.25;
 	}
 	v_world = VERTEX;
+	v_col = COLOR.rgb;
 	v_n = NORMAL;
 	VERTEX = bend(VERTEX);
 }
 
 void fragment() {
 	vec4 c;
-	if (mode == 3) {
+	if (mode == 4) {
+		c = vec4(v_col, 1.0) * tint;
+	} else if (mode == 3) {
 		vec3 an = abs(v_n);
 		vec2 p = an.y > max(an.x, an.z) ? v_world.xz : (an.x > an.z ? v_world.zy : v_world.xy);
 		c = texture(tex, p * rock_scale) * tint;
@@ -85,6 +89,10 @@ void light() {
 		// soft wrapped key light; shadows keep a little light so the shade reads as cool, not black
 		float ndl = dot(NORMAL, LIGHT);
 		float lit = smoothstep(-0.2, 0.6, ndl) * mix(0.12, 1.0, ATTENUATION);
+		if (mode == 4) {
+			// the hero (raft and animal): wrapped light, so its shaded side still reads against the river
+			lit = mix(0.55, 1.0, clamp(ndl * 0.5 + 0.5, 0.0, 1.0)) * mix(0.6, 1.0, ATTENUATION);
+		}
 		DIFFUSE_LIGHT += LIGHT_COLOR * lit / PI;
 		if (v_leaf > 0.5) {
 			// warm light through the leaves

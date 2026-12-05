@@ -543,7 +543,7 @@ func _jungle_obstacle(kind: String, lane: int, d: float, v: int) -> MeshInstance
 			"log": mesh = JungleObs.log_mesh()
 			"barrels": mesh = JungleObs.barrels(v)
 			"drift": mesh = Jungle.mesh("Prop_Barrel_01", 0, 1.1)
-			"croc": mesh = RiverMeshes.croc()
+			"croc": mesh = LowPolyStyle.croc()
 		n = pool.take("j_" + kind + (str(v % 2) if kind == "barrels" else ""), mesh)
 		n.rotation = Vector3.ZERO
 		match kind:

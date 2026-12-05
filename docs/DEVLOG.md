@@ -15,6 +15,18 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-05: Toot Run: jump/boost split, dive, low-poly raft and pig (0.5.1)
+**Phase:** gameplay + look · **Build:** TootRunJungle.apk 0.5.1-lowpoly-raft (code 11), sent by hand
+**Keval on 0.5.0:** couldn't jump at all, it always boosted. Jump should work as before (no gas), with the toot boost separate. The duck isn't good at all: think of something. Remodel the raft and pig to match the pack.
+**What:**
+- Controls: tap or swipe up = jump (free); a round TOOT! button bottom right = boost (`TouchInput.boost_rect`: a finger there boosts and nothing else; keyboard Shift / B). The button greys out when gas is low. Space / ↑ / W jump.
+- Dive replaces the duck: swipe down and the raft plunges under the water for 0.85 s (splash in, bubbles, splash out), clearing bridges and fallen trees.
+- Low-poly raft and animals (`scripts/style/lowpoly.gd`): the animal models simplified to about 30 % with Godot's mesh optimiser (`ImporterMesh.generate_lods`, meshoptimizer), flat faces, vertex colours kept. The donut is rebuilt as a chunky faceted ring (icing with drips, dough, a wooden deck, chunky sprinkles). Both use the jungle shader (mode 4, vertex colour) with wrapped light so the shaded side reads against the river; no outlines. Crocs (obstacle and chaser) are faceted the same way.
+- Dev: `--dive` holds a dive in still test shots.
+**Next:** Keval's feel on the controls and dive, and whether the low-poly pig is right or needs a hand-made model.
+
+---
+
 ## 2026-12-05: Toot Run: new controls + jungle obstacles (0.5.0)
 **Phase:** gameplay · **Build:** TootRunJungle.apk 0.5.0-jungle-obstacles (code 10), sent by hand
 **Keval:** on 0.4.5, Low ran 55–62 and High 50–55 fps. The log looked like a tiny stick, the stone arch read as a gate across the water, the rope bridge floated with nothing under it. He approved every proposed obstacle idea and asked that jumping cost no gas: toot gas becomes a quick boost.
