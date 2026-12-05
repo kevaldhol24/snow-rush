@@ -10,13 +10,13 @@ extends RefCounted
 ##              highlights, warm rim light, painterly top-to-bottom gradients, coloured outlines, glow, vignette
 
 const NAMES := {"flat": 0, "toy": 1, "cel": 2, "voxel": 3, "cartoon": 4}
-static var style := 0
+static var style := 4 # cartoon is the game's look (5 Dec 2026); --style= switches for comparisons
 static var _outline: Dictionary = {}
 
 static func set_from_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--style="):
-			style = NAMES.get(a.substr(8), 0)
+			style = NAMES.get(a.substr(8), 4)
 	RenderingServer.global_shader_parameter_set("art_style", style)
 
 static func process(m: ArrayMesh, voxel_div := 16.0) -> ArrayMesh:

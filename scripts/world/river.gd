@@ -27,19 +27,19 @@ const KINDS := {
 }
 
 const BIOMES := [
-	{"name": "PINE CREEK", "rocks": "grey",
+	{"name": "PINE CREEK", "rocks": "grey", "rock_tex": "Rocks.png",
 		"deep": Color(0.04, 0.42, 0.58), "shallow": Color(0.16, 0.72, 0.78),
 		"grass_a": Color(0.30, 0.58, 0.22), "grass_b": Color(0.50, 0.76, 0.30), "dirt": Color(0.55, 0.45, 0.30),
 		"stone_a": Color(0.45, 0.43, 0.41), "stone_b": Color(0.62, 0.60, 0.57),
 		"fog": Color(0.74, 0.86, 0.95), "sky": Color(0.22, 0.52, 0.92), "hills": Color(0.36, 0.58, 0.5),
 		"sun": Color(1.0, 0.96, 0.88), "sun_e": 1.3, "sun_rot": Vector3(-42, 150, 0), "amb": Color(0.62, 0.72, 0.9)},
-	{"name": "RED CANYON", "rocks": "red",
+	{"name": "RED CANYON", "rocks": "red", "rock_tex": "Rocks_Red_Desert.png",
 		"deep": Color(0.03, 0.42, 0.48), "shallow": Color(0.2, 0.72, 0.68),
 		"grass_a": Color(0.86, 0.6, 0.36), "grass_b": Color(0.94, 0.72, 0.46), "dirt": Color(0.78, 0.44, 0.27),
 		"stone_a": Color(0.72, 0.38, 0.24), "stone_b": Color(0.86, 0.52, 0.33),
 		"fog": Color(1.0, 0.8, 0.62), "sky": Color(0.3, 0.5, 0.88), "hills": Color(0.85, 0.48, 0.32),
 		"sun": Color(1.0, 0.8, 0.6), "sun_e": 1.35, "sun_rot": Vector3(-26, 120, 0), "amb": Color(0.85, 0.7, 0.75)},
-	{"name": "JUNGLE FALLS", "rocks": "jungle",
+	{"name": "JUNGLE FALLS", "rocks": "jungle", "rock_tex": "Rocks_Dark_Green.png",
 		"deep": Color(0.02, 0.36, 0.34), "shallow": Color(0.12, 0.62, 0.48),
 		"grass_a": Color(0.16, 0.42, 0.16), "grass_b": Color(0.28, 0.58, 0.22), "dirt": Color(0.42, 0.32, 0.2),
 		"stone_a": Color(0.38, 0.4, 0.36), "stone_b": Color(0.5, 0.52, 0.47),
@@ -244,7 +244,7 @@ func update(dist: float) -> void:
 		_make_section()
 	while next_decor < dist + AHEAD:
 		_make_decor(next_decor)
-		next_decor += rng.randf_range(2.6, 5.0)
+		next_decor += rng.randf_range(3.5, 6.0)
 	for lst in [obstacles, ramps, pickups, decor]:
 		var i := 0
 		while i < lst.size():
@@ -336,12 +336,16 @@ func _obstacle(kind: String, lane: int, d: float) -> void:
 	var x := lane_x(lane)
 	match kind:
 		"rock":
-			n = pool.take("rock%d%s" % [seed_v, pal], RiverMeshes.rock(seed_v, 0.95, pal))
+			var rn := "Rock_%d" % (seed_v % 5 + 1)
+			var tex: String = BIOMES[biome_at(d)].rock_tex
+			n = pool.take("nrock%s%s" % [rn, tex], Nature.mesh(rn, tex, 1.15, 2.0))
 			n.rotation.y = rng.randf() * TAU
+			n.position.y = -0.2
 		"boulder":
-			n = pool.take("boulder%d%s" % [seed_v, pal], RiverMeshes.rock(seed_v + 10, 2.3, pal))
+			var rn := "Rock_%d" % ((seed_v + 2) % 5 + 1)
+			var tex: String = BIOMES[biome_at(d)].rock_tex
+			n = pool.take("nboulder%s%s" % [rn, tex], Nature.mesh(rn, tex, 2.9, 2.6))
 			n.rotation.y = rng.randf() * TAU
-			n.scale = Vector3(1.2, 1.0, 1.1)
 		"log":
 			n = pool.take("log", RiverMeshes.log_mesh(2.8))
 			n.rotation.y = rng.randf_range(-0.12, 0.12)
@@ -381,6 +385,7 @@ func _pickup(type: String, d: float, x: float, y: float) -> void:
 		"magnet":
 			n = pool.take("magnet", Meshes.magnet())
 	n.position = Vector3(x, y + 0.6, 0)
+	_far_cheap(n, 85.0)
 	pickups.append({"type": type, "d": d, "x": x, "y": y + 0.6, "y0": y + 0.6, "node": n, "taken": false})
 
 func _coin_line(lane: int, d: float, count: int, y: float) -> void:
@@ -409,66 +414,84 @@ func _falls_feature(f: float) -> void:
 			# y is relative to level_at(d), which is already the lower water past the lip
 			_pickup("coin", d, lane_x(l), hs[i] - 0.6)
 
+## Bank scenery from the stylized nature pack, per biome: [model names, height range, chance weight, near/far].
+const DECOR := [
+	[ # pine creek
+		[["PineTree_1", "PineTree_2", "PineTree_3", "PineTree_4", "PineTree_5"], [9.0, 14.0], 4, "far"],
+		[["NormalTree_1", "NormalTree_2", "NormalTree_3", "NormalTree_4", "NormalTree_5"], [7.0, 11.0], 3, "far"],
+		[["BirchTree_1", "BirchTree_2", "BirchTree_3"], [7.0, 10.0], 1, "far"],
+		[["Bush", "Bush_Flowers", "Bush_Large", "Bush_Small_Flowers"], [1.0, 2.0], 3, "near"],
+		[["Rock_1", "Rock_2", "Rock_3", "Rock_4", "Rock_5"], [0.8, 2.2], 2, "near"],
+		[["Flower_1_Clump", "Flower_2_Clump", "Flower_3_Clump", "Grass_Large"], [0.5, 0.9], 4, "near"],
+	],
+	[ # red canyon: huge red rocks close to the water are the canyon walls
+		[["Rock_1", "Rock_2", "Rock_3", "Rock_4", "Rock_5"], [12.0, 22.0], 4, "wall"],
+		[["DeadTree_1", "DeadTree_2", "DeadTree_3", "DeadTree_4", "DeadTree_5"], [3.5, 6.0], 2, "near"],
+		[["Rock_1", "Rock_2", "Rock_3", "Rock_4", "Rock_5"], [0.8, 2.5], 3, "near"],
+		[["Plant_1", "Plant_2", "Grass_Small"], [0.6, 1.2], 2, "near"],
+	],
+	[ # jungle
+		[["PalmTree_1", "PalmTree_2", "PalmTree_3", "PalmTree_4", "PalmTree_5"], [8.0, 13.0], 5, "far"],
+		[["Bush_Large", "Bush_Large_Flowers", "Bush_Flowers"], [1.4, 2.6], 3, "near"],
+		[["Plant_1", "Plant_2", "Plant_Flowers"], [1.0, 2.0], 3, "near"],
+		[["Flower_4_Clump", "Flower_5_Clump", "Grass_Large"], [0.5, 1.0], 3, "near"],
+		[["Rock_1", "Rock_2", "Rock_3"], [1.0, 2.4], 1, "near"],
+	],
+]
+
 func _make_decor(d: float) -> void:
 	var b: int = biome_at(d)
+	var rock_tex: String = BIOMES[b].rock_tex
+	var groups: Array = DECOR[b]
+	var total := 0
+	for g in groups:
+		total += g[2]
 	for side in [-1, 1]:
-		if rng.randf() < 0.2:
-			continue
-		var x: float = side * rng.randf_range(HALF_W + 2.0, HALF_W + 17.0)
-		var roll := rng.randf()
-		var n: MeshInstance3D
-		match b:
-			0: # pine creek
-				if roll < 0.55:
-					var v := rng.randi_range(0, 2)
-					n = pool.take("pine%d" % v, Meshes.pine(v, false))
-					n.scale = Vector3.ONE * rng.randf_range(0.9, 1.5)
-				elif roll < 0.85:
-					var v := rng.randi_range(0, 3)
-					n = pool.take("bush%d" % v, RiverMeshes.bush(v))
-					n.scale = Vector3.ONE * rng.randf_range(0.8, 1.3)
-				else:
-					var v := rng.randi_range(0, 5)
-					n = pool.take("bankrock%d" % v, RiverMeshes.rock(v + 20, 1.2))
-					n.scale = Vector3.ONE * rng.randf_range(0.8, 1.6)
-			1: # red canyon: tall mesas close to the water make the canyon walls
-				if roll < 0.45:
-					var v := rng.randi_range(0, 4)
-					n = pool.take("mesa%d" % v, RiverMeshes.mesa(v, 14.0 + v * 2.0))
-					n.scale = Vector3.ONE * rng.randf_range(0.9, 1.4)
-					x = side * rng.randf_range(HALF_W + 4.5, HALF_W + 9.0)
-				elif roll < 0.75:
-					var v := rng.randi_range(0, 3)
-					n = pool.take("cactus%d" % v, RiverMeshes.cactus(v))
-				else:
-					var v := rng.randi_range(0, 5)
-					n = pool.take("redrock%d" % v, RiverMeshes.rock(v + 20, 1.2, "red"))
-					n.scale = Vector3.ONE * rng.randf_range(0.8, 1.8)
-			_: # jungle
-				if roll < 0.5:
-					var v := rng.randi_range(0, 3)
-					n = pool.take("palm%d" % v, RiverMeshes.palm(v))
-					n.scale = Vector3.ONE * rng.randf_range(0.9, 1.3)
-				elif roll < 0.85:
-					var v := rng.randi_range(0, 3)
-					n = pool.take("fern%d" % v, RiverMeshes.fern(v))
-					n.scale = Vector3.ONE * rng.randf_range(1.0, 1.6)
-				else:
-					var v := rng.randi_range(0, 3)
-					n = pool.take("jbush%d" % v, RiverMeshes.bush(v + 10))
-					n.scale = Vector3.ONE * rng.randf_range(1.2, 1.8)
-		n.rotation.y = rng.randf() * TAU
-		n.position.x = x
-		decor.append({"d": d + rng.randf_range(-1.5, 1.5), "node": n, "y0": _bank_y(abs(x))})
-	# white-water rocks poking out at the edges
-	if rng.randf() < 0.35:
+		for k in 2:
+			if rng.randf() < 0.2:
+				continue
+			var pick := rng.randi() % total
+			var g: Array = groups[0]
+			for gg in groups:
+				pick -= gg[2]
+				if pick < 0:
+					g = gg
+					break
+			var names: Array = g[0]
+			var nm: String = names[rng.randi() % names.size()]
+			var hgt: float = rng.randf_range(g[1][0], g[1][1])
+			var x: float
+			match g[3]:
+				"wall": x = side * rng.randf_range(HALF_W + 5.0, HALF_W + 10.0)
+				"near": x = side * rng.randf_range(HALF_W + 0.8, HALF_W + 6.0)
+				_: x = side * rng.randf_range(HALF_W + 2.5, HALF_W + 13.0)
+			var tex := rock_tex if nm.begins_with("Rock") else ""
+			# the mesh is made at a reference height; each one is scaled to its own height
+			var ref_h := 10.0 if hgt > 5.0 else (2.0 if hgt > 1.2 else 1.0)
+			# footprint caps: canyon walls stay off the water, trees and bushes don't sprawl
+			var max_w := ref_h * (0.55 if g[3] == "wall" else 1.4)
+			var n := pool.take("nat%s%s%.0f" % [nm, tex, ref_h], Nature.mesh(nm, tex, ref_h, max_w))
+			n.scale = Vector3.ONE * (hgt / ref_h)
+			n.rotation.y = rng.randf() * TAU
+			n.position.x = x
+			_far_cheap(n, 95.0)
+			decor.append({"d": d + rng.randf_range(-2.0, 2.0), "node": n, "y0": _bank_y(abs(x)) - 0.1})
+	# rocks poking out of the white water at the edges
+	if rng.randf() < 0.3:
 		var s := -1 if rng.randf() < 0.5 else 1
-		var v := rng.randi_range(0, 5)
-		var pal: String = BIOMES[b].rocks
-		var n := pool.take("edgerock%d%s" % [v, pal], RiverMeshes.rock(v + 30, 0.5, pal))
+		var nm := "Rock_%d" % rng.randi_range(1, 5)
+		var n := pool.take("edge%s%s" % [nm, rock_tex], Nature.mesh(nm, rock_tex, 0.9, 1.6))
 		n.position.x = s * rng.randf_range(HALF_W - 0.8, HALF_W)
 		n.rotation.y = rng.randf() * TAU
-		decor.append({"d": d, "node": n, "y0": 0.0})
+		decor.append({"d": d, "node": n, "y0": -0.25})
+
+## Scenery and pickups: no shadows (the sun's shadow map is for the raft and what's in the river), and not
+## drawn past `far` m from the camera (they're in the fog by then).
+func _far_cheap(n: GeometryInstance3D, far: float) -> void:
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.visibility_range_end = far
+	n.visibility_range_end_margin = 8.0
+	n.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 
 func _bank_y(ax: float) -> float:
 	for i in BANK_XS.size() - 1:

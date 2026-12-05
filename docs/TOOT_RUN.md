@@ -33,6 +33,11 @@ Keyboard: arrows / A D = lanes, Space / W = tap (hold to flip), S = duck / slam,
 - Obstacles: rock and log (jump), boulder (dodge or air-toot), **fallen trunk** from a bank and **footbridge** across the river (duck, or be well above it).
 - Juice: squash and stretch on the animal (stretch going up, squash landing, flat ducking, tucked flipping, a shaky lean-back when it toots), head turn into lane changes, slow-mo + field-of-view punch on a PERFECT landing, speed lines, coin sparkles, waterfall spray, camera roll.
 
+## Look (5 Dec 2026)
+- **Cartoon style is the default** (`ArtStyle.style = 4`; `--style=flat|toy|cel|voxel` for comparisons): a warm key light, lavender ambient (coloured shadows), soft two-tone light ramp, glossy highlights, warm rim, coloured outlines (not on coins), candy-blue water with sparkles, glow, vignette.
+- **Scenery and river rocks are Quaternius' Ultimate Stylized Nature models** (CC0), loaded by `scripts/world/nature.gd` (one ArrayMesh per model, a surface per material, `shaders/nature.gdshader`: painted texture, cut-out leaves with wind sway, curved world, fog). The FBX nodes carry a 90° turn the pack's prefabs reset; we ignore node transforms. Per-biome sets in `River.DECOR` (pines / leafy / birch, bushes, flowers in Pine Creek; huge red desert rocks as canyon walls + dead trees in Red Canyon; palms, big bushes, plants in the jungle), rocks retextured per biome (`rock_tex`).
+- **Budget**: scenery and pickups cast no shadows and aren't drawn past 95 / 85 m. Measured: 155–177 draw calls, 73–161k triangles per frame (it was 460–570 / up to 665k before those cuts).
+
 ## Meta (prototype level)
 - Coins → **Shop**: 10 animals (pig free; frog, penguin, sheep, bunny, cat, fox, bear, hippo, panda), 5 raft icings. All cosmetic.
 - 4 stat upgrades only: **Toot Tank** (+20 a level), **Toot Power** (+6% jump), **Bean Magnet** (coin magnet time), **Helmet** (one more bump before the croc gets you, max 2).

@@ -15,6 +15,14 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-05: Toot Run: cartoon style by default + stylized nature models
+**What:** Keval kept the animal, found the code-made trees and rocks "so bad", and asked for proper CC0 models. Poly Haven is realistic photo-scans (wrong for a cartoon game), so I used Quaternius' Ultimate Stylized Nature (CC0), through a Godot port on GitHub (the cloud session can only download from GitHub). 63 models; textures downscaled from 4K to 1024 (was 228 MB). The cartoon style is now the default.
+**How:** `Nature.mesh(name, rock_tex, height, max_w)`; `River.DECOR` per biome; the river's rock/boulder obstacles use the pack's rocks. Fixed: FBX node rotation (models lay flat), canyon rocks spilling over the water (footprint cap `max_w`).
+**Result:** a large visual step. Performance: 155–177 draw calls and 73–161k triangles after the cuts (no scenery shadows, a 95 m draw range, no coin outlines). The bot still runs clean.
+**Next:** Keval's phone check (FPS meter in Settings); ramps, logs and bridges still code-made; then the gameplay list.
+
+---
+
 ## 2026-12-05: Toot Run "cartoon" style test (Cut the Rope / Where's My Water target)
 **What:** `--style=cartoon`: a warm key light, lavender ambient so shadows are coloured, not grey; a soft two-tone light ramp; glossy candy highlights; a warm rim; painterly top-to-bottom gradients; outlines in a darker purple-ish shade of each object's own colour; candy-blue water with soft rounded foam, drifting sparkles and a dark edge line; painted-blob grass; soft glow and a vignette.
 **Why:** Keval disliked all of toy / cel / voxel and wants a proper cartoon look like Cut the Rope / Where's My Water.
