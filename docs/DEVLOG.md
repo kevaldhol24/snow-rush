@@ -15,6 +15,23 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-05: Toot Run: jungle tunnel (dense canopy, backlit sun, sun haze), obstacles off
+**Phase:** look-dev · **Build:** TootRunJungle.apk 0.4.2-jungle-tunnel (code 6), sent by hand
+**What:** Keval's feedback on 0.4.1: the light shafts were flickering stripes, not light; he wants a dense big jungle with the stream running through it, lighting like the pack's shots, and no obstacles for now.
+- Obstacles and ramps off: Settings → "DEV: NO OBSTACLES" (on by default; the autotest keeps them).
+- Canopy tunnel: big trees (Forest LOD2) overhang both banks, leaning in, with vines; dense near and mid layers; the hills are hidden (the distance is haze).
+- Distance detail: each big tree also has its 12-triangle card. `DecorBatch` tiers: 30 m chunks, full models closer than 42 m, cards beyond.
+- Light: the sun is ahead and low (backlit), warm, with warm olive shade. Leaves glow when lit from behind. Haze glows warm towards the sun (`haze_col` in `river_world.gdshaderinc`, fake in-scattering, in the bank, water and jungle shaders). A colour grade (saturation 1.15, contrast 1.06).
+- Shafts: static soft beams over the river, strongest looking towards the sun (no stripes, no flicker).
+- Water: self-lit so it stays turquoise in the shade; softer sun reflection.
+- Shadows only from the overhanging trees, which dapple the water.
+- Tried glow: it smeared the coins into white blobs; off.
+**Honest limit:** Godot's mobile renderer has no volumetric fog, bloom quality or the post grading of the pack's desktop renders. The look comes from shadows, backlight, haze and grading instead.
+**Result:** about 200–310k triangles counted (shadow pass included), 180–240 draw calls; the autotest is clean.
+**Next:** Keval's FPS and look feedback. Pirate Cove is still open and bright (not a jungle).
+
+---
+
 ## 2026-12-05: Toot Run: jungle look pass (light, sky, water, canopy, sun shafts) + dev "never die"
 **Phase:** look-dev · **Build:** TootRunJungle.apk 0.4.1-jungle-look (code 5), sent by hand
 **What:** Aimed at the pack's own screenshots: golden side sun (shadows from the big trees only, 45 m), cool blue shade, haze from 28 m; a painted sky (`shaders/jungle_sky.gdshader`: blue overhead to a pale horizon, a sun glow, wind-swept streaks and low puffs); clear water (sandy, pebbly bed and caustics in the shallows, deep teal in the middle and in pools, foam patches racing to the camera, sun glints); banks textured with the pack's grass, damp sand and sandstone; canopy trees (Forest LOD2) and red pohutukawa crowding the banks, some leaning over the water with vines; fake sun shafts (`shaders/sun_shaft.gdshader`, additive beams turned to the camera). Far big trees are 12-triangle cards. Rocks are tinted warm sandstone. The far hills are only a haze silhouette. The fallen-palm obstacle is gone (it becomes a log in the jungle). Settings → "DEV: NEVER DIE": a crash puts you back on at once, with obstacles cleared and a full tank.

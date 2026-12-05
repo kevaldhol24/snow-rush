@@ -28,3 +28,9 @@ vec3 bend(vec3 w) {
 	w.x += curve_side * a * a;
 	return w;
 }
+
+// Sunlit haze: the fog glows warm towards the sun (fake in-scattering). vdir: world view direction.
+vec3 haze_col(vec3 fogc, vec3 vdir, vec3 sdir) {
+	float s = max(dot(vdir, sdir), 0.0);
+	return fogc + vec3(1.0, 0.82, 0.5) * (pow(s, 4.0) * 0.35 + pow(s, 24.0) * 0.4);
+}

@@ -77,7 +77,7 @@ vec3 jungle_water(vec2 p, float foam_in) {
 	vec2 cell = floor(g);
 	float h = hash(cell + floor(TIME * 3.0));
 	float sp = step(0.9, h) * smoothstep(0.2, 0.0, length(fract(g) - 0.5)) * depth;
-	col += vec3(1.0, 0.95, 0.8) * sp * 0.8;
+	col += vec3(1.0, 0.95, 0.8) * sp * 0.3;
 	return col;
 }
 
@@ -144,7 +144,12 @@ void fragment() {
 	float dist = length(VERTEX);
 	float f = smoothstep(fog_start, fog_end, dist);
 	ALBEDO = col * (1.0 - f);
-	EMISSION = mix(col * 0.1 + vec3(fres * 0.25), fog_color.rgb, f);
-	ROUGHNESS = mix(0.1, 0.6, foam);
-	SPECULAR = 0.65;
+	vec3 fc = fog_color.rgb;
+	if (jungle_look == 1) {
+		fc = haze_col(fc, normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), sun_dir);
+	}
+	float self_lit = jungle_look == 1 ? 0.32 : 0.1; // clear water keeps its turquoise in the shade
+	EMISSION = mix(col * self_lit + vec3(fres * 0.25), fc, f);
+	ROUGHNESS = jungle_look == 1 ? 0.45 : mix(0.1, 0.6, foam);
+	SPECULAR = jungle_look == 1 ? 0.25 : 0.65;
 }

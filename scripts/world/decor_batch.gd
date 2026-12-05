@@ -6,10 +6,12 @@ extends Node3D
 ## are freed; chunks past `view` metres ahead stay hidden until the raft gets near (they're built early, as the
 ## river streams 175 m ahead).
 
-const CHUNK := 60.0
+const CHUNK := 30.0
+const NEAR := 42.0 # tier "near" models show closer than this, tier "far" (their cards) further
 var cap := 16 # slots per mesh per chunk
 var view := 90.0
-var _chunks := {} # "key|chunk" -> {mmi, n, c}
+var _chunks := {} # "key|chunk" -> {mmi, n, c, tier}
+var tiers := {} # key -> 1 near only, 2 far only (none = always)
 var shadow_keys := {} # keys whose models cast shadows (the big trees)
 
 func _get_chunk(key: String, mesh: Mesh, c: int) -> Dictionary:
@@ -28,7 +30,7 @@ func _get_chunk(key: String, mesh: Mesh, c: int) -> Dictionary:
 	mmi.custom_aabb = AABB(Vector3(-110, -30, -(c + 1) * CHUNK - 20.0), Vector3(220, 120, CHUNK + 40.0))
 	mmi.visible = false
 	add_child(mmi)
-	var s := {"mmi": mmi, "n": 0, "c": c}
+	var s := {"mmi": mmi, "n": 0, "c": c, "tier": tiers.get(key, 0)}
 	_chunks[id] = s
 	return s
 
@@ -58,7 +60,11 @@ func follow(dist: float, ref: float) -> void:
 		if c0 + CHUNK < dist - 12.0:
 			gone.append(k)
 		else:
-			s.mmi.visible = c0 < dist + view
+			var mid := c0 + CHUNK * 0.5 - dist
+			match int(s.tier):
+				1: s.mmi.visible = mid < NEAR
+				2: s.mmi.visible = mid >= NEAR and c0 < dist + view
+				_: s.mmi.visible = c0 < dist + view
 	for k in gone:
 		_chunks[k].mmi.queue_free()
 		_chunks.erase(k)

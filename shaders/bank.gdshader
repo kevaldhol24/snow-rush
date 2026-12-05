@@ -8,6 +8,7 @@ global uniform float fog_end;
 #include "res://shaders/river_world.gdshaderinc"
 global uniform int art_style;
 global uniform int jungle_look;
+global uniform vec3 sun_dir;
 uniform sampler2D ground_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
 
@@ -84,6 +85,10 @@ void fragment() {
 	float dist = length(VERTEX);
 	float f = smoothstep(fog_start, fog_end, dist);
 	ALBEDO = col * (1.0 - f);
-	EMISSION = fog_color.rgb * f;
+	vec3 fc = fog_color.rgb;
+	if (jungle_look == 1) {
+		fc = haze_col(fc, normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), sun_dir);
+	}
+	EMISSION = fc * f;
 	ROUGHNESS = 0.95;
 }

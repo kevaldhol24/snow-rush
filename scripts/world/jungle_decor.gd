@@ -13,22 +13,22 @@ func _init(river) -> void:
 const ZONES := [
 	{"name": "JUNGLE RIVER", "rocks": "jungle", "rock_tex": "Rocks_Dark_Green.png",
 		"deep": Color(0.0, 0.29, 0.33), "shallow": Color(0.5, 1.0, 0.92),
-		"grass_a": Color(0.2, 0.36, 0.08), "grass_b": Color(0.33, 0.5, 0.12), "dirt": Color(0.42, 0.32, 0.2),
+		"grass_a": Color(0.3, 0.36, 0.1), "grass_b": Color(0.42, 0.48, 0.14), "dirt": Color(0.56, 0.4, 0.24),
 		"stone_a": Color(0.5, 0.42, 0.32), "stone_b": Color(0.62, 0.52, 0.4),
-		"fog": Color(0.72, 0.84, 0.84), "sky": Color(0.1, 0.38, 0.82), "hills": Color(0.24, 0.4, 0.34),
-		"sun": Color(1.0, 0.86, 0.62), "sun_e": 1.8, "sun_rot": Vector3(-40, 128, 0), "amb": Color(0.48, 0.62, 0.8)},
+		"fog": Color(0.8, 0.84, 0.68), "sky": Color(0.12, 0.45, 0.86), "hills": Color(0.24, 0.4, 0.34),
+		"sun": Color(1.0, 0.84, 0.56), "sun_e": 2.0, "sun_rot": Vector3(-28, 196, 0), "amb": Color(0.62, 0.6, 0.44)},
 	{"name": "LOST RUINS", "rocks": "jungle", "rock_tex": "Rocks_Dark_Green.png",
 		"deep": Color(0.0, 0.24, 0.25), "shallow": Color(0.45, 0.92, 0.78),
-		"grass_a": Color(0.15, 0.29, 0.07), "grass_b": Color(0.26, 0.41, 0.1), "dirt": Color(0.36, 0.28, 0.18),
-		"stone_a": Color(0.44, 0.4, 0.32), "stone_b": Color(0.56, 0.5, 0.4),
-		"fog": Color(0.6, 0.74, 0.66), "sky": Color(0.16, 0.42, 0.7), "hills": Color(0.2, 0.32, 0.26),
-		"sun": Color(1.0, 0.82, 0.55), "sun_e": 1.65, "sun_rot": Vector3(-28, 115, 0), "amb": Color(0.42, 0.58, 0.62)},
+		"grass_a": Color(0.24, 0.32, 0.09), "grass_b": Color(0.36, 0.44, 0.12), "dirt": Color(0.5, 0.36, 0.22),
+		"stone_a": Color(0.48, 0.42, 0.32), "stone_b": Color(0.6, 0.52, 0.4),
+		"fog": Color(0.7, 0.78, 0.6), "sky": Color(0.14, 0.44, 0.78), "hills": Color(0.2, 0.32, 0.26),
+		"sun": Color(1.0, 0.8, 0.5), "sun_e": 1.9, "sun_rot": Vector3(-24, 168, 0), "amb": Color(0.54, 0.56, 0.42)},
 	{"name": "PIRATE COVE", "rocks": "jungle", "rock_tex": "Rocks_Dark_Green.png",
 		"deep": Color(0.0, 0.34, 0.5), "shallow": Color(0.6, 1.05, 1.0),
 		"grass_a": Color(0.6, 0.48, 0.32), "grass_b": Color(0.68, 0.55, 0.37), "dirt": Color(0.3, 0.45, 0.15),
 		"stone_a": Color(0.6, 0.52, 0.4), "stone_b": Color(0.72, 0.62, 0.48),
-		"fog": Color(0.78, 0.88, 0.94), "sky": Color(0.08, 0.36, 0.85), "hills": Color(0.3, 0.46, 0.44),
-		"sun": Color(1.0, 0.9, 0.72), "sun_e": 1.9, "sun_rot": Vector3(-50, 140, 0), "amb": Color(0.52, 0.66, 0.85)},
+		"fog": Color(0.84, 0.88, 0.82), "sky": Color(0.08, 0.38, 0.86), "hills": Color(0.3, 0.46, 0.44),
+		"sun": Color(1.0, 0.9, 0.72), "sun_e": 1.8, "sun_rot": Vector3(-42, 150, 0), "amb": Color(0.58, 0.64, 0.7)},
 ]
 
 # Scenery per zone and layer: [model names, LOD, weight, scale range, lean (radians, towards the water)].
@@ -42,26 +42,29 @@ const ROCK_S := ["Env_Rock_01", "Env_Rock_03", "Env_Rock_Round_01"]
 const BIG := ["Env_Tree_Forest_02", "Env_Tree_Forest_03"] # the canopy trees (LOD2: 3.5k triangles)
 const RED := ["Env_Tree_Pohutukawa_04"] # red-flowering tree (LOD1: 2.1k)
 const CLIFF := ["Env_Rock_Cliff_01", "Env_Rock_Cliff_02"]
+# trees with a far card (LOD3)
+const LOD_CARD := ["Env_Tree_Forest_01", "Env_Tree_Forest_02", "Env_Tree_Forest_03", "Env_Tree_Palm_01", "Env_Tree_Palm_03", "Env_Tree_Palm_04", "Env_Tree_Palm_02"]
 
 const SCENERY := [
 	{ # jungle river: big canopy trees right at the water, red trees, banana, ferns; sandstone
-		"edge": [[FERN, 1, 4, [0.9, 1.4]], [GRASS, 1, 3, [0.9, 1.5]], [["Env_Flowers_01", "Env_Flowers_02"], 2, 1, [0.8, 1.2]],
+		"edge": [[FERN, 1, 4, [1.0, 1.6]], [GRASS, 1, 3, [0.9, 1.5]], [["Env_Flowers_01", "Env_Flowers_02"], 2, 1, [0.8, 1.2]],
+			[BAN, 1, 1.6, [0.8, 1.1], 0.3], [["Env_Bush_Tropical_01"], 1, 1.4, [1.0, 1.5], 0.0],
 			[["Env_Grass_Bush_01", "Env_Ground_Cover_02"], 1, 2, [0.8, 1.3]], [ROCK_S, 0, 1.5, [0.35, 0.7]],
 			[["Env_Flower_Pitcher_01"], 2, 0.5, [0.6, 0.9]]],
-		"near": [[BIG, 2, 2.0, [1.0, 1.4], 0.08], [RED, 1, 1.2, [1.3, 1.7], 0.0], [BAN, 1, 1.5, [0.9, 1.2], 0.05],
+		"near": [[BIG, 2, 2.2, [1.1, 1.6], 0.1], [RED, 1, 0.6, [1.3, 1.7], 0.0], [BAN, 1, 1.5, [0.9, 1.2], 0.05],
 			[["Env_Bush_Tropical_01"], 1, 1.5, [1.1, 1.6], 0.0], [P1, 1, 1.0, [0.9, 1.2], 0.3], [CLIFF, 0, 0.6, [0.6, 0.9]]],
-		"mid": [[CARDS, 3, 2.0, [1.0, 1.3], 0.0], [CLIFF, 0, 1.2, [1.0, 1.4]],
+		"mid": [[CARDS, 3, 4.0, [1.2, 1.6], 0.0], [CLIFF, 0, 0.8, [1.0, 1.4]],
 			[BUSH, 2, 1.0, [1.2, 1.6], 0.0], [P1, 2, 0.8, [1.1, 1.4], 0.1]],
 		"far": [[CARDS, 3, 6, [0.8, 1.2]], [["Env_Tree_Palm_01", "Env_Tree_Palm_03"], 3, 1, [1.1, 1.5]],
 			[["Env_Tree_Pohutukawa_01", "Env_Tree_Pohutukawa_02"], 2, 1.2, [1.2, 1.6]]],
 	},
 	{ # lost ruins: darker, denser canopy, ruins among the roots
-		"edge": [[FERN, 1, 5, [1.0, 1.5]], [GRASS, 1, 2, [0.9, 1.4]], [["Env_Ground_Cover_01", "Env_Ground_Cover_03"], 1, 2, [0.9, 1.4]],
+		"edge": [[FERN, 1, 5, [1.0, 1.6]], [GRASS, 1, 2, [0.9, 1.4]], [BAN, 1, 1.2, [0.8, 1.1], 0.3], [["Env_Ground_Cover_01", "Env_Ground_Cover_03"], 1, 2, [0.9, 1.4]],
 			[ROCK_S, 0, 1.5, [0.3, 0.7]], [["Env_Flower_Pitcher_02"], 2, 0.6, [0.6, 1.0]]],
-		"near": [[BIG, 2, 2.4, [1.1, 1.5], 0.1], [["Bld_Ruins_Column_01", "Bld_Ruins_Column_02"], 0, 1.4, [0.7, 1.0], 0.12],
+		"near": [[BIG, 2, 2.4, [1.2, 1.6], 0.1], [["Bld_Ruins_Column_01", "Bld_Ruins_Column_02"], 0, 1.4, [0.7, 1.0], 0.12],
 			[["Env_Bush_Tropical_01"], 1, 1.5, [1.2, 1.7], 0.0], [["Env_Rock_Spike_01", "Env_Rock_Spike_02"], 0, 0.8, [0.6, 1.0]],
 			[BAN, 1, 0.8, [0.9, 1.2], 0.0], [RED, 1, 0.5, [1.2, 1.6], 0.0]],
-		"mid": [[CARDS, 3, 2.4, [1.0, 1.35], 0.0], [["Bld_Ruins_Column_03"], 0, 0.6, [0.9, 1.2]],
+		"mid": [[CARDS, 3, 4.4, [1.2, 1.6], 0.0], [["Bld_Ruins_Column_03"], 0, 0.6, [0.9, 1.2]],
 			[CLIFF, 0, 1.0, [1.0, 1.4]], [BUSH, 2, 1.0, [1.2, 1.6], 0.0]],
 		"far": [[CARDS, 3, 8, [0.9, 1.3]], [["Env_Tree_Pohutukawa_01", "Env_Tree_Pohutukawa_02"], 2, 0.6, [1.0, 1.4]]],
 	},
@@ -78,7 +81,7 @@ const SCENERY := [
 ]
 
 # models that cast shadows (big, close to the water)
-const SHADOW := ["Env_Tree_Forest_022", "Env_Tree_Forest_032", "Env_Tree_Pohutukawa_041"]
+const SHADOW := ["Env_Tree_Forest_022", "Env_Tree_Forest_032", "Env_Tree_Forest_012", "Env_Tree_Pohutukawa_041", "Env_Tree_Banana_011", "Env_Tree_Banana_031"]
 
 static var _shaft: QuadMesh
 static func shaft_mesh() -> QuadMesh:
@@ -122,15 +125,22 @@ func _pick(groups: Array, rng: RandomNumberGenerator) -> Array:
 			return g
 	return groups[-1]
 
-func _put(name: String, lod: int, d: float, x: float, y: float, spin: float, sc: float, lean := 0.0, side := 1) -> void:
+func _put(name: String, lod: int, d: float, x: float, y: float, spin: float, sc: float, lean := 0.0, side := 1, shadow := false) -> void:
 	var m := Jungle.mesh(name, lod)
 	var b := Basis(Vector3.UP, spin)
 	if lean != 0.0:
 		b = Basis(Vector3(0, 0, 1), side * lean) * b
-	var key := name + str(lod)
-	if key in SHADOW:
+	var key := name + str(lod) + ("s" if shadow else "")
+	if shadow:
 		r.batch.shadow_keys[key] = true
-	r.batch.add_basis(key, m, d, Vector3(x, y, -d), b.scaled(Vector3.ONE * sc))
+	var t := Transform3D(b.scaled(Vector3.ONE * sc), Vector3(x, y, -d))
+	if lod < 3 and name in LOD_CARD:
+		# detail close up, the 12-triangle card further away
+		r.batch.tiers[key] = 1
+		var fk := name + "3far"
+		r.batch.tiers[fk] = 2
+		r.batch.add_basis(fk, Jungle.mesh(name, 3), d, t.origin, t.basis)
+	r.batch.add_basis(key, m, d, t.origin, t.basis)
 
 func _layer(z: int, layer: String, d: float, side: int, x0: float, x1: float, rng: RandomNumberGenerator) -> void:
 	var g := _pick(SCENERY[z][layer], rng)
@@ -158,30 +168,31 @@ func decor(d: float, dens: int, rng: RandomNumberGenerator) -> void:
 			for i in 2:
 				if rng.randf() < 0.75:
 					_layer(z, "edge", d, side, W + 0.3, W + 2.6, rng)
-			if rng.randf() < 0.8:
-				_layer(z, "near", d, side, W + 2.6, W + 8.5, rng)
-			if rng.randf() < 0.5:
+			if rng.randf() < 0.95:
+				_layer(z, "near", d, side, W + 2.4, W + 8.5, rng)
+			if rng.randf() < 0.75:
 				_layer(z, "mid", d, side, W + 8.5, W + 18.0, rng)
 			for i in 3:
 				_layer(z, "far", d, side, W + 16.0, W + 38.0, rng)
 	# overhang: a big tree right at the water, leaning in, its canopy over the edge of the river
-	if z != 2 and rng.randf() < 0.42:
-		var s3 := -1 if rng.randf() < 0.5 else 1
+	for s3 in ([-1, 1] if z != 2 else []):
+		if rng.randf() > 0.42:
+			continue
 		var nm: String = BIG[rng.randi() % BIG.size()]
-		var x3: float = s3 * rng.randf_range(W + 1.0, W + 2.6)
+		var x3: float = s3 * rng.randf_range(W + 1.4, W + 3.2)
 		var dd3 := d + rng.randf_range(-2.0, 2.0)
 		var y3: float = r._bank_y(abs(x3)) - 0.2 + r.level_at(dd3)
-		var sc3 := rng.randf_range(1.1, 1.45)
-		_put(nm, 2, dd3, x3, y3, rng.randf() * TAU, sc3, rng.randf_range(0.12, 0.22), s3)
+		var sc3 := rng.randf_range(1.25, 1.55)
+		_put(nm, 2, dd3, x3, y3, rng.randf() * TAU, sc3, rng.randf_range(0.1, 0.2), s3, true)
 		for v in rng.randi_range(2, 4):
-			var vx: float = x3 - s3 * rng.randf_range(1.0, 3.5)
-			_put("Env_Vines_04", 0, dd3 + rng.randf_range(-3.0, 3.0), vx, y3 + rng.randf_range(7.0, 9.0) * sc3, rng.randf() * TAU, rng.randf_range(0.9, 1.3))
+			var vx: float = x3 - s3 * rng.randf_range(1.5, 4.5)
+			var vn: String = "Env_Vines_03" if rng.randf() < 0.12 else "Env_Vines_04"
+			_put(vn, 0, dd3 + rng.randf_range(-3.0, 3.0), vx, y3 + rng.randf_range(7.5, 10.0) * sc3 * 0.85, rng.randf() * TAU, rng.randf_range(0.9, 1.3))
 	# sun shafts slanting down between the trees
-	if rng.randf() < 0.45:
-		var s2 := -1 if rng.randf() < 0.5 else 1
-		var w := rng.randf_range(2.0, 4.5)
-		var l := rng.randf_range(18.0, 30.0)
-		var pos := Vector3(s2 * rng.randf_range(W - 2.0, W + 9.0), r.level_at(d) + rng.randf_range(5.0, 9.0), -d)
+	if z != 2 and rng.randf() < 0.3:
+		var w := rng.randf_range(3.0, 6.0)
+		var l := rng.randf_range(24.0, 34.0)
+		var pos := Vector3(rng.randf_range(-W - 4.0, W + 4.0), r.level_at(d) + rng.randf_range(7.0, 10.0), -d)
 		r.batch.add_basis("shaft", shaft_mesh(), d, pos, Basis.IDENTITY.scaled(Vector3(w, l, 1.0)))
 	# rocks in the white water at the edges
 	if rng.randf() < 0.35:

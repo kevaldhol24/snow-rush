@@ -133,6 +133,7 @@ func _ready() -> void:
 	go_menu()
 	if "--autotest" in args:
 		auto_test = true
+		Engine.set_meta("autotest", true)
 		autopilot = Autopilot.new()
 		start_run()
 	elif "--run" in args:
@@ -298,6 +299,8 @@ func _setup_environment() -> void:
 	hills.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hills.extra_cull_margin = 1000.0
 	add_child(hills)
+	if jsky:
+		hills.visible = false # the jungle closes in; distance is haze, not hills
 
 ## The jungle look (Synty pack present): golden side light with cool shade, deep haze, a painted sky, clear water.
 func _setup_jungle_look() -> void:
@@ -309,14 +312,22 @@ func _setup_jungle_look() -> void:
 	env.sky.sky_material = jsky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.5, 0.64, 0.82)
-	env.ambient_light_energy = 0.6
+	env.ambient_light_energy = 0.75
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.95
-	env.tonemap_white = 2.2
-	env.glow_enabled = false
+	env.tonemap_exposure = 1.0
+	env.tonemap_white = 2.6
+	env.glow_enabled = false # bloom smeared the coins into white blobs and costs a full-screen pass
+	env.glow_intensity = 0.4
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.adjustment_enabled = true # warm, rich grade
+	env.adjustment_saturation = 1.15
+	env.adjustment_contrast = 1.06
 	sun.light_energy = 1.8
 	sun.light_color = Color(1.0, 0.86, 0.64)
-	sun.directional_shadow_max_distance = 45.0
+	sun.directional_shadow_max_distance = 50.0
 	sun.shadow_blur = 1.2
 	sun.shadow_bias = 0.06
 

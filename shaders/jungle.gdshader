@@ -14,6 +14,7 @@ global uniform float fog_end;
 #include "res://shaders/river_world.gdshaderinc"
 #include "res://shaders/style_light.gdshaderinc"
 global uniform int jungle_look;
+global uniform vec3 sun_dir;
 
 uniform int mode = 0;
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;      // atlas / leaf / rock
@@ -66,7 +67,11 @@ void fragment() {
 	col = clamp(mix(vec3(l), col, saturation), 0.0, 1.0);
 	float f = smoothstep(fog_start, fog_end, length(VERTEX));
 	ALBEDO = col * (1.0 - f);
-	EMISSION = fog_color.rgb * f;
+	vec3 fc = fog_color.rgb;
+	if (jungle_look == 1) {
+		fc = haze_col(fc, normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), sun_dir);
+	}
+	EMISSION = fc * f;
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.15;
 	if (v_leaf > 0.5 && !FRONT_FACING) {
@@ -82,7 +87,7 @@ void light() {
 		DIFFUSE_LIGHT += LIGHT_COLOR * lit / PI;
 		if (v_leaf > 0.5) {
 			// warm light through the leaves
-			DIFFUSE_LIGHT += LIGHT_COLOR * vec3(1.0, 0.9, 0.5) * ATTENUATION * 0.22 * clamp(-ndl, 0.0, 1.0);
+			DIFFUSE_LIGHT += LIGHT_COLOR * vec3(1.0, 0.92, 0.45) * mix(0.35, 1.0, ATTENUATION) * 0.5 * clamp(-ndl, 0.0, 1.0);
 		}
 	} else {
 	DIFFUSE_LIGHT += style_diffuse(NORMAL, LIGHT, ATTENUATION, LIGHT_COLOR);

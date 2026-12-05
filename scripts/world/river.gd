@@ -349,6 +349,8 @@ func _place_row(d: float, s: String) -> void:
 				_pickup("coin", d + RAMP_LEN + 3.0 + i * 3.2, lane_x(l), 2.2 + sin(t * PI) * 3.2)
 
 func _obstacle(kind: String, lane: int, d: float) -> void:
+	if Save.settings.get("dev_no_obstacles", false) and not Engine.has_meta("autotest"):
+		return
 	if jungle and kind == "trunk":
 		kind = "log" # no fallen palms in the jungle look
 	var k: Dictionary = KINDS[kind]
@@ -427,6 +429,8 @@ func _jungle_obstacle(kind: String, lane: int, d: float, v: int) -> MeshInstance
 	return n
 
 func _ramp(lane: int, d: float) -> void:
+	if Save.settings.get("dev_no_obstacles", false) and not Engine.has_meta("autotest"):
+		return
 	var n := pool.take("ramp", JungleDecor.ramp(2.5, RAMP_LEN, RAMP_H) if jungle else RiverMeshes.ramp(2.5, RAMP_LEN, RAMP_H))
 	n.position = Vector3(lane_x(lane), 0, 0)
 	ramps.append({"d": d, "lane": lane, "x": lane_x(lane), "node": n, "used": false, "y0": 0.0})
