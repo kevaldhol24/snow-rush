@@ -15,6 +15,17 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-05: Toot Run: a real boost, calmer barrels, no croc obstacles (0.5.2)
+**Phase:** gameplay · **Build:** TootRunJungle.apk 0.5.2-boost (code 12), sent by hand
+**Keval on 0.5.1:** the boost should speed up much more, so it feels like a boost. The dive is good. The low-poly pig is "not at all" right: do something later. The drifting barrel's rolling looked weird. Remove the crocodile as an obstacle.
+**What:**
+- Boost: an instant surge (speed at least 1.5× the target at once), ×1.75 held for the whole boost (1.4 s), speed approaching it at 40 m/s² during a boost, then fading at 0.6/s. The camera widens by up to 14° while boosting (`CameraRig.boost`).
+- Drifting barrels float upright, bobbing and turning slowly (no rolling).
+- No croc obstacles: "C" in the patterns becomes barrels (sections renamed). The chasing croc stays.
+**Later:** the pig needs a proper model (the auto-simplified one isn't good enough).
+
+---
+
 ## 2026-12-05: Toot Run: jump/boost split, dive, low-poly raft and pig (0.5.1)
 **Phase:** gameplay + look · **Build:** TootRunJungle.apk 0.5.1-lowpoly-raft (code 11), sent by hand
 **Keval on 0.5.0:** couldn't jump at all, it always boosted. Jump should work as before (no gas), with the toot boost separate. The duck isn't good at all: think of something. Remodel the raft and pig to match the pack.

@@ -6,6 +6,9 @@ var shake := 0.0
 var _kick := 0.0
 
 ## A punch of field of view (perfect landings).
+var boost := false # the toot boost: the view widens
+var _boost_k := 0.0
+
 func kick() -> void:
 	_kick = 1.0
 var _pos := Vector3.ZERO
@@ -36,7 +39,8 @@ func follow(r: Raft, speed: float, dead: bool, delta: float) -> void:
 	_pos = _pos.lerp(want_pos, k)
 	_look = _look.lerp(want_look, 1.0 - exp(-9.0 * delta))
 	_kick = max(0.0, _kick - delta * 3.0)
-	fov = lerp(fov, 66.0 + clamp((speed - 15.0) * 0.35, 0.0, 7.0) + _kick * 6.0, 1.0 - exp(-6.0 * delta))
+	_boost_k = lerp(_boost_k, 1.0 if boost else 0.0, 1.0 - exp(-(10.0 if boost else 3.0) * delta))
+	fov = lerp(fov, 66.0 + clamp((speed - 15.0) * 0.35, 0.0, 7.0) + _kick * 6.0 + _boost_k * 14.0, 1.0 - exp(-6.0 * delta))
 	# a little roll into lane changes
 	_roll = lerp(_roll, clamp((r.lane_x(r.lane) - r.x) * 0.02, -0.05, 0.05), 1.0 - exp(-6.0 * delta))
 	_apply(delta)

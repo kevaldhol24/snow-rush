@@ -78,16 +78,16 @@ const SECTIONS := [
 	{"name": "bridge sandwich", "tier": 2, "rows": [[0, "l.l"], [12, "==="], [26, "rlr"]]},
 	{"name": "ramp gauntlet", "tier": 2, "rows": [[0, "B^B"], [12, "BrB"], [24, "B.B"], [36, "lll"]]},
 	{"name": "mixed bag", "tier": 2, "rows": [[0, "t.r"], [14, "Bl."], [28, "..t"], [28, "c.."], [42, "B.B"]]},
-	# jungle only: b barrels, C croc (surfaces), D barrel drifting across, T turtle (bounce), W whirlpool, R rapids
+	# jungle only: b barrels (C too: crocs were removed as obstacles), D barrel drifting across, T turtle (bounce), W whirlpool, R rapids
 	{"name": "barrel hop", "tier": 0, "jungle": true, "rows": [[0, "b.."], [16, "..b"], [16, "c.."], [30, ".l."]]},
 	{"name": "turtle ride", "tier": 0, "jungle": true, "rows": [[0, ".T."], [0, "c.c"], [12, ".a."], [30, "r.r"]]},
 	{"name": "whirl dodge", "tier": 0, "jungle": true, "rows": [[0, "W.."], [16, "..W"], [16, "c.."], [32, ".c."]]},
-	{"name": "croc lane", "tier": 1, "jungle": true, "rows": [[0, ".C."], [0, "c.c"], [18, "C.."], [32, "..b"]]},
+	{"name": "barrel lane", "tier": 1, "jungle": true, "rows": [[0, ".C."], [0, "c.c"], [18, "C.."], [32, "..b"]]},
 	{"name": "drifters", "tier": 1, "jungle": true, "rows": [[0, "D.."], [24, "..D"], [24, "c.."], [42, ".c."]]},
 	{"name": "rapids run", "tier": 1, "jungle": true, "rows": [[0, "R.R"], [0, ".c."], [18, ".R."], [18, "c.c"], [34, "b.b"]]},
 	{"name": "fallen tree", "tier": 1, "jungle": true, "rows": [[0, "b.b"], [16, "==="], [30, ".C."]]},
 	{"name": "turtle leap", "tier": 1, "jungle": true, "rows": [[0, "T.."], [10, "a.."], [14, ".BB"], [28, "..T"]]},
-	{"name": "croc alley", "tier": 2, "jungle": true, "rows": [[0, "C.C"], [14, ".C."], [28, "C.C"], [28, ".c."]]},
+	{"name": "barrel alley", "tier": 2, "jungle": true, "rows": [[0, "C.C"], [14, ".C."], [28, "C.C"], [28, ".c."]]},
 	{"name": "jungle mix", "tier": 2, "jungle": true, "rows": [[0, "W.b"], [14, ".D."], [30, "..C"], [30, "T.."], [44, "B.B"]]},
 ]
 
@@ -375,7 +375,7 @@ func _place_row(d: float, s: String) -> void:
 			ch = "b" # no fallen palms in the jungle: barrels
 		match ch:
 			"b": _obstacle("barrels", l, d)
-			"C": _obstacle("croc", l, d)
+			"C": _obstacle("barrels", l, d) # no croc obstacles (Keval): the croc only chases
 			"D": _obstacle("drift", l, d)
 			"T": _feature("turtle", l, d)
 			"W": _feature("whirl", l, d)
@@ -462,7 +462,7 @@ func _obstacle(kind: String, lane: int, d: float) -> void:
 func showcase(d0: float) -> void:
 	var keep: bool = Save.settings.get("dev_clear_river", false)
 	Save.settings.dev_clear_river = false
-	_obstacle("log", 0, d0); _obstacle("barrels", 1, d0); _obstacle("croc", 2, d0)
+	_obstacle("log", 0, d0); _obstacle("barrels", 1, d0); _obstacle("drift", 2, d0)
 	_obstacle("rock", 0, d0 + 30.0); _obstacle("boulder", 1, d0 + 30.0); _obstacle("drift", 2, d0 + 30.0)
 	_feature("turtle", 0, d0 + 60.0); _feature("whirl", 1, d0 + 60.0); _feature("rapids", 2, d0 + 60.0)
 	_obstacle("bridge", 1, d0 + 90.0)
@@ -481,7 +481,11 @@ func _move_obstacle(e: Dictionary, dd: float) -> void:
 		e.x = x
 		e.lane = clampi(int(round(x / Raft.LANE_W)) + 1, 0, 2)
 		n.position.x = x
-		n.rotation.z = -e.dir * max(dd, 0.0) * 0.6 / 0.5 # rolling
+		# floating upright: bobbing and turning slowly as it drifts
+		var t: float = Time.get_ticks_msec() * 0.001 + e.d
+		n.position.y += sin(t * 2.6) * 0.08
+		n.rotation.y = t * 0.6 * e.dir
+		n.rotation.z = sin(t * 1.9) * 0.08
 
 ## Turtles (bounce), whirlpools (slow, spin) and rapids (bumps): not obstacles, the game reacts in `feature_at`.
 func _feature(kind: String, lane: int, d: float) -> void:
@@ -555,8 +559,7 @@ func _jungle_obstacle(kind: String, lane: int, d: float, v: int) -> MeshInstance
 				n.scale = Vector3.ONE * 1.3
 				n.position.y = -0.2
 			"drift":
-				n.rotation.x = PI * 0.5 # lying down, rolling across
-				n.position.y = 0.3
+				n.position.y = -0.15
 			"croc":
 				n.scale = Vector3.ONE * 0.8
 				n.rotation.y = PI # jaws towards the raft

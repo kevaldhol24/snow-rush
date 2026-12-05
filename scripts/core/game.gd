@@ -30,6 +30,7 @@ var perf: Label
 var dist := 0.0
 var speed := 0.0
 var speed_mod := 1.0
+const BOOST_MUL := 1.75 # toot boost: speed x this while it lasts
 var run_time := 0.0
 var score := 0.0
 var trick_score := 0
@@ -579,7 +580,8 @@ func _on_jumped() -> void:
 ## A toot boost: a burst of speed, and the croc falls back.
 func _on_tooted(_air: bool) -> void:
 	_toot_sound(true)
-	speed_mod = max(speed_mod, 1.45)
+	speed_mod = max(speed_mod, BOOST_MUL)
+	speed = max(speed, _target_speed() * 1.5) # a kick right away, not a slow climb
 	danger = max(0, danger - 1)
 	cam.kick()
 	ui.popup("TOOT BOOST!", Color(0.75, 1.0, 0.45))
@@ -684,8 +686,12 @@ func _play_step(delta: float) -> void:
 		ui.update_hud(int(score), run_coins, int(dist), speed, {"magnet": [0.0, 1.0]})
 		return
 	run_time += delta
-	speed_mod = move_toward(speed_mod, 1.0, 0.25 * delta)
-	speed = move_toward(speed, _target_speed() * speed_mod, 8.0 * delta)
+	if raft.boost_t > 0.0:
+		speed_mod = max(speed_mod, BOOST_MUL) # held for the whole boost
+	else:
+		speed_mod = move_toward(speed_mod, 1.0, 0.6 * delta)
+	speed = move_toward(speed, _target_speed() * speed_mod, (40.0 if raft.boost_t > 0.0 else 8.0) * delta)
+	cam.boost = raft.boost_t > 0.0
 	dist += speed * delta
 	var hold := input.holding
 	if auto_test:
