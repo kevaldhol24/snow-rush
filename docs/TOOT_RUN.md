@@ -1,71 +1,135 @@
 # Toot Run: prototype (branch `toot-runner`)
 
-An endless river runner. An animal from Fart Rafting rides a donut raft down a river. It toots to jump, flips in the air and tries to stay ahead of a crocodile. This branch reuses Snow Rush's Godot project (CI, export, UI kit, mesh helpers, fog shader, pooling, dev tools). The snowboard game stays on `main`.
+An endless river runner. An animal from Fart Rafting rides a donut raft down jungle rapids: it jumps, dives, flips, toot-boosts, and tries to stay ahead of a crocodile. This branch reuses Snow Rush's Godot 4.3 project (CI, export, UI kit, mesh helpers, pooling, dev tools). The snowboard game stays on `main`.
+
+**Read this first, then the top entries of `docs/DEVLOG.md` (newest first), which log every build and Keval's feedback.**
+
+## Status (5 Dec 2026, build 0.5.2)
+- **Look:** done for now (Keval approved the environment): a dense jungle tunnel built from Synty POLYGON Tropical Jungle (see "Look" below). Low ≈ 60 fps, High 50–55 on Keval's Oppo Reno.
+- **Controls:** done (see below). The jump is free; the toot is a separate boost button; a dive replaces the duck.
+- **Obstacles:** a first pass is done (see below).
+- **Not done:**
+  - the pig (the auto-simplified low-poly one is "not at all" right; parked);
+  - the progression loop (upgrade gates at waterfalls, power-ups, missions);
+  - sound and juice;
+  - testing on low-end phones;
+  - CI for the jungle build.
+
+## Where this is heading: a go/no-go milestone (agreed 5 Dec 2026)
+The genre is crowded and the fun is unproven (only Keval has played it). Don't spend more time on visuals. Build a playable slice, then test it on people:
+1. **Upgrade gates at waterfalls** (you must upgrade to get further) and 2–3 food power-ups (chili, cabbage, soda, beans). The core loop.
+2. **A proper pig**: a hand-made low-poly model, or a Synty animal pack if one fits. Never feed Synty files to Meshy or any other AI (licence).
+3. **Sound and juice**: boost and dive effects, coin sounds, music.
+4. **A closed test** with about 10 people (friends, or Play internal testing). Watch whether they replay without being asked, how long a session lasts, and whether they come back the next day.
+
+Go if testers replay on their own; stop if they play once and put it down. Keval's earlier yeses, still to come: a charged toot jump, a duckling train, bouncy hippos, weather and seasons through palette swaps.
 
 ## Builds
-Every push to `toot-runner` triggers CI (`.github/workflows/android.yml`), which:
-- puts the debug APK on the **`toot-run-latest`** pre-release: https://github.com/kevaldhol24/snow-rush/releases/tag/toot-run-latest (it's replaced each time)
-- exports the **Web** preset (single-threaded, so it needs no special headers) to the `gh-pages` branch: https://kevaldhol24.github.io/snow-rush/ (Settings → Pages must point at `gh-pages` / root)
+- **Jungle build (the real one):** made by hand in a cloud session, because the Synty pack can't be in the public repo. The steps:
+  1. Get the pack. Keval bought **POLYGON Tropical Jungle** (+ POLYGON Generic) source files, Synty order SS-451058; he uploads the zips. Put the FBX files in `assets/jungle/fbx/` (all `*.fbx`, 190 files).
+  2. Run the texture step: downscale to ≤ 512 px (atlas 1024) as PNG into `assets/jungle/tex/`, from `Textures/Plants`, the root PNGs, `Terrain/{RockWall,Rock,Grass,Ruin_Tiles,Sand}_Texture_01`, and `LOD_Cards/tree*` plus `bush_palm_01`.
+  3. Generate `assets/jungle/mats.json` from the pack's `MaterialList_PNB_Tropical_Jungle.txt` (mesh name → slots → texture names).
+  4. Import: `godot --headless --path . --import`.
+  5. Export with a temporary preset: `package/signed=false`; package `com.kditlabs.tootrun.jungle`, name "Toot Run Jungle"; a version code above the last (12); `exclude_filter` listing every FBX the code doesn't use, plus `assets/synty_test/*` and `assets/nature/*`. Run `godot --headless --path . --export-debug "Android" out.apk`, then restore `export_presets.cfg`.
+  6. Godot's Android export needs an SDK path even when unsigned: point `export/android/android_sdk_path` (editor settings) at a stub folder with `platform-tools/adb` and `build-tools/34.0.0/apksigner`.
+  7. Sign with `java -jar ~/src/signer/signapk.jar ci/debug.keystore androiddebugkey android in.apk out.apk`. The signer is built from AOSP apksig (LineageOS/android_tools_apksig on GitHub; Maven is blocked in cloud sessions).
+  8. Send the APK to Keval.
+- **CI** (`.github/workflows/android.yml`, every push to `toot-runner`): builds without the pack, so it shows the old classic biomes. It publishes the APK to the `toot-run-latest` release and the Web build to `gh-pages`. **Still to do:** a private repo for the Synty files (e.g. `kevaldhol24/synty-assets`) that CI checks out with a token, so CI can build the jungle.
+- **Licence rules:** `assets/jungle/` and `assets/synty_test/` are gitignored; never commit them (the repo is public). Synty's licence forbids feeding its models to generative AI. Register: `docs/ASSETS.md`, decision D-017.
 
 ## Controls (one finger)
 | Input | On the water | In the air |
 |---|---|---|
-| Swipe left / right | Change lane (3 soft lanes, 2.8 m apart) | Change lane mid-air (land in another lane) |
-| Tap | **Toot jump** (costs toot) | **Air toot**: another push up (max 2 per jump, costs toot) |
-| Hold | — | **Flip** (backflip, keep holding to keep rotating; costs toot) |
-| Swipe down | **Duck** into the donut (under footbridges and fallen trunks) | Slam down (and duck on landing) |
+| Swipe left / right | Change lane (3 lanes, 2.8 m apart) | Change lane |
+| Tap or swipe up | **Jump** (free) | — |
+| Hold | — | **Flip** (free; let go upright to land it) |
+| Swipe down | **Dive** under the water for 0.85 s (clears bridges and fallen trees) | Slam down |
+| **TOOT! button** (bottom right) | **Boost**: 30 gas, speed ×1.75 for 1.4 s (instant surge), FOV +14°, the croc drops back a step | same |
 
-Keyboard: arrows / A D = lanes, Space / W = tap (hold to flip), S = duck / slam, P = pause.
+Keyboard: arrows / A D lanes, Space / ↑ / W jump (hold to flip), S dive, Shift / B boost, P pause. Gas refills slowly on the water (6/s), from beans, and from perfect flips. A touch inside `TouchInput.boost_rect` (the button) boosts and does nothing else.
 
-## The loop
-- **Toot meter** (bottom bar) is the core resource. Jump 22, air toot 20, flipping 18/s. It refills at 7/s on the water, +18 per flip landed clean, and +45 from a **toot bean** can.
-- **Flips**: let go and the raft rolls on to the nearest upright. Landing within ~23° of upright = **PERFECT** (200 × flips × combo, refills toot, speed burst). Within ~52° = **SLOPPY**. Worse = **BELLY FLOP**, which counts as a bump. A full flip needs about 0.55 s of air, so a plain toot jump isn't enough. You need a **ramp** or an **air toot**: flips cost toots.
-- **Obstacles**: low rocks and logs can be toot-jumped. Boulders can't be jumped (unless you air-toot over them). Hit one head-on = out. Clip one while changing lanes = **BUMP** (you bounce back).
-- **The croc**: it starts right behind you, then drops back. Each bump brings it closer. One bump more than your helmet allows and it **chomps** you. It backs off one step after 9 s without a bump.
-- **Ramps** (wooden kickers with a red/white lip) launch you about 1 s into the air, with coins in an arc and sometimes a bean can up high.
-- Speed goes 15 → 32 m/s over about 3 minutes.
+## Obstacles and features (jungle)
+- **Jump:**
+  - fat bark log ("l");
+  - barrel clusters ("b"; also "t" and "C" in the jungle: fallen palms and croc obstacles were removed at Keval's request);
+  - low rocks ("r").
+- **Change lane:**
+  - tall rock pillars ("B": they must look unjumpable);
+  - barrels drifting across the lanes ("D": they float upright, bob, and arrive in their row's lane at the raft).
+- **Dive under:** "===" is the rope bridge or a giant fallen tree, 50/50. Both rest on a rock pillar on each bank.
+- **Features** (`River.features`; the game reacts in `_feature_step`):
+  - turtle "T": the pack's animated turtle, a bounce like a ramp;
+  - whirlpool "W": slows to ×0.72 and spins;
+  - rapids "R": bumpy hops.
+- Water decals (`shaders/water_decal.gdshader`): foam rings round obstacles, the whirlpool spiral, choppy rapids.
+- Ramps are bark planks with driftwood rails.
+- Sections: `River.SECTIONS`. The `"jungle": true` ones only appear with the pack, and come up twice as often.
+- Clip something while changing lanes = a bump (the croc gets closer); head-on = out. The croc chases from behind (`Game._croc_step`).
 
-## The river (v0.2)
-- **Curved world**: past 14 m ahead the world bends down and drifts sideways (`shaders/river_world.gdshaderinc`, global shader params), so the horizon rolls over like Subway's. It's visual only; gameplay stays flat.
-- **Waterfalls**: the first at 640 m, then every 720–860 m. The river steps down 7 m. You fly off the lip (big air: a flip moment), coins run down the flight, and the camera dives with you. Water and banks are stepped per vertex in the shaders. Props get the same level on the CPU (`River.level_at`), and the render reference `River.ref` eases after the raft's level so nothing jumps.
-- **Biomes** change at each waterfall: **Pine Creek** → **Red Canyon** (sandstone mesas, cactus, warm low sun) → **Jungle Falls** (palms, ferns, humid haze), then round again. Water and banks show the next biome past the lip. Sky, fog, sun and hills blend across the drop.
-- **Hand-made sections** (`River.SECTIONS`, 19 of them over 3 tiers, mirrored at random, spaced out as the river speeds up) instead of random rows. Every section was checked to have a way through: dodge, toot-jump, duck, or ramp over.
-- Obstacles: rock and log (jump), boulder (dodge or air-toot), **fallen trunk** from a bank and **footbridge** across the river (duck, or be well above it).
-- Juice: squash and stretch on the animal (stretch going up, squash landing, flat ducking, tucked flipping, a shaky lean-back when it toots), head turn into lane changes, slow-mo + field-of-view punch on a PERFECT landing, speed lines, coin sparkles, waterfall spray, camera roll.
+## Look (jungle; approved 5 Dec 2026)
+- **`Jungle.mesh(name, lod, scale)`** (`scripts/world/jungle.gd`): one FBX → one ArrayMesh at a chosen LOD, our `shaders/jungle.gdshader` per surface, textures from `mats.json`. Jungle shader modes:
+  - 0: the pack's atlas;
+  - 1: foliage (vertex colour blue = leaf cut-out, else bark; red = wind weight);
+  - 2: cut-out leaves;
+  - 3: rock (one-sample axis projection, moss on top, warm sandstone tint);
+  - 4: vertex colour (the raft and animals).
+- **`JungleDecor`** (`scripts/world/jungle_decor.gd`): three zones that change at each waterfall: **Jungle River**, **Lost Ruins**, **Palm Jungle** (Pirate Cove was too bright and open; replaced).
+  - Layers per bank: edge plants, a near layer, mid trees and cards, a far wall of 12-triangle tree cards.
+  - An **overhang** row: big Forest trees (LOD2) leaning over the water, which gives the tunnel.
+  - Landmarks.
+- **`DecorBatch`**: one MultiMesh per model per 40 m of river, freed behind the camera, hidden past 80 m. **Each chunk's culling box sits at the chunk's own height**: the river drops 7 m per waterfall, and a fixed box made all the scenery vanish after about 3 km (a bug fixed in 0.4.3). Card swapping is **off** (`SWAP_CARDS = false`): swapping a tree for its card changed its shape in plain view. Trees by the river are always full models, the background always cards.
+- **Light** (`Game._setup_jungle_look`, `JungleDecor.ZONES`):
+  - a warm sun low and ahead of the camera (backlit), so leaves glow through (`translucency`);
+  - warm olive ambient;
+  - a haze that glows towards the sun (`haze_col` in `river_world.gdshaderinc`, fake in-scattering);
+  - a painted sky (`shaders/jungle_sky.gdshader`: gradient, sun glow, streak clouds);
+  - a colour grade (saturation 1.15, contrast 1.06);
+  - soft static sun shafts (`shaders/sun_shaft.gdshader`, rare).
+- **What we don't do, on purpose:**
+  - **no shadows** (40–55 fps with them, a steady 60 without, and Keval preferred the look without);
+  - no glow (it smeared the coins into white blobs);
+  - the hills are hidden.
+- **Water:** blue (deep blue in the middle, sky-blue shallows with a sandy bed and caustics), foam patches, self-lit so it stays bright in the shade, no specular (it read as a white flat surface). The water and bank meshes are snapped to the world (`push_globals`) so the waterfall lip doesn't jitter.
+- **Raft and animals** (`scripts/style/lowpoly.gd`): the animal models simplified to about 30 % with meshoptimizer (`ImporterMesh.generate_lods`), faceted, wrapped light. The donut is rebuilt as a chunky faceted ring. The crocs are faceted the same way. **The pig needs replacing** (see the milestone).
+- Classic biomes (Pine Creek / Red Canyon / Jungle Falls with Quaternius models, cartoon style) are still the fallback when the pack is missing (CI builds).
 
-## Look (5 Dec 2026)
-- **Cartoon style is the default** (`ArtStyle.style = 4`; `--style=flat|toy|cel|voxel` for comparisons): a warm key light, lavender ambient (coloured shadows), soft two-tone light ramp, glossy highlights, warm rim, coloured outlines (not on coins), candy-blue water with sparkles, glow, vignette.
-- **Scenery and river rocks are Quaternius' Ultimate Stylized Nature models** (CC0), loaded by `scripts/world/nature.gd` (one ArrayMesh per model, a surface per material, `shaders/nature.gdshader`: painted texture, cut-out leaves with wind sway, curved world, fog). The FBX nodes carry a 90° turn the pack's prefabs reset; we ignore node transforms. Per-biome sets in `River.DECOR` (pines / leafy / birch, bushes, flowers in Pine Creek; huge red desert rocks as canyon walls + dead trees in Red Canyon; palms, big bushes, plants in the jungle), rocks retextured per biome (`rock_tex`).
-- **Budget**: scenery and pickups cast no shadows and aren't drawn past 95 / 85 m. Measured: 155–177 draw calls, 73–161k triangles per frame (it was 460–570 / up to 665k before those cuts).
+## Performance budget (Keval's Oppo Reno; Low ≈ 60 fps)
+About 130k scenery triangles, 100–200 draw calls, no shadow pass. Every addition must fit in this. Check `--batch_stats` (triangles per model) and the in-game FPS line, which is on in these builds. Settings → SCENERY 1–3× (density) and GRAPHICS (High = full resolution + anti-aliasing; Low = 80 %). The adaptive 3D resolution drops to 60 % under 50 fps.
 
 ## Meta (prototype level)
-- Coins → **Shop**: 10 animals (pig free; frog, penguin, sheep, bunny, cat, fox, bear, hippo, panda), 5 raft icings. All cosmetic.
-- 4 stat upgrades only: **Toot Tank** (+20 a level), **Toot Power** (+6% jump), **Bean Magnet** (coin magnet time), **Helmet** (one more bump before the croc gets you, max 2).
+- Coins → **Shop**: 10 animals and 5 raft icings, all cosmetic.
+- 4 upgrades: Toot Tank, Toot Power (jump height), Bean Magnet, Helmet.
 - Revive once per run for 200 coins.
-
-## What came from Fart Rafting (TootRapids)
-- **Animals**: the 10 code-made animals from `src/world/Animals.ts`, exported to `assets/animals/*.glb` (vertex colours, ~4.4k triangles each) by a one-off script that runs the game's own `makeAnimal()` in Node and writes glTF. To re-export after an animal changes, run `npx tsx <script> <outDir>` from the TootRapids checkout (the script must sit inside that repo so `three` resolves).
-- **Donut raft**: rebuilt in Godot (same proportions: ring 1.16 m, tube 0.34 m, scaled 0.75), icing shader with a drip line, sprinkles.
-- **Audio**: the 9 toot sounds (pitched per animal), pop, splash, pickup, boing, boost, smash, fall, bump, stall, click (all CC0), plus Keval's own `music-menu` and `music-rumble-1`.
 
 ## Code
 | File | Role |
 |---|---|
-| `scripts/core/game.gd` | States, speed, scoring, toot meter, croc chase, pickups, audio |
-| `scripts/core/save.gd` | Save (`user://toot_save.cfg`) + catalogue (animals, rafts, upgrades) |
-| `scripts/player/raft.gd` | The player: lanes, toot jump / air toot / flips, landing grades, FX |
-| `scripts/player/touch_input.gd` | Swipe / tap / hold (+ keyboard) |
-| `scripts/world/river.gd` | Water + banks, row generator (single / double / logs / ramp / coins), hit tests, pooling |
-| `scripts/world/river_meshes.gd` | Rocks, logs, ramp, bean can, croc, bushes |
-| `scripts/fx/camera_rig.gd` | Chase camera + menu camera |
-| `shaders/river.gdshader`, `bank.gdshader`, `donut.gdshader` | Water, banks, raft icing |
-| `scripts/dev/autopilot.gd`, `shots.gd` | Bot for `--autotest`, screenshots |
-| `shaders/river_world.gdshaderinc`, `hills.gdshader` | Curved world + waterfall levels (shared), far hills |
+| `scripts/core/game.gd` | States, speed, boost, scoring, croc chase, features, jungle look setup, dev flags |
+| `scripts/core/save.gd` | Save (`user://toot_save.cfg`), catalogue, settings (`density`, `dev_revive`, `dev_clear_river`) |
+| `scripts/player/raft.gd` | Lanes, jump, boost, dive, flips, landing grades, FX; low-poly donut / animal in the jungle |
+| `scripts/player/touch_input.gd` | Swipe / tap / hold, the boost button's area, keyboard |
+| `scripts/world/river.gd` | Water and banks, sections, obstacles (classic and jungle), moving obstacles, features, hit tests, pooling |
+| `scripts/world/jungle.gd` | Synty FBX → mesh + material |
+| `scripts/world/jungle_decor.gd` | Zones, scenery tables, landmarks, falls cliffs, pack obstacles, ramp |
+| `scripts/world/jungle_obstacles.gd` | Bark log, fallen tree, barrel clusters, turtle, water decals |
+| `scripts/world/decor_batch.gd` | Batched scenery chunks |
+| `scripts/style/lowpoly.gd` | Low-poly raft, animals and croc |
+| `shaders/jungle*.gdshader`, `water_decal`, `sun_shaft`, `river`, `bank`, `river_world.gdshaderinc` | Look |
+| `scripts/dev/autopilot.gd`, `shots.gd` | The bot, screenshots |
+| `tools/gallery.gd`, `probe_*.gd` | Model line-ups and FBX probes |
 
-## Test commands
-Same as `docs/TECH.md §4`. `--animal=frog` previews another animal. `--start_dist=600` starts a run further down the river (600 = just before the first waterfall, 1600 ≈ the jungle). Bot runs: `--autotest --quit_on_death --seed=N` (capped at 300 s).
+## Test commands (see also `docs/TECH.md §4`)
+- **Bot:** `--autotest --quit_on_death --seed=N` (capped at 300 s; it prints BUMP / TURTLE lines).
+- **Screenshots** (xvfb, `--rendering-driver opengl3`): `--shots=dir --shot_times=14 --run --still --start_dist=D --seed=N --density=1`. Each takes minutes in software rendering; give them a long timeout.
+- **Dev flags:**
+  - `--obstacles`: force obstacles on;
+  - `--showcase` / `--showcase_at=D`: one of each new obstacle in rows 30 m apart, for close-ups;
+  - `--dive`: hold a dive;
+  - `--batch_stats`: triangles per model, obstacle and feature lists, then quit;
+  - `--style=…` (classic only).
+- **In game:** Settings → DEV: NEVER DIE, DEV: CLEAR RIVER.
 
 ## Open questions for Keval
-- Name ("Toot Run" is a placeholder). Portrait like Snow Rush, or landscape like Fart Rafting?
-- Same brand as Fart Rafting (cross-promo) or its own thing?
-- Difficulty: top speed 32 m/s and the croc rule are first guesses.
+- The name ("Toot Run" is a placeholder). Brand tie-in with Fart Rafting?
+- The pig: a hand-made low-poly model, or buy a Synty animal pack?
+- Difficulty (top speed 32 m/s, the croc rule) is still a first guess.

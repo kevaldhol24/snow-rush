@@ -15,6 +15,12 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-05: Toot Run: where it stands, and the go/no-go plan
+**What:** Keval asked whether it's worth moving forward. The answer: yes, as a time-boxed bet. Strong: the look, about 60 fps, the controls, a silly recognisable hook, the Fart Rafting tie-in. Risky: the fun is unproven, the genre is crowded, the pig is weak, there's no progression loop yet, and it's untested on low-end phones. Agreed: one milestone, then a closed test with about 10 people, then go/no-go. No more visual work before that. `docs/TOOT_RUN.md` is rewritten as the hand-over (status, the jungle build steps, controls, obstacles, look, budget, dev flags, the milestone).
+**Next:** waterfall upgrade gates + food power-ups.
+
+---
+
 ## 2026-12-05: Toot Run: a real boost, calmer barrels, no croc obstacles (0.5.2)
 **Phase:** gameplay · **Build:** TootRunJungle.apk 0.5.2-boost (code 12), sent by hand
 **Keval on 0.5.1:** the boost should speed up much more, so it feels like a boost. The dive is good. The low-poly pig is "not at all" right: do something later. The drifting barrel's rolling looked weird. Remove the crocodile as an obstacle.
