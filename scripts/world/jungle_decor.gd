@@ -41,7 +41,10 @@ const CARDS := ["Env_Tree_Forest_01", "Env_Tree_Forest_02", "Env_Tree_Forest_03"
 const ROCK_S := ["Env_Rock_01", "Env_Rock_03", "Env_Rock_Round_01"]
 const BIG := ["Env_Tree_Forest_02", "Env_Tree_Forest_03"] # the canopy trees (LOD2: 3.5k triangles)
 const RED := ["Env_Tree_Pohutukawa_04"] # red-flowering tree (LOD1: 2.1k)
-const CLIFF := ["Env_Rock_Cliff_01", "Env_Rock_Cliff_02"]
+const CLIFF := ["Env_Rock_Cliff_01"]
+# Swapping a tree for its card at a distance changes its shape in plain view: off. Trees by the river are
+# always full models, the background is always cards.
+const SWAP_CARDS := false
 # trees with a far card (LOD3)
 const LOD_CARD := ["Env_Tree_Forest_01", "Env_Tree_Forest_02", "Env_Tree_Forest_03", "Env_Tree_Palm_01", "Env_Tree_Palm_03", "Env_Tree_Palm_04", "Env_Tree_Palm_02"]
 
@@ -51,7 +54,7 @@ const SCENERY := [
 			[BAN, 1, 1.6, [0.8, 1.1], 0.3], [["Env_Bush_Tropical_01"], 1, 0.5, [1.0, 1.5], 0.0],
 			[["Env_Grass_Bush_01", "Env_Ground_Cover_02"], 1, 2, [0.8, 1.3]], [ROCK_S, 0, 1.5, [0.35, 0.7]],
 			[["Env_Flower_Pitcher_01"], 2, 0.5, [0.6, 0.9]]],
-		"near": [[BIG, 2, 1.1, [1.1, 1.6], 0.1], [P1, 1, 1.0, [1.0, 1.3], 0.15], [RED, 1, 0.4, [1.3, 1.7], 0.0], [BAN, 1, 1.5, [0.9, 1.2], 0.05],
+		"near": [[BIG, 2, 0.7, [1.1, 1.6], 0.1], [P1, 1, 1.0, [1.0, 1.3], 0.15], [RED, 1, 0.4, [1.3, 1.7], 0.0], [BAN, 1, 1.5, [0.9, 1.2], 0.05],
 			[["Env_Bush_Tropical_01"], 1, 0.5, [1.1, 1.6], 0.0], [P1, 1, 1.0, [0.9, 1.2], 0.3], [CLIFF, 0, 0.6, [0.6, 0.9]]],
 		"mid": [[CARDS, 3, 4.0, [1.2, 1.6], 0.0], [CLIFF, 0, 0.35, [1.0, 1.4]],
 			[BUSH, 2, 1.0, [1.2, 1.6], 0.0], [P1, 2, 0.8, [1.1, 1.4], 0.1]],
@@ -61,7 +64,7 @@ const SCENERY := [
 	{ # lost ruins: darker, denser canopy, ruins among the roots
 		"edge": [[FERN, 1, 5, [1.0, 1.6]], [GRASS, 1, 2, [0.9, 1.4]], [BAN, 1, 1.2, [0.8, 1.1], 0.3], [["Env_Ground_Cover_01", "Env_Ground_Cover_03"], 1, 2, [0.9, 1.4]],
 			[ROCK_S, 0, 1.5, [0.3, 0.7]], [["Env_Flower_Pitcher_02"], 2, 0.6, [0.6, 1.0]]],
-		"near": [[BIG, 2, 1.3, [1.2, 1.6], 0.1], [["Bld_Ruins_Column_01", "Bld_Ruins_Column_02"], 0, 1.4, [0.7, 1.0], 0.12],
+		"near": [[BIG, 2, 0.9, [1.2, 1.6], 0.1], [["Bld_Ruins_Column_01", "Bld_Ruins_Column_02"], 0, 1.4, [0.7, 1.0], 0.12],
 			[["Env_Bush_Tropical_01"], 1, 0.5, [1.2, 1.7], 0.0], [["Env_Rock_Spike_01", "Env_Rock_Spike_02"], 0, 0.8, [0.6, 1.0]],
 			[BAN, 1, 0.8, [0.9, 1.2], 0.0], [RED, 1, 0.5, [1.2, 1.6], 0.0]],
 		"mid": [[CARDS, 3, 4.4, [1.2, 1.6], 0.0], [["Bld_Ruins_Column_03"], 0, 0.6, [0.9, 1.2]],
@@ -129,11 +132,11 @@ func _put(name: String, lod: int, d: float, x: float, y: float, spin: float, sc:
 	var b := Basis(Vector3.UP, spin)
 	if lean != 0.0:
 		b = Basis(Vector3(0, 0, 1), side * lean) * b
-	var key := name + str(lod) + ("s" if shadow else "")
+	var key := name + str(lod)
 	if shadow:
 		r.batch.shadow_keys[key] = true
 	var t := Transform3D(b.scaled(Vector3.ONE * sc), Vector3(x, y, -d))
-	if lod < 3 and name in LOD_CARD:
+	if SWAP_CARDS and lod < 3 and name in LOD_CARD:
 		# detail close up, the 12-triangle card further away
 		r.batch.tiers[key] = 1
 		var fk := name + "3far"

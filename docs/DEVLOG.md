@@ -15,6 +15,17 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-05: Toot Run: no shadows, no tree swapping (0.4.5)
+**Phase:** look-dev · **Build:** TootRunJungle.apk 0.4.5-no-pop (code 9), sent by hand
+**Feedback on 0.4.4:** High 40–55 fps, Low a steady 60–61. Keval prefers Low: smoother and it looks better. Remove shadows completely. Trees still changed as they came near: not just colour, the whole shape (card → full model), right in the focus area.
+**Fixes:**
+- No shadows in the jungle look, at any quality (`apply_settings`).
+- No card swapping (`JungleDecor.SWAP_CARDS = false`): trees by the river are always full models; background trees are always cards. Nothing changes shape in view. To pay for it: fewer near-layer big trees (the overhanging row carries the look), the light cliff only, one batch per model (no separate shadow copies). About 130k scenery triangles, 96 batch draw calls, no shadow pass.
+**Lesson:** LOD swaps of hand-made cards are very visible in a runner, where everything comes straight at the camera's focus. Only swap well inside the haze, or not at all.
+**Next:** Keval's FPS on High and Low.
+
+---
+
 ## 2026-12-05: Toot Run: tree colour pop, 30 fps, blue water (0.4.4)
 **Phase:** look-dev · **Build:** TootRunJungle.apk 0.4.4-jungle-perf (code 8), sent by hand
 **Feedback on 0.4.3:** far trees yellowish, then suddenly coloured as they come close; 30 fps on 1x (fine to cut density or shadows for 60); the water's good but too green, make it blue.

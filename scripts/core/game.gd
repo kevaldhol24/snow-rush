@@ -388,7 +388,7 @@ func _toot_sound(big: bool) -> void:
 
 func apply_settings() -> void:
 	var hi: bool = int(Save.settings.quality) >= 1
-	sun.shadow_enabled = hi
+	sun.shadow_enabled = hi and not jsky # no shadows in the jungle: 40-55 fps with them, 60 without, and it looked better
 	get_viewport().msaa_3d = Viewport.MSAA_2X if hi else Viewport.MSAA_DISABLED
 	res_scale = 1.0 if hi else 0.8
 	get_viewport().scaling_3d_scale = res_scale
