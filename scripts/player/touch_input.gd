@@ -71,7 +71,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				if event.pressed: swipe.emit("right")
 			KEY_DOWN, KEY_S:
 				if event.pressed: swipe.emit("down")
-			KEY_SPACE, KEY_UP, KEY_W:
+			KEY_UP, KEY_W, KEY_SHIFT:
+				if event.pressed: swipe.emit("up") # toot boost
+			KEY_SPACE:
 				if event.pressed:
 					_key_down_t = _now()
 					tap.emit()

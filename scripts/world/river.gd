@@ -24,6 +24,10 @@ const KINDS := {
 	"log": {"h": 0.8, "r": 1.3, "depth": 0.45, "jump": true},
 	"trunk": {"over": true, "bottom": 1.1, "top": 2.0, "r": 1.4, "depth": 0.5},
 	"bridge": {"over": true, "bottom": 1.1, "top": 2.2, "r": 9.0, "depth": 1.05},
+	# jungle
+	"barrels": {"h": 1.0, "r": 1.0, "depth": 0.9, "jump": true},
+	"croc": {"h": 0.85, "r": 0.75, "depth": 1.4, "jump": true}, # surfaces as you come near
+	"drift": {"h": 0.95, "r": 0.6, "depth": 0.7, "jump": true}, # a barrel drifting across the lanes
 }
 
 const CLASSIC_BIOMES := [
@@ -74,6 +78,17 @@ const SECTIONS := [
 	{"name": "bridge sandwich", "tier": 2, "rows": [[0, "l.l"], [12, "==="], [26, "rlr"]]},
 	{"name": "ramp gauntlet", "tier": 2, "rows": [[0, "B^B"], [12, "BrB"], [24, "B.B"], [36, "lll"]]},
 	{"name": "mixed bag", "tier": 2, "rows": [[0, "t.r"], [14, "Bl."], [28, "..t"], [28, "c.."], [42, "B.B"]]},
+	# jungle only: b barrels, C croc (surfaces), D barrel drifting across, T turtle (bounce), W whirlpool, R rapids
+	{"name": "barrel hop", "tier": 0, "jungle": true, "rows": [[0, "b.."], [16, "..b"], [16, "c.."], [30, ".l."]]},
+	{"name": "turtle ride", "tier": 0, "jungle": true, "rows": [[0, ".T."], [0, "c.c"], [12, ".a."], [30, "r.r"]]},
+	{"name": "whirl dodge", "tier": 0, "jungle": true, "rows": [[0, "W.."], [16, "..W"], [16, "c.."], [32, ".c."]]},
+	{"name": "croc lane", "tier": 1, "jungle": true, "rows": [[0, ".C."], [0, "c.c"], [18, "C.."], [32, "..b"]]},
+	{"name": "drifters", "tier": 1, "jungle": true, "rows": [[0, "D.."], [24, "..D"], [24, "c.."], [42, ".c."]]},
+	{"name": "rapids run", "tier": 1, "jungle": true, "rows": [[0, "R.R"], [0, ".c."], [18, ".R."], [18, "c.c"], [34, "b.b"]]},
+	{"name": "fallen tree", "tier": 1, "jungle": true, "rows": [[0, "b.b"], [16, "==="], [30, ".C."]]},
+	{"name": "turtle leap", "tier": 1, "jungle": true, "rows": [[0, "T.."], [10, "a.."], [14, ".BB"], [28, "..T"]]},
+	{"name": "croc alley", "tier": 2, "jungle": true, "rows": [[0, "C.C"], [14, ".C."], [28, "C.C"], [28, ".c."]]},
+	{"name": "jungle mix", "tier": 2, "jungle": true, "rows": [[0, "W.b"], [14, ".D."], [30, "..C"], [30, "T.."], [44, "B.B"]]},
 ]
 
 var water: MeshInstance3D
@@ -87,6 +102,7 @@ var obstacles: Array = [] # {kind, d, lane, x, h, r, depth, node, dead, y0, over
 var ramps: Array = [] # {d, lane, x, node, used, y0}
 var pickups: Array = [] # {type, d, x, y, node, taken}
 var decor: Array = [] # {d, node, y0}
+var features: Array = [] # jungle: {kind "turtle"/"whirl"/"rapids", d, lane, x, len, node, used}
 var falls: Array = [] # absolute distances
 var cursor := 0.0
 var next_decor := 0.0
@@ -165,6 +181,9 @@ func reset(seed_v: int) -> void:
 		for e in lst:
 			pool.give(e.node)
 		lst.clear()
+	for f in features:
+		f.node.queue_free()
+	features.clear()
 	falls.clear()
 	falls.append(FALLS_FIRST)
 	if batch:
@@ -279,7 +298,18 @@ func update(dist: float) -> void:
 			var n: Node3D = e.node
 			n.position.z = dist - e.d
 			n.position.y = e.y0 + level_at(e.d) - ref
+			if e.has("move"):
+				_move_obstacle(e, e.d - dist)
 			i += 1
+	var j := 0
+	while j < features.size():
+		var f: Dictionary = features[j]
+		if f.d < dist - BEHIND:
+			f.node.queue_free()
+			features.remove_at(j)
+			continue
+		f.node.position = Vector3(f.x, f.y0 + level_at(f.d) - ref, dist - f.d)
+		j += 1
 	if batch:
 		batch.follow(dist, ref)
 
@@ -310,8 +340,12 @@ func _make_section() -> void:
 	var tier := _tier(cursor)
 	var pick := []
 	for s in SECTIONS:
+		if s.get("jungle", false) and not jungle:
+			continue
 		if s.tier <= tier and (tier == 0 or s.tier >= tier - 1):
 			pick.append(s)
+			if jungle and s.get("jungle", false):
+				pick.append(s) # the new jungle pieces come up twice as often
 	var sec: Dictionary = pick[rng.randi() % pick.size()]
 	if sections_made == 0:
 		sec = SECTIONS[1] # always open with the first ramp
@@ -336,7 +370,16 @@ func _place_row(d: float, s: String) -> void:
 		_obstacle("bridge", 1, d)
 		return
 	for l in 3:
-		match s[l]:
+		var ch := s[l]
+		if jungle and ch == "t":
+			ch = "b" # no fallen palms in the jungle: barrels
+		match ch:
+			"b": _obstacle("barrels", l, d)
+			"C": _obstacle("croc", l, d)
+			"D": _obstacle("drift", l, d)
+			"T": _feature("turtle", l, d)
+			"W": _feature("whirl", l, d)
+			"R": _feature("rapids", l, d)
 			"r": _obstacle("rock", l, d)
 			"B": _obstacle("boulder", l, d)
 			"l": _obstacle("log", l, d)
@@ -354,7 +397,7 @@ func _place_row(d: float, s: String) -> void:
 				_pickup("coin", d + RAMP_LEN + 3.0 + i * 3.2, lane_x(l), 2.2 + sin(t * PI) * 3.2)
 
 func _obstacle(kind: String, lane: int, d: float) -> void:
-	if Save.settings.get("dev_no_obstacles", false) and not Engine.has_meta("autotest"):
+	if Save.settings.get("dev_clear_river", false) and not Engine.has_meta("autotest"):
 		return
 	if jungle and kind == "trunk":
 		kind = "log" # no fallen palms in the jungle look
@@ -373,6 +416,12 @@ func _obstacle(kind: String, lane: int, d: float) -> void:
 		n.position.x = x if kind != "trunk" else (-1.0 if lane == 0 else 1.0) * HALF_W
 		var e0 := {"kind": kind, "d": d, "lane": lane, "x": x, "r": k.r, "depth": k.depth, "node": n, "dead": false, "y0": n.position.y,
 			"over": k.get("over", false), "h": k.get("h", 0.0), "bottom": k.get("bottom", 0.0), "top": k.get("top", 0.0)}
+		if kind == "croc":
+			e0["move"] = "croc"
+		elif kind == "drift":
+			e0["move"] = "drift"
+			e0["x_end"] = x
+			e0["dir"] = -1.0 if lane == 0 else (1.0 if lane == 2 else (1.0 if rng.randf() < 0.5 else -1.0))
 		obstacles.append(e0)
 		obstacles.sort_custom(func(a, b): return a.d < b.d)
 		return
@@ -409,6 +458,71 @@ func _obstacle(kind: String, lane: int, d: float) -> void:
 	obstacles.append(e)
 	obstacles.sort_custom(func(a, b): return a.d < b.d)
 
+## Dev (--showcase): one of each jungle obstacle at known distances after d0, for close-up checks.
+func showcase(d0: float) -> void:
+	var keep: bool = Save.settings.get("dev_clear_river", false)
+	Save.settings.dev_clear_river = false
+	_obstacle("log", 0, d0); _obstacle("barrels", 1, d0); _obstacle("croc", 2, d0)
+	_obstacle("rock", 0, d0 + 30.0); _obstacle("boulder", 1, d0 + 30.0); _obstacle("drift", 2, d0 + 30.0)
+	_feature("turtle", 0, d0 + 60.0); _feature("whirl", 1, d0 + 60.0); _feature("rapids", 2, d0 + 60.0)
+	_obstacle("bridge", 1, d0 + 90.0)
+	Save.settings.dev_clear_river = keep
+
+## Crocs rise from under the water as the raft comes near; drifting barrels slide across the lanes, arriving in
+## their row's lane at the raft.
+func _move_obstacle(e: Dictionary, dd: float) -> void:
+	var n: Node3D = e.node
+	if e.move == "croc":
+		var up := 1.0 - smoothstep(12.0, 24.0, dd)
+		n.position.y += lerp(-1.4, 0.0, up)
+		n.visible = up > 0.02
+	elif e.move == "drift":
+		var x: float = clamp(e.x_end - e.dir * max(dd, 0.0) * 0.3, -HALF_W + 0.6, HALF_W - 0.6)
+		e.x = x
+		e.lane = clampi(int(round(x / Raft.LANE_W)) + 1, 0, 2)
+		n.position.x = x
+		n.rotation.z = -e.dir * max(dd, 0.0) * 0.6 / 0.5 # rolling
+
+## Turtles (bounce), whirlpools (slow, spin) and rapids (bumps): not obstacles, the game reacts in `feature_at`.
+func _feature(kind: String, lane: int, d: float) -> void:
+	if not jungle:
+		return
+	var n: Node3D
+	var x := lane_x(lane)
+	var y0 := 0.0
+	var ln := 2.4
+	match kind:
+		"turtle":
+			n = Node3D.new()
+			var t := JungleObs.turtle()
+			t.scale = Vector3.ONE * 1.35
+			t.rotation.y = PI # swimming the way we go
+			n.add_child(t)
+			var ring := JungleObs.decal(0, Vector2(3.2, 3.2))
+			ring.position.y = 0.05
+			n.add_child(ring)
+			y0 = -0.05
+		"whirl":
+			n = JungleObs.decal(1, Vector2(3.6, 3.6))
+			y0 = 0.06
+			ln = 3.4
+		"rapids":
+			n = JungleObs.decal(2, Vector2(2.8, 7.0))
+			y0 = 0.06
+			ln = 6.5
+	add_child(n)
+	features.append({"kind": kind, "d": d, "lane": lane, "x": x, "len": ln, "node": n, "used": false, "y0": y0})
+
+## The feature under the raft (same lane, within its length), or {}.
+func feature_at(x: float, dist: float) -> Dictionary:
+	for f in features:
+		var dd: float = f.d - dist
+		if dd > f.len:
+			break
+		if abs(dd) < f.len * 0.5 and abs(f.x - x) < 1.3:
+			return f
+	return {}
+
 ## Obstacles from the jungle pack. A trunk is a palm grown out of the bank, lying low across one lane.
 func _jungle_obstacle(kind: String, lane: int, d: float, v: int) -> MeshInstance3D:
 	var z := jd.zone_at(d)
@@ -423,30 +537,81 @@ func _jungle_obstacle(kind: String, lane: int, d: float, v: int) -> MeshInstance
 		n.position.y = 0.55
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		return n
+	if kind in ["log", "barrels", "croc", "drift"]:
+		var mesh: Mesh
+		match kind:
+			"log": mesh = JungleObs.log_mesh()
+			"barrels": mesh = JungleObs.barrels(v)
+			"drift": mesh = Jungle.mesh("Prop_Barrel_01", 0, 1.1)
+			"croc": mesh = RiverMeshes.croc()
+		n = pool.take("j_" + kind + (str(v % 2) if kind == "barrels" else ""), mesh)
+		n.rotation = Vector3.ZERO
+		match kind:
+			"log":
+				n.rotation.y = rng.randf_range(-0.12, 0.12)
+				n.position.y = 0.18
+			"barrels":
+				n.rotation.y = rng.randf() * TAU
+				n.scale = Vector3.ONE * 1.3
+				n.position.y = -0.2
+			"drift":
+				n.rotation.x = PI * 0.5 # lying down, rolling across
+				n.position.y = 0.3
+			"croc":
+				n.scale = Vector3.ONE * 0.8
+				n.rotation.y = PI # jaws towards the raft
+				n.position.y = 0.05
+		if kind in ["log", "barrels"]:
+			_foam(n, 3.6 if kind == "log" else 2.8)
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return n
+	if kind == "bridge" and rng.randf() < 0.5:
+		n = pool.take("j_fallen", JungleObs.fallen_tree())
+		n.rotation = Vector3(0, rng.randf_range(-0.05, 0.05), 0)
+		n.position.y = 1.72
+		_anchor(n, true)
+		return n
 	var o := JungleDecor.obstacle(kind, z, v)
 	n = pool.take(o.key, o.mesh)
-	if kind == "bridge" and not n.has_meta("anchored"):
-		# a rock pillar under each end, standing on the bank, so the bridge rests on something
-		n.set_meta("anchored", true)
-		var rock := Jungle.mesh("Env_Rock_Cliff_01", 0)
-		for e in [-1, 1]:
-			var p := MeshInstance3D.new()
-			p.mesh = rock
-			# bridge node: y = 2.35, turned so its length (local z) runs across the river
-			p.position = Vector3(0.0, -2.35 + 0.2, e * 8.6)
-			p.scale = Vector3(0.75, 0.33, 0.75)
-			p.rotation.y = e * 0.7
-			n.add_child(p)
+	if kind == "bridge":
+		_anchor(n, false)
 	n.scale = Vector3.ONE
 	n.rotation = Vector3(0, o.spin if o.has("spin") else rng.randf() * TAU, 0)
 	if kind == "log":
 		n.rotation.y = rng.randf_range(-0.15, 0.15)
 	n.position.y = o.y
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if kind in ["rock", "boulder"]:
+		_foam(n, 3.0 if kind == "rock" else 3.8)
 	return n
 
+## A rock pillar under each end of a bridge (rope bridge: length along local z, deck at 2.35; fallen tree: along
+## x, at 1.72), standing on the bank, so it rests on something.
+func _anchor(n: Node3D, along_x: bool) -> void:
+	if n.has_meta("anchored"):
+		return
+	n.set_meta("anchored", true)
+	var rock := Jungle.mesh("Env_Rock_Cliff_01", 0)
+	var h: float = 1.72 if along_x else 2.35
+	for e in [-1, 1]:
+		var p := MeshInstance3D.new()
+		p.mesh = rock
+		p.position = Vector3(e * 8.6, -h + 0.2, 0.0) if along_x else Vector3(0.0, -h + 0.2, e * 8.6)
+		p.scale = Vector3(0.75, (h - 0.3) / 8.1 + 0.05, 0.75)
+		p.rotation.y = e * 0.7
+		n.add_child(p)
+
+## A foam ring on the water round an obstacle, so it reads from far away (once per pooled node).
+func _foam(n: Node3D, size: float) -> void:
+	if n.has_meta("foam"):
+		return
+	n.set_meta("foam", true)
+	var f := JungleObs.decal(0, Vector2(size, size))
+	f.position.y = 0.06 - n.position.y
+	n.add_child(f)
+
 func _ramp(lane: int, d: float) -> void:
-	if Save.settings.get("dev_no_obstacles", false) and not Engine.has_meta("autotest"):
+	if Save.settings.get("dev_clear_river", false) and not Engine.has_meta("autotest"):
 		return
 	var n := pool.take("ramp", JungleDecor.ramp(2.5, RAMP_LEN, RAMP_H) if jungle else RiverMeshes.ramp(2.5, RAMP_LEN, RAMP_H))
 	n.position = Vector3(lane_x(lane), 0, 0)

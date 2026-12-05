@@ -15,6 +15,31 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-05: Toot Run: new controls + jungle obstacles (0.5.0)
+**Phase:** gameplay · **Build:** TootRunJungle.apk 0.5.0-jungle-obstacles (code 10), sent by hand
+**Keval:** on 0.4.5, Low ran 55–62 and High 50–55 fps. The log looked like a tiny stick, the stone arch read as a gate across the water, the rope bridge floated with nothing under it. He approved every proposed obstacle idea and asked that jumping cost no gas: toot gas becomes a quick boost.
+**What:**
+- Controls: tap = jump (free); swipe up (↑ / W / Shift) = toot boost (30 gas: speed ×1.45 easing back, the croc drops back one step); hold in the air = flip (no longer drains gas). Air toots are gone. Gas refills slowly on the water, from beans, and from perfect flips.
+- The stone arch over the river is removed. Bridges rest on a rock pillar on each bank (`_anchor`).
+- Obstacles (`JungleObs`, `river.gd`):
+  - a fat bark log (jump);
+  - barrel clusters (jump; replace the fallen palm "t");
+  - tall rock pillars as boulders (they must look unjumpable);
+  - crocs that surface as you come near (jump; the old cartoon croc for now);
+  - barrels drifting across the lanes, arriving in their row's lane at the raft;
+  - a giant fallen tree across the river, alternating with the rope bridge (duck).
+- Features the raft reacts to (`River.features`, `Game._feature_step`):
+  - turtles (the pack's animated turtle: a bounce like a ramp);
+  - whirlpools (slow ×0.72 and a spin);
+  - rapids (bumpy hops).
+- Water decals (`shaders/water_decal.gdshader`): foam rings round obstacles, a turning whirlpool, choppy rapids.
+- 10 new jungle-only sections; jungle pieces come up twice as often.
+- Dev: `--showcase` / `--showcase_at=d` (one of each at fixed distances, for close-up renders) and `--obstacles`. Settings "DEV: CLEAR RIVER" (renamed, off by default) hides all obstacles.
+- The bot now avoids crocs and drifting barrels, won't cut across a lane with something right ahead, and stays put unless another lane is clearly better. Two seeds ran 7.7 km clean.
+**Next:** Keval's feel and FPS feedback; the croc and turtle sizes; then raft and pig (and the croc) restyled.
+
+---
+
 ## 2026-12-05: Toot Run: no shadows, no tree swapping (0.4.5)
 **Phase:** look-dev · **Build:** TootRunJungle.apk 0.4.5-no-pop (code 9), sent by hand
 **Feedback on 0.4.4:** High 40–55 fps, Low a steady 60–61. Keval prefers Low: smoother and it looks better. Remove shadows completely. Trees still changed as they came near: not just colour, the whole shape (card → full model), right in the focus area.

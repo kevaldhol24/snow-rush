@@ -21,14 +21,24 @@ func drive(g, _delta: float) -> bool:
 		var lanes := [o.lane]
 		if o.kind == "bridge":
 			lanes = [0, 1, 2]
+		elif o.has("x_end"):
+			# a drifting barrel: where it is now and where it'll be when it reaches us
+			var arrive := clampi(int(round(o.x_end / Raft.LANE_W)) + 1, 0, 2)
+			lanes = [o.lane] if arrive == o.lane else [o.lane, arrive]
 		for l in lanes:
 			var c := 4.0 # jump / duck: fine but not free
 			if o.kind == "boulder":
 				c = 40.0
+			elif o.kind in ["croc", "drift"]:
+				c = 18.0 # jumpable, but long: steer round it
 			cost[l] += c * (1.5 if dd < g.speed * 0.6 else 1.0)
 			if dd < near[l]:
 				near[l] = dd
 				near_kind[l] = o.kind
+	for f in rv.features:
+		var fd: float = f.d - g.dist
+		if fd > 0.0 and fd < look and f.kind == "whirl":
+			cost[f.lane] += 6.0
 	var best := r.lane
 	var best_cost := 1e9
 	for l in 3:
@@ -40,6 +50,12 @@ func drive(g, _delta: float) -> bool:
 		if c < best_cost:
 			best_cost = c
 			best = l
+	if best != r.lane and best_cost > cost[r.lane] - 5.0:
+		best = r.lane # not clearly better: stay put
+	if best != r.lane:
+		var nxt: int = r.lane + (1 if best > r.lane else -1)
+		if near[nxt] < 6.0 and near_kind[nxt] != "bridge":
+			best = r.lane # don't cut across something right in front of us
 	if best != r.lane and abs(r.x - r.lane_x(r.lane)) < 0.05:
 		r.move(1 if best > r.lane else -1)
 	# deal with what's right in front of us in our lane

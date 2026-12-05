@@ -339,7 +339,7 @@ func show_hud(tutorial: bool) -> void:
 		hint_l.text = ""
 
 func _run_tutorial() -> void:
-	var steps := ["SWIPE left / right\nto change lane", "TAP to toot-jump", "In the air:\nTAP again = air toot\nHOLD = flip", "Let go upright to land it!\nFlips refill your toot", "Bump twice and\nthe croc gets you!"]
+	var steps := ["SWIPE left / right\nto change lane", "TAP to jump", "SWIPE UP to\nTOOT BOOST!", "In the air:\nHOLD = flip\nLet go upright to land it", "SWIPE DOWN\nto duck", "Bump twice and\nthe croc gets you!"]
 	for s in steps:
 		hint_l.text = s
 		hint_l.modulate.a = 0.0
@@ -739,7 +739,7 @@ func _build_settings() -> void:
 	if Jungle.available():
 		rows.append(["density", "SCENERY"])
 	rows.append(["dev_revive", "DEV: NEVER DIE"])
-	rows.append(["dev_no_obstacles", "DEV: NO OBSTACLES"])
+	rows.append(["dev_clear_river", "DEV: NO OBSTACLES"])
 	for row in rows:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 16)
@@ -766,7 +766,7 @@ func _cycle_setting(key: String) -> void:
 		"quality": Save.settings.quality = 1 - int(Save.settings.quality)
 		"fps": Save.settings.fps = not Save.settings.fps
 		"dev_revive": Save.settings.dev_revive = not Save.settings.get("dev_revive", false)
-		"dev_no_obstacles": Save.settings.dev_no_obstacles = not Save.settings.get("dev_no_obstacles", false)
+		"dev_clear_river": Save.settings.dev_clear_river = not Save.settings.get("dev_clear_river", false)
 		"density":
 			var opts := [1, 2, 3]
 			Save.settings.density = opts[(max(0, opts.find(int(Save.settings.density))) + 1) % opts.size()]
@@ -777,8 +777,8 @@ func _cycle_setting(key: String) -> void:
 
 func _refresh_settings() -> void:
 	_set_btns.music.text = "ON" if Save.music_on else "OFF"
-	if _set_btns.has("dev_no_obstacles"):
-		_set_btns.dev_no_obstacles.text = "ON" if Save.settings.get("dev_no_obstacles", false) else "OFF"
+	if _set_btns.has("dev_clear_river"):
+		_set_btns.dev_clear_river.text = "ON" if Save.settings.get("dev_clear_river", false) else "OFF"
 	if _set_btns.has("dev_revive"):
 		_set_btns.dev_revive.text = "ON" if Save.settings.get("dev_revive", false) else "OFF"
 	if _set_btns.has("density"):

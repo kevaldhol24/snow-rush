@@ -257,8 +257,10 @@ static func obstacle(kind: String, z: int, v: int) -> Dictionary:
 			var nm: String = ["Env_Rock_01", "Env_Rock_02", "Env_Rock_03", "Env_Rock_Round_01"][v % 4]
 			return {"key": "j_" + nm, "mesh": Jungle.mesh(nm, 0, _fit(nm, 0, 1.3, 2.1)), "y": -0.3}
 		"boulder":
-			var nm: String = ["Env_Rock_04", "Env_Rock_05", "Env_Rock_06", "Env_Rock_Spike_02"][v % 4]
-			return {"key": "j_" + nm, "mesh": Jungle.mesh(nm, 0, _fit(nm, 0, 3.0, 2.7)), "y": -0.3}
+			# tall rock pillars: they must look too high to jump
+			var nm: String = ["Env_Rock_Spike_01", "Env_Rock_Spike_02"][v % 2]
+			var a := Jungle.mesh(nm, 0).get_aabb()
+			return {"key": "j_" + nm, "mesh": Jungle.mesh(nm, 0, 3.4 / a.size.y), "y": -0.4}
 		"log":
 			var nm: String = ["Env_DriftWood_01", "Env_DriftWood_03", "Env_DriftWood_05"][v % 3]
 			var a := Jungle.mesh(nm, 0).get_aabb()

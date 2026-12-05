@@ -99,6 +99,7 @@ func _ready() -> void:
 	ui.look_changed.connect(func(): raft.set_animal(Save.animal); raft.set_raft(Save.raft))
 	ui.settings_changed.connect(apply_settings)
 	raft.tooted.connect(_on_tooted)
+	raft.jumped.connect(_on_jumped)
 	raft.landed.connect(_on_landed)
 	raft.no_gas.connect(_on_no_gas)
 	perf = Label.new()
@@ -115,7 +116,7 @@ func _ready() -> void:
 		if a.begins_with("--seed="):
 			_debug_seed = int(a.substr(7))
 		if a == "--obstacles":
-			Save.settings.dev_no_obstacles = false
+			Save.settings.dev_clear_river = false
 		if a == "--batch_stats":
 			get_tree().create_timer(1.5).timeout.connect(func():
 				print("BATCH dc=%d %s" % [river.batch.draw_calls(), river.batch.stats()])
@@ -123,6 +124,10 @@ func _ready() -> void:
 				for o in river.obstacles:
 					near_o.append("%s@%d vis=%s y=%.1f z=%.1f" % [o.kind, int(o.d), o.node.visible, o.node.global_position.y, o.node.global_position.z])
 				print("OBST ", " ".join(near_o))
+				var fs := []
+				for f in river.features:
+					fs.append("%s@%d" % [f.kind, int(f.d)])
+				print("FEAT ", " ".join(fs))
 				var seen := {}
 				river.reset(_debug_seed)
 				for i in 400:
@@ -436,6 +441,11 @@ func start_run() -> void:
 			river.update(dist)
 			_lvl = river.hard_level(dist)
 			river.ref = _lvl
+	if "--showcase" in OS.get_cmdline_user_args():
+		river.showcase(dist + 9.0)
+	for a2 in OS.get_cmdline_user_args():
+		if a2.begins_with("--showcase_at="):
+			river.showcase(float(a2.substr(14)))
 	speed = START_SPEED
 	speed_mod = 1.0
 	run_time = 0.0
@@ -554,18 +564,24 @@ func _on_swipe(dir: String) -> void:
 			if raft.move(1):
 				_sfx("whoosh", -14.0, randf_range(1.1, 1.3))
 		"up":
-			raft.toot()
+			raft.boost()
 		"down":
 			raft.duck()
 
 func _on_tap() -> void:
 	if state == State.PLAY:
-		raft.toot()
+		raft.jump()
 
-func _on_tooted(air: bool) -> void:
-	_toot_sound(air)
-	if air:
-		ui.popup("AIR TOOT!", Color(0.75, 1.0, 0.45))
+func _on_jumped() -> void:
+	_sfx("whoosh", -10.0, randf_range(0.8, 0.95))
+
+## A toot boost: a burst of speed, and the croc falls back.
+func _on_tooted(_air: bool) -> void:
+	_toot_sound(true)
+	speed_mod = max(speed_mod, 1.45)
+	danger = max(0, danger - 1)
+	cam.kick()
+	ui.popup("TOOT BOOST!", Color(0.75, 1.0, 0.45))
 
 func _on_no_gas() -> void:
 	_sfx("stall", -10.0, 1.3)
@@ -678,6 +694,7 @@ func _play_step(delta: float) -> void:
 	raft.step(delta, hold and not raft.grounded)
 	_falls_step(delta)
 	_ramp_step()
+	_feature_step(delta)
 	river.update(dist)
 	# obstacles
 	var hit := river.hit_test(raft.x, raft.y, dist, raft.head())
@@ -688,6 +705,8 @@ func _play_step(delta: float) -> void:
 			_die(hit.kind)
 			return
 		# clipped the side while changing lanes: bounce back, croc gets closer (never under a bridge: that's head-on)
+		if auto_test:
+			print("BUMP kind=%s dd=%.3f lane=%d x=%.1f hitx=%.1f y=%.2f dead=%s n=%d t=%.3f" % [hit.kind, hit.d - dist, raft.lane, raft.x, hit.x, raft.y, hit.dead, river.obstacles.count(hit), run_time])
 		hit.dead = true
 		raft.lane = clampi(raft.lane + (1 if raft.x > hit.x else -1), 0, 2)
 		_bump("BUMP!")
@@ -701,7 +720,7 @@ func _play_step(delta: float) -> void:
 	grace_t = max(0.0, grace_t - delta)
 	score += speed * delta * 0.5
 	ui.update_hud(int(score + trick_score), run_coins, int(dist), speed, {"magnet": [magnet_t, Save.magnet_time()]})
-	ui.set_gas(raft.gas / raft.gas_max, raft.gas < Raft.JUMP_COST)
+	ui.set_gas(raft.gas / raft.gas_max, raft.gas < Raft.BOOST_COST)
 
 ## Waterfalls: the raft's level steps down at the lip; the render reference eases after it so the camera
 ## follows the drop instead of jumping.
@@ -771,6 +790,37 @@ func _apply_biome_mix(a: int, b: int, t: float) -> void:
 	if jsky:
 		hc = fog.lerp(hc, 0.35) # far hills only as a haze silhouette
 	hills_mat.set_shader_parameter("hill_col", hc)
+
+## Jungle features under the raft: a turtle bounces you up, a whirlpool slows and spins you, rapids bump you.
+var _rapid_t := 0.0
+func _feature_step(delta: float) -> void:
+	var f := river.feature_at(raft.x, dist)
+	if f.is_empty():
+		return
+	match f.kind:
+		"turtle":
+			if raft.grounded and not f.used and abs(f.d - dist) < 1.0:
+				f.used = true
+				raft.launch(Raft.RAMP_V * 0.95 * Save.jump_mult())
+				_sfx("boing", -4.0, 0.85)
+				ui.popup("TURTLE BOUNCE!", Color(0.6, 1.0, 0.6))
+		"whirl":
+			if raft.grounded:
+				speed_mod = min(speed_mod, 0.72)
+				raft.spin(0.5)
+				if not f.used:
+					f.used = true
+					_sfx("whoosh", -6.0, 0.6)
+					ui.popup("WHIRLPOOL!", Color(0.6, 0.85, 1.0))
+		"rapids":
+			_rapid_t -= delta
+			if raft.grounded and _rapid_t <= 0.0:
+				_rapid_t = 0.22
+				raft.launch(3.2)
+				cam.kick()
+			if not f.used:
+				f.used = true
+				ui.popup("RAPIDS!", Color(0.85, 0.95, 1.0))
 
 func _ramp_step() -> void:
 	if not raft.grounded:

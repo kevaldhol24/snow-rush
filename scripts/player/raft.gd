@@ -3,7 +3,8 @@ extends Node3D
 ## The player: an animal on a donut raft (both from Fart Rafting). Lanes, toot jumps, air toots, flips.
 ## Moves only in x/y; the river scrolls past (world distance lives in Game.dist).
 
-signal tooted(air: bool)
+signal tooted(air: bool) # a toot boost
+signal jumped
 signal landed(grade: String, flips: int, air_time: float)
 signal no_gas
 
@@ -17,10 +18,9 @@ const RAMP_V := 14.5 # ramps launch higher (~1 s of air)
 const SLAM_V := -24.0
 const FLIP_RATE := TAU / 0.55 # rad/s while holding
 const ASSIST_RATE := TAU / 0.9 # after letting go, roll on to the nearest upright
-const JUMP_COST := 22.0
-const AIR_TOOT_COST := 20.0
-const FLIP_DRAIN := 18.0 # per second of flipping
-const GAS_REGEN := 7.0 # per second on the water
+const BOOST_COST := 30.0 # a toot boost (jumps and flips are free)
+const BOOST_TIME := 1.1 # s of boost
+const GAS_REGEN := 6.0 # per second on the water
 const MAX_AIR_TOOTS := 2
 const SCALE := 0.75
 const DUCK_TIME := 0.75
@@ -334,6 +334,7 @@ func reset() -> void:
 	flipping = false
 	gas_max = Save.tank_max()
 	gas = gas_max
+	boost_t = 0.0
 	crashed = false
 	stumble_t = 0.0
 	duck_t = 0.0
@@ -371,32 +372,41 @@ func duck() -> void:
 func lane_x(l: int) -> float:
 	return (l - 1) * LANE_W
 
-func toot() -> void:
+## Tap: a hop off the water. Free (no gas).
+func jump() -> void:
+	if crashed or not grounded:
+		return
+	vy = JUMP_V * Save.jump_mult()
+	grounded = false
+	air_time = 0.0
+	air_toots = 0
+	flip = 0.0
+	duck_t = 0.0
+	jumped.emit()
+
+## Swipe up: a toot boost, a quick burst of speed. Costs gas.
+var boost_t := 0.0
+func boost() -> void:
 	if crashed:
 		return
-	if grounded:
-		if gas < JUMP_COST:
-			no_gas.emit()
-			return
-		gas -= JUMP_COST
-		vy = JUMP_V * Save.jump_mult()
-		grounded = false
-		air_time = 0.0
-		air_toots = 0
-		flip = 0.0
-		duck_t = 0.0
-		toot_t = 0.35
-		tooted.emit(false)
-	else:
-		if air_toots >= MAX_AIR_TOOTS or gas < AIR_TOOT_COST:
-			no_gas.emit()
-			return
-		gas -= AIR_TOOT_COST
-		air_toots += 1
-		vy = max(vy, 0.0) + AIR_TOOT_V * Save.jump_mult()
-		toot_t = 0.35
-		tooted.emit(true)
+	if gas < BOOST_COST:
+		no_gas.emit()
+		return
+	gas -= BOOST_COST
+	boost_t = BOOST_TIME
+	toot_t = 0.35
+	tooted.emit(not grounded)
 	toot_fx.restart()
+
+## Whirlpool: spin round a few times.
+var spin_t := 0.0
+var spin_a := 0.0
+func spin(t: float) -> void:
+	spin_t = max(spin_t, t)
+
+## Old name, kept for the dev bot.
+func toot() -> void:
+	jump()
 
 func launch(v: float = RAMP_V) -> void:
 	if not grounded:
@@ -436,6 +446,12 @@ func step(delta: float, hold: bool) -> void:
 		_sync()
 		return
 	stumble_t = max(0.0, stumble_t - delta)
+	boost_t = max(0.0, boost_t - delta)
+	if spin_t > 0.0:
+		spin_t -= delta
+		spin_a += delta * 11.0
+	else:
+		spin_a = lerp_angle(spin_a, 0.0, 1.0 - exp(-8.0 * delta))
 	duck_t = max(0.0, duck_t - delta)
 	land_t = max(0.0, land_t - delta)
 	toot_t = max(0.0, toot_t - delta)
@@ -453,7 +469,7 @@ func step(delta: float, hold: bool) -> void:
 		flipping = hold and gas > 0.0
 		if flipping:
 			flip += FLIP_RATE * delta
-			gas = max(0.0, gas - FLIP_DRAIN * delta)
+			pass
 		else:
 			var target: float = round(flip / TAU) * TAU
 			flip = move_toward(flip, target, ASSIST_RATE * delta)
@@ -510,7 +526,7 @@ func _sync() -> void:
 	elif not grounded and not flipping and abs(fmod(flip, TAU)) < 0.01:
 		# nose follows the arc a little
 		tilt.rotation.x = clamp(-vy * 0.012, -0.2, 0.25)
-	tilt.rotation.y = lerp(tilt.rotation.y, -turn * 0.35, 0.2)
+	tilt.rotation.y = lerp(tilt.rotation.y, -turn * 0.35, 0.2) + spin_a
 	shadow.global_position = Vector3(x, y_vis + 0.03, 0)
 	var s: float = clamp(1.0 - y * 0.12, 0.25, 1.0)
 	shadow.scale = Vector3(s, 1, s)

@@ -44,7 +44,7 @@ var levels := {"tank": 0, "power": 0, "magnet": 0, "helmet": 0}
 var total_runs := 0
 var sound_on := true
 var music_on := true
-var settings := {"fps": false, "quality": 1, "density": 1, "dev_revive": false, "dev_no_obstacles": true}
+var settings := {"fps": false, "quality": 1, "density": 1, "dev_revive": false, "dev_clear_river": false}
 
 func _ready() -> void:
 	load_data()
