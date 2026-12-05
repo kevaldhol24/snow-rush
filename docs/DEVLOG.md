@@ -15,6 +15,13 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-05: Toot Run "cartoon" style test (Cut the Rope / Where's My Water target)
+**What:** `--style=cartoon`: a warm key light, lavender ambient so shadows are coloured, not grey; a soft two-tone light ramp; glossy candy highlights; a warm rim; painterly top-to-bottom gradients; outlines in a darker purple-ish shade of each object's own colour; candy-blue water with soft rounded foam, drifting sparkles and a dark edge line; painted-blob grass; soft glow and a vignette.
+**Why:** Keval disliked all of toy / cel / voxel and wants a proper cartoon look like Cut the Rope / Where's My Water.
+**Result:** v1 was overexposed (ramp and pig face blown out); v2 toned down exposure, glow and highlights and has stronger outlines. Closer, but the models themselves (proportions, painted textures, the character's face) are now the limit, not the lighting.
+
+---
+
 ## 2026-12-03: Toot Run art style test (toy / cel / voxel)
 **What:** a dev flag `--style=flat|toy|cel|voxel` that renders the same game in four styles. Comparison sheets of Pine Creek, Red Canyon and the menu were sent to Keval. The default stays flat until he picks.
 **How:** `scripts/style/art_style.gd`: every procedural mesh passes through `ArtStyle.process` in `Meshes._finish`. Toy/cel get smooth normals and an inverted-hull outline pass (`shaders/outline.gdshader`). Voxel rebuilds each mesh from cubes (surface sampled into a grid, hidden faces dropped, light baked per face), the animal and the donut included. Lighting per style is in `shaders/style_light.gdshaderinc` (wrapped soft / 3 bands / lambert); water and banks get crisp foam, or blocky patterns and terraces.

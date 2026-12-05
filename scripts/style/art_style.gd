@@ -6,8 +6,10 @@ extends RefCounted
 ##   1 toy   : smooth soft shading, wrapped light, pastel, thin soft outlines (vinyl-toy / clay look)
 ##   2 cel   : smooth normals, 2-3 hard light bands, saturated colours, thick ink outlines
 ##   3 voxel : every model rebuilt from cubes (Crossy Road style), blocky banks and water
+##   4 cartoon: Cut the Rope / Where's My Water: warm soft light, coloured (lavender) shadows, glossy candy
+##              highlights, warm rim light, painterly top-to-bottom gradients, coloured outlines, glow, vignette
 
-const NAMES := {"flat": 0, "toy": 1, "cel": 2, "voxel": 3}
+const NAMES := {"flat": 0, "toy": 1, "cel": 2, "voxel": 3, "cartoon": 4}
 static var style := 0
 static var _outline: Dictionary = {}
 
@@ -19,7 +21,7 @@ static func set_from_args() -> void:
 
 static func process(m: ArrayMesh, voxel_div := 16.0) -> ArrayMesh:
 	match style:
-		1, 2:
+		1, 2, 4:
 			return smooth(m)
 		3:
 			return voxelize(m, voxel_div)
@@ -27,14 +29,14 @@ static func process(m: ArrayMesh, voxel_div := 16.0) -> ArrayMesh:
 
 ## Outline pass for a material (toy and cel only). Shared per width.
 static func outline() -> ShaderMaterial:
-	if style != 1 and style != 2 or "--no_outline" in OS.get_cmdline_user_args():
+	if not style in [1, 2, 4] or "--no_outline" in OS.get_cmdline_user_args():
 		return null
 	if _outline.has(style):
 		return _outline[style]
 	var o := ShaderMaterial.new()
 	o.shader = preload("res://shaders/outline.gdshader")
-	o.set_shader_parameter("width", 0.028 if style == 1 else 0.055)
-	o.set_shader_parameter("tint", 0.45 if style == 1 else 0.12)
+	o.set_shader_parameter("width", {1: 0.028, 2: 0.055, 4: 0.048}[style])
+	o.set_shader_parameter("tint", {1: 0.45, 2: 0.12, 4: 0.32}[style])
 	_outline[style] = o
 	return o
 

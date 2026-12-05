@@ -248,6 +248,27 @@ func _setup_environment() -> void:
 		2: # cel: flatter fill so the bands read
 			env.ambient_light_energy = 0.45
 			sun.light_energy = 1.6
+		4: # cartoon: warm key light, lavender fill so shadows are coloured, not grey; soft glow; vignette
+			env.ambient_light_color = Color(0.62, 0.58, 0.9)
+			env.ambient_light_energy = 0.7
+			sun.light_energy = 1.3
+			sun.shadow_blur = 3.0
+			env.tonemap_exposure = 0.95
+			env.glow_intensity = 0.35
+			env.glow_bloom = 0.05
+			env.glow_hdr_threshold = 1.2
+			var vl := CanvasLayer.new()
+			vl.layer = -1
+			var vr := ColorRect.new()
+			vr.set_anchors_preset(Control.PRESET_FULL_RECT)
+			vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var vm := ShaderMaterial.new()
+			var vs := Shader.new()
+			vs.code = "shader_type canvas_item;\nvoid fragment() {\n\tvec2 d = UV - 0.5;\n\tfloat v = smoothstep(0.35, 0.85, length(d * vec2(1.0, 0.8)));\n\tCOLOR = vec4(0.12, 0.05, 0.25, v * 0.45);\n}\n"
+			vm.shader = vs
+			vr.material = vm
+			vl.add_child(vr)
+			add_child(vl)
 	hills = MeshInstance3D.new()
 	hills.mesh = RiverMeshes.hills()
 	hills_mat = hills.mesh.surface_get_material(0)
@@ -629,6 +650,8 @@ func _apply_biome_mix(a: int, b: int, t: float) -> void:
 	sun.light_energy = lerp(float(B.sun_e), float(A.sun_e), t)
 	sun.rotation_degrees = B.sun_rot.lerp(A.sun_rot, t)
 	env.ambient_light_color = B.amb.lerp(A.amb, t)
+	if ArtStyle.style == 4:
+		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.62, 0.58, 0.9), 0.6)
 	hills_mat.set_shader_parameter("hill_col", B.hills.lerp(A.hills, t))
 
 func _ramp_step() -> void:

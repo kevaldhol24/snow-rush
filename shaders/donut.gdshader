@@ -23,6 +23,10 @@ void fragment() {
 	SPECULAR = mix(0.3, 0.6, top);
 	float r = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	EMISSION = vec3(1.0, 0.95, 0.85) * r * 0.2;
+	if (art_style == 4) {
+		ALBEDO = col * mix(0.8, 1.0, smoothstep(-0.6, 0.9, NORMAL.y));
+		EMISSION = vec3(1.0, 0.88, 0.7) * pow(r, 0.8) * 0.15;
+	}
 }
 
 void light() {

@@ -57,6 +57,14 @@ void fragment() {
 	float rocky = 1.0 - smoothstep(water_edge + 0.2, water_edge + 1.4 + n * 0.8, ax);
 	vec3 stone = mix(mix(stone_a, stone_a2, k), mix(stone_b, stone_b2, k), vnoise(p * 1.6));
 	vec3 col = mix(grass, stone, rocky);
+	if (art_style == 4) {
+		// painted grass: soft blobs of a lighter tone, a darker band near the water's edge
+		float blob = smoothstep(0.5, 0.56, vnoise(p * 0.35));
+		col = mix(col, col * 1.18, blob * (1.0 - rocky));
+		float l = dot(col, vec3(0.3, 0.59, 0.11));
+		col = clamp(mix(vec3(l), col, 1.3) * 1.05, 0.0, 1.0);
+		col *= mix(0.6, 1.0, smoothstep(water_edge - 0.3, water_edge + 0.5, ax));
+	}
 	float dist = length(VERTEX);
 	float f = smoothstep(fog_start, fog_end, dist);
 	ALBEDO = col * (1.0 - f);

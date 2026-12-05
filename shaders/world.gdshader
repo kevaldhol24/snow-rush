@@ -73,7 +73,16 @@ void fragment() {
 		float r = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 		em += vec3(1.0) * r * rim_strength;
 	}
-	if (art_style == 1) {
+	if (art_style == 4) {
+		// richer colours, painterly light-to-dark from top to bottom, a warm rim
+		float l = dot(col, vec3(0.3, 0.59, 0.11));
+		col = clamp(mix(vec3(l), col, 1.3), 0.0, 1.0);
+		col *= mix(0.78, 1.02, smoothstep(-0.6, 0.9, NORMAL.y));
+		float mot = vnoise(v_world.xz * 0.9 + v_world.y * 0.7);
+		col *= mix(0.94, 1.05, mot);
+		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+		em += vec3(1.0, 0.88, 0.7) * rim * 0.14 * (0.4 + 0.6 * smoothstep(-0.2, 0.6, NORMAL.y));
+	} else if (art_style == 1) {
 		col = mix(col, vec3(1.0), 0.12); // pastel
 	} else if (art_style == 2) {
 		float l = dot(col, vec3(0.3, 0.59, 0.11));
@@ -83,9 +92,12 @@ void fragment() {
 	EMISSION = mix(em, fog_color.rgb, f);
 	ROUGHNESS = roughness;
 	METALLIC = metallic;
+	if (art_style == 4) {
+		ROUGHNESS = min(roughness, 0.55);
+	}
 }
 
 void light() {
 	DIFFUSE_LIGHT += style_diffuse(NORMAL, LIGHT, ATTENUATION, LIGHT_COLOR);
-	SPECULAR_LIGHT += style_specular(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION) * (1.0 - roughness);
+	SPECULAR_LIGHT += style_specular(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION) * (art_style == 4 ? 0.7 : (1.0 - roughness));
 }

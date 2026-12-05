@@ -64,6 +64,23 @@ void fragment() {
 	if (art_style == 2 || art_style == 3) {
 		foam = step(0.45, foam); // crisp foam
 	}
+	if (art_style == 4) {
+		// brighter, cleaner blues, a gloss band and soft rounded foam with a blue shadow under it
+		col = mix(col, vec3(0.2, 0.75, 1.0), 0.35);
+		col = mix(col * 0.82, col * 1.15, smoothstep(0.3, 0.75, vnoise(p * vec2(0.35, 0.08) + TIME * 0.1)));
+		float soft = smoothstep(0.35, 0.55, foam);
+		float under = smoothstep(0.2, 0.4, foam) - soft;
+		col = mix(col, col * vec3(0.55, 0.7, 0.95), under * 0.6);
+		foam = soft;
+		// sparkles drifting on the surface
+		vec2 cell = floor(p * vec2(1.2, 0.5));
+		float h = hash(cell + floor(TIME * 1.5));
+		vec2 c = fract(p * vec2(1.2, 0.5)) - 0.5;
+		float sp = step(0.93, h) * smoothstep(0.12, 0.0, length(c * vec2(1.0, 1.6)));
+		col += vec3(sp) * 0.9;
+		// a dark blue line where the water meets the bank, like an outline
+		col = mix(col, vec3(0.05, 0.22, 0.45), smoothstep(half_width - 0.45, half_width - 0.1, abs(v_flat.x)) * 0.8);
+	}
 	col = mix(col, foam_col, foam);
 	// a little sky glint at grazing angles
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
