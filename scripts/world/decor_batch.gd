@@ -8,8 +8,9 @@ extends Node3D
 
 const CHUNK := 60.0
 var cap := 16 # slots per mesh per chunk
-var view := 110.0
+var view := 90.0
 var _chunks := {} # "key|chunk" -> {mmi, n, c}
+var shadow_keys := {} # keys whose models cast shadows (the big trees)
 
 func _get_chunk(key: String, mesh: Mesh, c: int) -> Dictionary:
 	var id := "%s|%d" % [key, c]
@@ -22,7 +23,7 @@ func _get_chunk(key: String, mesh: Mesh, c: int) -> Dictionary:
 	mm.visible_instance_count = 0
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow_keys.has(key) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the chunk's own box: the camera culls it like any mesh
 	mmi.custom_aabb = AABB(Vector3(-110, -30, -(c + 1) * CHUNK - 20.0), Vector3(220, 120, CHUNK + 40.0))
 	mmi.visible = false

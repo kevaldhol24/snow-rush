@@ -15,6 +15,15 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-05: Toot Run: jungle look pass (light, sky, water, canopy, sun shafts) + dev "never die"
+**Phase:** look-dev · **Build:** TootRunJungle.apk 0.4.1-jungle-look (code 5), sent by hand
+**What:** Aimed at the pack's own screenshots: golden side sun (shadows from the big trees only, 45 m), cool blue shade, haze from 28 m; a painted sky (`shaders/jungle_sky.gdshader`: blue overhead to a pale horizon, a sun glow, wind-swept streaks and low puffs); clear water (sandy, pebbly bed and caustics in the shallows, deep teal in the middle and in pools, foam patches racing to the camera, sun glints); banks textured with the pack's grass, damp sand and sandstone; canopy trees (Forest LOD2) and red pohutukawa crowding the banks, some leaning over the water with vines; fake sun shafts (`shaders/sun_shaft.gdshader`, additive beams turned to the camera). Far big trees are 12-triangle cards. Rocks are tinted warm sandstone. The far hills are only a haze silhouette. The fallen-palm obstacle is gone (it becomes a log in the jungle). Settings → "DEV: NEVER DIE": a crash puts you back on at once, with obstacles cleared and a full tank.
+**How:** shader globals `jungle_look` and `sun_dir`. River, bank and the jungle shader branch on `jungle_look`; the classic look is unchanged. `DecorBatch.shadow_keys`; pooled nodes no longer cast shadows unless set (obstacles do).
+**Result:** reads as rapids through a jungle. Cost: about 150–220k triangles plus the shadow pass (300–400k counted), 180–230 draw calls. That's heavy: the phone's numbers decide what to cut (shadows on Low, fewer canopy trees).
+**Next:** Keval's FPS on the Oppo; then raft and pig in the pack's style.
+
+---
+
 ## 2026-12-05: Toot Run: Synty POLYGON Tropical Jungle scenery (v0.4 jungle)
 **Phase:** look-dev · **Build:** TootRunJungle.apk (`com.kditlabs.tootrun.jungle`, 0.4.0-jungle), sent by hand
 **What:** Keval bought Synty POLYGON Tropical Jungle (one-time licence, D-017) after a phone test with the free Starter pack (`TootSyntyTest.apk`: scenery batched, density 1–8×, FPS meter). The river is dressed with it: three zones, one per waterfall (Jungle River, Lost Ruins, Pirate Cove), each with its own palette and scenery layers (edge plants, palms leaning over the water, mid trees, a far wall of 12-triangle tree cards), plus landmarks (rock arch over the river, wrecks, a dock with tiki torches, ruins, a volcano). Obstacles: Synty rocks, boulders, barrels (cove), driftwood logs, the rope bridge (duck), a fallen palm (duck); ramps of bark planks with driftwood rails.

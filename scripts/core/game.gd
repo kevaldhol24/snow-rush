@@ -20,6 +20,7 @@ var sun: DirectionalLight3D
 var hills: MeshInstance3D
 var hills_mat: ShaderMaterial
 var sky_mat: ProceduralSkyMaterial
+var jsky: ShaderMaterial # the jungle look's painted sky
 var env: Environment
 var speed_fx: CPUParticles3D
 var coin_fx: CPUParticles3D
@@ -289,12 +290,35 @@ func _setup_environment() -> void:
 			vr.material = vm
 			vl.add_child(vr)
 			add_child(vl)
+	if Jungle.available():
+		_setup_jungle_look()
 	hills = MeshInstance3D.new()
 	hills.mesh = RiverMeshes.hills()
 	hills_mat = hills.mesh.surface_get_material(0)
 	hills.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hills.extra_cull_margin = 1000.0
 	add_child(hills)
+
+## The jungle look (Synty pack present): golden side light with cool shade, deep haze, a painted sky, clear water.
+func _setup_jungle_look() -> void:
+	RenderingServer.global_shader_parameter_set("jungle_look", 1)
+	RenderingServer.global_shader_parameter_set("fog_start", 28.0)
+	RenderingServer.global_shader_parameter_set("fog_end", 155.0)
+	jsky = ShaderMaterial.new()
+	jsky.shader = preload("res://shaders/jungle_sky.gdshader")
+	env.sky.sky_material = jsky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.5, 0.64, 0.82)
+	env.ambient_light_energy = 0.6
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.95
+	env.tonemap_white = 2.2
+	env.glow_enabled = false
+	sun.light_energy = 1.8
+	sun.light_color = Color(1.0, 0.86, 0.64)
+	sun.directional_shadow_max_distance = 45.0
+	sun.shadow_blur = 1.2
+	sun.shadow_bias = 0.06
 
 func _setup_audio() -> void:
 	for i in 9:
@@ -434,6 +458,18 @@ func resume() -> void:
 func _die(reason: String) -> void:
 	if state != State.PLAY:
 		return
+	if Save.settings.get("dev_revive", false) and not auto_test:
+		# dev switch: never die, carry on from here to explore and test
+		_sfx("pop", -6.0)
+		cam.shake = 0.4
+		_clear_ahead()
+		var l: int = raft.lane
+		raft.reset()
+		raft.lane = l
+		danger = 0
+		croc_z = 14.0
+		grace_t = 1.5
+		return
 	Engine.time_scale = 1.0
 	_slowmo = 0.0
 	state = State.DEAD
@@ -462,16 +498,20 @@ func _die(reason: String) -> void:
 			"coins": run_coins, "dist": int(dist), "tricks": flips_total,
 			"can_revive": revives == 0 and Save.coins >= REVIVE_COST, "revive_cost": REVIVE_COST})
 
+## Clears the obstacles just around and ahead of the raft (after a revive).
+func _clear_ahead(ahead := 45.0) -> void:
+	for o in river.obstacles:
+		if o.d > dist - 2.0 and o.d < dist + ahead:
+			o.dead = true
+			o.node.visible = false
+
 func revive() -> void:
 	if state != State.DEAD or Save.coins < REVIVE_COST:
 		return
 	Save.coins -= REVIVE_COST
 	Save.save_data()
 	revives += 1
-	for o in river.obstacles:
-		if o.d > dist - 2.0 and o.d < dist + 45.0:
-			o.dead = true
-			o.node.visible = false
+	_clear_ahead()
 	raft.reset()
 	raft.lane = 1
 	danger = 0
@@ -566,7 +606,7 @@ func _process(delta: float) -> void:
 		perf.text = "%d fps  %d dc  %dk tri\nres %d%%  density %dx" % [Engine.get_frames_per_second(),
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
-			int(round(res_scale * 100.0)), int(Save.settings.density)]
+			int(round(res_scale * 100.0)), int(Save.settings.density)] + ("  DEV REVIVE" if Save.settings.get("dev_revive", false) else "")
 
 ## Every second: under ~50 fps, 10 % fewer pixels (down to 60 %); four good seconds in a row, 5 % more (up to
 ## the quality's cap: 100 % on high, 80 % on low).
@@ -694,13 +734,23 @@ func _apply_biome_mix(a: int, b: int, t: float) -> void:
 	sky_mat.sky_horizon_color = fog
 	sky_mat.ground_horizon_color = fog
 	sky_mat.sky_top_color = B.sky.lerp(A.sky, t)
+	if jsky:
+		var top: Color = B.sky.lerp(A.sky, t)
+		jsky.set_shader_parameter("top_col", top)
+		jsky.set_shader_parameter("mid_col", top.lerp(fog, 0.42))
+		jsky.set_shader_parameter("horizon_col", fog)
+		jsky.set_shader_parameter("sun_col", B.sun.lerp(A.sun, t))
 	sun.light_color = B.sun.lerp(A.sun, t)
 	sun.light_energy = lerp(float(B.sun_e), float(A.sun_e), t)
 	sun.rotation_degrees = B.sun_rot.lerp(A.sun_rot, t)
 	env.ambient_light_color = B.amb.lerp(A.amb, t)
-	if ArtStyle.style == 4:
+	RenderingServer.global_shader_parameter_set("sun_dir", Basis.from_euler(sun.rotation).z.normalized())
+	if ArtStyle.style == 4 and not jsky:
 		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.62, 0.58, 0.9), 0.6)
-	hills_mat.set_shader_parameter("hill_col", B.hills.lerp(A.hills, t))
+	var hc: Color = B.hills.lerp(A.hills, t)
+	if jsky:
+		hc = fog.lerp(hc, 0.35) # far hills only as a haze silhouette
+	hills_mat.set_shader_parameter("hill_col", hc)
 
 func _ramp_step() -> void:
 	if not raft.grounded:

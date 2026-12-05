@@ -738,6 +738,7 @@ func _build_settings() -> void:
 	var rows := [["quality", "GRAPHICS"], ["sound", "SOUND"], ["music", "MUSIC"], ["fps", "FPS METER"]]
 	if Jungle.available():
 		rows.append(["density", "SCENERY"])
+	rows.append(["dev_revive", "DEV: NEVER DIE"])
 	for row in rows:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 16)
@@ -763,6 +764,7 @@ func _cycle_setting(key: String) -> void:
 		"music": Save.music_on = not Save.music_on
 		"quality": Save.settings.quality = 1 - int(Save.settings.quality)
 		"fps": Save.settings.fps = not Save.settings.fps
+		"dev_revive": Save.settings.dev_revive = not Save.settings.get("dev_revive", false)
 		"density":
 			var opts := [1, 2, 3]
 			Save.settings.density = opts[(max(0, opts.find(int(Save.settings.density))) + 1) % opts.size()]
@@ -773,6 +775,8 @@ func _cycle_setting(key: String) -> void:
 
 func _refresh_settings() -> void:
 	_set_btns.music.text = "ON" if Save.music_on else "OFF"
+	if _set_btns.has("dev_revive"):
+		_set_btns.dev_revive.text = "ON" if Save.settings.get("dev_revive", false) else "OFF"
 	if _set_btns.has("density"):
 		_set_btns.density.text = "%dx" % int(Save.settings.density)
 	_set_btns.quality.text = "HIGH" if int(Save.settings.quality) == 1 else "LOW"

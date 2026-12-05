@@ -7,6 +7,9 @@ global uniform float fog_start;
 global uniform float fog_end;
 #include "res://shaders/river_world.gdshaderinc"
 global uniform int art_style;
+global uniform int jungle_look;
+uniform sampler2D ground_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
 
 uniform float water_edge = 6.5;
 uniform vec3 grass_a : source_color = vec3(0.30, 0.58, 0.22);
@@ -57,7 +60,20 @@ void fragment() {
 	float rocky = 1.0 - smoothstep(water_edge + 0.2, water_edge + 1.4 + n * 0.8, ax);
 	vec3 stone = mix(mix(stone_a, stone_a2, k), mix(stone_b, stone_b2, k), vnoise(p * 1.6));
 	vec3 col = mix(grass, stone, rocky);
-	if (art_style == 4) {
+	if (jungle_look == 1) {
+		// the pack's ground: grass with its texture's detail, a band of damp sand and sandstone down to the water
+		vec3 gt = texture(ground_tex, p * 0.16).rgb;
+		float gl = dot(gt, vec3(0.33));
+		vec3 g2 = mix(mix(grass_a, grass_a2, k), mix(grass_b, grass_b2, k), smoothstep(0.3, 0.7, n)) * clamp(gl / 0.35, 0.65, 1.45);
+		g2 = mix(g2, mix(dirt, dirt2, k) * (0.8 + gl), patch * 0.8);
+		float sand = 1.0 - smoothstep(water_edge + 0.8, water_edge + 2.6 + n * 1.5, ax);
+		vec3 sandc = mix(vec3(0.5, 0.41, 0.28), vec3(0.6, 0.5, 0.35), vnoise(p * 0.7));
+		sandc *= mix(0.72, 1.0, smoothstep(water_edge, water_edge + 0.9, ax)); // damp at the water
+		vec3 rt = texture(rock_tex, p * 0.2).rgb;
+		vec3 rock = rt * vec3(1.05, 0.95, 0.82);
+		col = mix(g2, sandc, sand);
+		col = mix(col, rock, rocky * smoothstep(0.35, 0.6, vnoise(p * 0.45)));
+	} else if (art_style == 4) {
 		// painted grass: soft blobs of a lighter tone, a darker band near the water's edge
 		float blob = smoothstep(0.5, 0.56, vnoise(p * 0.35));
 		col = mix(col, col * 1.18, blob * (1.0 - rocky));

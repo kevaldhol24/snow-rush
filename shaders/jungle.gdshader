@@ -13,6 +13,7 @@ global uniform float fog_start;
 global uniform float fog_end;
 #include "res://shaders/river_world.gdshaderinc"
 #include "res://shaders/style_light.gdshaderinc"
+global uniform int jungle_look;
 
 uniform int mode = 0;
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;      // atlas / leaf / rock
@@ -74,9 +75,20 @@ void fragment() {
 }
 
 void light() {
+	if (jungle_look == 1) {
+		// soft wrapped key light; shadows keep a little light so the shade reads as cool, not black
+		float ndl = dot(NORMAL, LIGHT);
+		float lit = smoothstep(-0.2, 0.6, ndl) * mix(0.12, 1.0, ATTENUATION);
+		DIFFUSE_LIGHT += LIGHT_COLOR * lit / PI;
+		if (v_leaf > 0.5) {
+			// warm light through the leaves
+			DIFFUSE_LIGHT += LIGHT_COLOR * vec3(1.0, 0.9, 0.5) * ATTENUATION * 0.22 * clamp(-ndl, 0.0, 1.0);
+		}
+	} else {
 	DIFFUSE_LIGHT += style_diffuse(NORMAL, LIGHT, ATTENUATION, LIGHT_COLOR);
 	if (v_leaf > 0.5) {
 		// light through the leaves: their dark side isn't black
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * 0.12 * clamp(-dot(NORMAL, LIGHT), 0.0, 1.0);
+	}
 	}
 }

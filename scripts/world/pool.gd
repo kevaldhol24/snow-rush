@@ -16,6 +16,7 @@ func take(key: String, mesh: Mesh) -> MeshInstance3D:
 		n = MeshInstance3D.new()
 		n.mesh = mesh
 		n.set_meta("pool_key", key)
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # obstacles turn it on
 		parent.add_child(n)
 		created += 1
 	else:

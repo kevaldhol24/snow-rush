@@ -15,7 +15,7 @@ static func available() -> bool:
 
 ## Per-texture look: tint, brightness, wind. Cards (the far billboards) are darker in the pack; lift them.
 const LOOK := {
-	"Leaf_Palm_01": {"tint": Color(1.0, 1.05, 0.9), "sway": 0.12},
+	"Leaf_Palm_01": {"tint": Color(0.88, 1.0, 0.78), "sway": 0.12},
 	"Leaf_Fern_01": {"tint": Color(1.25, 1.3, 1.1), "sway": 0.1},
 	"Leaf_Banana_01": {"sway": 0.12},
 	"Leaf_Detailed_01": {"sway": 0.08},
@@ -26,7 +26,9 @@ const LOOK := {
 	"Grass_Short_01": {"tint": Color(1.4, 1.4, 1.2), "sway": 0.1},
 	"GroundCover_01": {"tint": Color(1.3, 1.3, 1.1)},
 	"Flowers_01": {"sway": 0.06},
-	"leafPatch_02": {"tint": Color(1.2, 1.25, 1.05)},
+	"leafPatch_02": {"tint": Color(0.72, 0.92, 0.5), "sway": 0.06},
+	"leafPatch_03": {"tint": Color(0.75, 0.92, 0.55), "sway": 0.06},
+	"pohutukawaLeaf": {"sway": 0.05},
 	"treeForest_01": {"tint": Color(2.4, 2.6, 2.0)},
 	"treeForest_02": {"tint": Color(2.4, 2.6, 2.0)},
 	"treeForest_03": {"tint": Color(2.4, 2.6, 2.0)},
@@ -78,8 +80,10 @@ static func material(slot: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter("trunk_tex", _tex(trunk))
 	if mode == 3:
 		m.set_shader_parameter("moss_amount", 0.6)
+		m.set_shader_parameter("tint", Color(1.3, 1.08, 0.84)) # warm sandstone, as in the pack's shots
 	var look: Dictionary = LOOK.get(main, {})
-	m.set_shader_parameter("tint", look.get("tint", Color(1, 1, 1)))
+	if mode != 3:
+		m.set_shader_parameter("tint", look.get("tint", Color(1, 1, 1)))
 	m.set_shader_parameter("sway", look.get("sway", 0.0))
 	_materials[key] = m
 	return m

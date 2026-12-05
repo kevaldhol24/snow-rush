@@ -44,7 +44,7 @@ var levels := {"tank": 0, "power": 0, "magnet": 0, "helmet": 0}
 var total_runs := 0
 var sound_on := true
 var music_on := true
-var settings := {"fps": false, "quality": 1, "density": 1}
+var settings := {"fps": false, "quality": 1, "density": 1, "dev_revive": false}
 
 func _ready() -> void:
 	load_data()
@@ -70,6 +70,7 @@ func load_data() -> void:
 	for k in settings.keys():
 		if st.has(k):
 			settings[k] = st[k]
+	settings.density = clampi(int(settings.get("density", 1)), 1, 3) # the phone test went up to 8
 
 func save_data() -> void:
 	var cf := ConfigFile.new()

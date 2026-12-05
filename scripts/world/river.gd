@@ -122,6 +122,9 @@ func _ready() -> void:
 	bank_mat = ShaderMaterial.new()
 	bank_mat.shader = preload("res://shaders/bank.gdshader")
 	bank_mat.set_shader_parameter("water_edge", HALF_W)
+	if Jungle.available():
+		bank_mat.set_shader_parameter("ground_tex", load(Jungle.DIR + "tex/Grass_Texture_01.png"))
+		bank_mat.set_shader_parameter("rock_tex", load(Jungle.DIR + "tex/RockWall_Texture_01.png"))
 	for s in [-1, 1]:
 		var b := MeshInstance3D.new()
 		b.mesh = _bank_mesh(s)
@@ -346,6 +349,8 @@ func _place_row(d: float, s: String) -> void:
 				_pickup("coin", d + RAMP_LEN + 3.0 + i * 3.2, lane_x(l), 2.2 + sin(t * PI) * 3.2)
 
 func _obstacle(kind: String, lane: int, d: float) -> void:
+	if jungle and kind == "trunk":
+		kind = "log" # no fallen palms in the jungle look
 	var k: Dictionary = KINDS[kind]
 	var n: MeshInstance3D
 	var seed_v := rng.randi_range(0, 5)

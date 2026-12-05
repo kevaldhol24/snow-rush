@@ -7,6 +7,8 @@ global uniform float fog_start;
 global uniform float fog_end;
 #include "res://shaders/river_world.gdshaderinc"
 global uniform int art_style;
+global uniform int jungle_look;
+global uniform vec3 sun_dir;
 
 uniform float half_width = 6.5;
 uniform vec3 deep : source_color = vec3(0.04, 0.42, 0.58);
@@ -29,6 +31,54 @@ float vnoise(vec2 p) {
 	vec2 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// Clear jungle water (the Synty look): a sandy, pebbly bed seen through the shallows with caustics, deep teal in
+// the middle and in pools, rapids streaks racing towards the camera, soft foam, sun glints.
+float caustic(vec2 q) {
+	float t = TIME * 0.7;
+	vec2 a = q;
+	a += vec2(sin(a.y * 1.3 + t), cos(a.x * 1.1 - t * 0.8)) * 0.55;
+	a += vec2(sin(a.y * 2.1 - t * 1.2), cos(a.x * 1.7 + t)) * 0.3;
+	float v = abs(sin(a.x * 1.6) + sin(a.y * 1.6)) * 0.5;
+	return pow(1.0 - clamp(v, 0.0, 1.0), 5.0);
+}
+
+vec3 jungle_water(vec2 p, float foam_in) {
+	float ax = abs(v_flat.x);
+	float shore = smoothstep(half_width - 3.6, half_width - 0.2, ax); // 1 at the banks
+	float pool = vnoise(p * vec2(0.12, 0.035));
+	float depth = clamp(1.0 - shore * 1.15 + (pool - 0.5) * 0.55, 0.0, 1.0);
+	// the bed: sand with pebbles, darker in the deep
+	float pb = vnoise(p * 2.3);
+	vec3 bed = mix(vec3(0.62, 0.55, 0.38), vec3(0.78, 0.7, 0.5), vnoise(p * 0.5));
+	bed = mix(bed, vec3(0.48, 0.44, 0.36), smoothstep(0.62, 0.7, pb) * 0.7);
+	float c = caustic(p * 0.85) * (1.0 - depth * 0.85);
+	float k = smoothstep(pal_d + 1.0, pal_d + 4.0, flow - v_flat.z);
+	vec3 dc = mix(deep, deep_b, k);
+	vec3 sc = mix(shallow, shallow_b, k);
+	vec3 shallow_c = bed * sc * 0.9 + vec3(1.0, 0.98, 0.85) * c * 0.35;
+	vec3 col = mix(shallow_c, dc, smoothstep(0.05, 0.85, depth));
+	// rapids: streaks moving towards the camera, faster in the middle
+	vec2 q = p + vec2(0.0, -TIME * mix(9.0, 6.0, shore));
+	float s1 = vnoise(q * vec2(1.2, 0.3));
+	float s2 = vnoise(q * vec2(2.6, 0.7) + 13.0);
+	float streak = smoothstep(0.62, 0.8, s1 * 0.7 + s2 * 0.4) * 0.8;
+	col = mix(col, mix(col * 1.5, vec3(0.85, 0.97, 1.0), 0.35), streak * (0.35 + depth * 0.3));
+	// a lighter band of the surface catching the sky, broken up
+	col += vec3(0.08, 0.12, 0.12) * smoothstep(0.55, 0.75, vnoise(q * vec2(0.4, 0.06))) * depth;
+	// soft white water: at the banks, over the drops, and the noise foam
+	float churn = vnoise(q * vec2(2.2, 0.9));
+	float edge = smoothstep(half_width - 1.1, half_width - 0.1, ax) * smoothstep(0.3, 0.65, churn);
+	float f = max(max(edge, foam_in * 0.45), v_drop * 0.9);
+	col = mix(col, vec3(0.95, 0.99, 1.0), smoothstep(0.35, 0.6, f));
+	// sun glints
+	vec2 g = p * vec2(1.4, 0.7) + vec2(0.0, -TIME * 4.0);
+	vec2 cell = floor(g);
+	float h = hash(cell + floor(TIME * 3.0));
+	float sp = step(0.9, h) * smoothstep(0.2, 0.0, length(fract(g) - 0.5)) * depth;
+	col += vec3(1.0, 0.95, 0.8) * sp * 0.8;
+	return col;
 }
 
 void vertex() {
@@ -64,7 +114,10 @@ void fragment() {
 	if (art_style == 2 || art_style == 3) {
 		foam = step(0.45, foam); // crisp foam
 	}
-	if (art_style == 4) {
+	if (jungle_look == 1) {
+		col = jungle_water(p, foam);
+		foam = 0.0;
+	} else if (art_style == 4) {
 		// brighter, cleaner blues, a gloss band and soft rounded foam with a blue shadow under it
 		col = mix(col, vec3(0.2, 0.75, 1.0), 0.35);
 		col = mix(col * 0.82, col * 1.15, smoothstep(0.3, 0.75, vnoise(p * vec2(0.35, 0.08) + TIME * 0.1)));
@@ -84,6 +137,10 @@ void fragment() {
 	col = mix(col, foam_col, foam);
 	// a little sky glint at grazing angles
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+	if (jungle_look == 1) {
+		col = mix(col, fog_color.rgb * 0.9, fres * 0.45);
+		fres = 0.0;
+	}
 	float dist = length(VERTEX);
 	float f = smoothstep(fog_start, fog_end, dist);
 	ALBEDO = col * (1.0 - f);
