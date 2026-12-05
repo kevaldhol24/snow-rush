@@ -148,7 +148,7 @@ void fragment() {
 	if (jungle_look == 1) {
 		fc = haze_col(fc, normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), sun_dir);
 	}
-	float self_lit = jungle_look == 1 ? 0.32 : 0.1; // clear water keeps its turquoise in the shade
+	float self_lit = jungle_look == 1 ? 0.42 : 0.1; // clear water keeps its turquoise in the shade
 	EMISSION = mix(col * self_lit + vec3(fres * 0.25), fc, f);
 	ROUGHNESS = jungle_look == 1 ? 1.0 : mix(0.1, 0.6, foam);
 	SPECULAR = jungle_look == 1 ? 0.0 : 0.65;

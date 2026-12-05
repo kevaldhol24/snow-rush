@@ -29,13 +29,14 @@ const LOOK := {
 	"leafPatch_02": {"tint": Color(0.72, 0.92, 0.5), "sway": 0.06},
 	"leafPatch_03": {"tint": Color(0.75, 0.92, 0.55), "sway": 0.06},
 	"pohutukawaLeaf": {"sway": 0.05},
-	"treeForest_01": {"tint": Color(1.15, 1.45, 0.75)},
-	"treeForest_02": {"tint": Color(1.15, 1.45, 0.75)},
-	"treeForest_03": {"tint": Color(1.15, 1.45, 0.75)},
-	"treePalm_01": {"tint": Color(2.6, 2.6, 2.2)},
-	"treePalm_02": {"tint": Color(2.6, 2.6, 2.2)},
-	"treeBanana_01": {"tint": Color(2.4, 2.4, 2.0)},
-	"bush_palm_01": {"tint": Color(2.4, 2.5, 2.0)},
+	# far cards: tinted to the full models' average leaf colour (measured), little light through them
+	"treeForest_01": {"tint": Color(0.88, 1.12, 0.6), "card": true},
+	"treeForest_02": {"tint": Color(0.88, 1.12, 0.6), "card": true},
+	"treeForest_03": {"tint": Color(0.88, 1.12, 0.6), "card": true},
+	"treePalm_01": {"tint": Color(1.0, 1.15, 0.9), "card": true},
+	"treePalm_02": {"tint": Color(1.0, 1.15, 0.9), "card": true},
+	"treeBanana_01": {"tint": Color(1.0, 1.1, 0.9), "card": true},
+	"bush_palm_01": {"tint": Color(1.0, 1.1, 0.9), "card": true},
 }
 
 static func _load_mats() -> void:
@@ -85,6 +86,8 @@ static func material(slot: Dictionary) -> ShaderMaterial:
 	if mode != 3:
 		m.set_shader_parameter("tint", look.get("tint", Color(1, 1, 1)))
 	m.set_shader_parameter("sway", look.get("sway", 0.0))
+	if look.get("card", false):
+		m.set_shader_parameter("translucency", 0.12)
 	_materials[key] = m
 	return m
 

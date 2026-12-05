@@ -26,6 +26,7 @@ uniform float moss_amount = 0.0;
 uniform float rock_scale = 0.22; // texture repeats per metre
 uniform float sway = 0.0;        // metres of wind at full weight
 uniform float brightness = 1.0;
+uniform float translucency = 0.5; // light through leaves lit from behind
 uniform float saturation = 1.1;
 
 varying vec3 v_world;
@@ -87,7 +88,7 @@ void light() {
 		DIFFUSE_LIGHT += LIGHT_COLOR * lit / PI;
 		if (v_leaf > 0.5) {
 			// warm light through the leaves
-			DIFFUSE_LIGHT += LIGHT_COLOR * vec3(1.0, 0.92, 0.45) * mix(0.35, 1.0, ATTENUATION) * 0.5 * clamp(-ndl, 0.0, 1.0);
+			DIFFUSE_LIGHT += LIGHT_COLOR * vec3(1.0, 0.92, 0.45) * mix(0.35, 1.0, ATTENUATION) * translucency * clamp(-ndl, 0.0, 1.0);
 		}
 	} else {
 	DIFFUSE_LIGHT += style_diffuse(NORMAL, LIGHT, ATTENUATION, LIGHT_COLOR);

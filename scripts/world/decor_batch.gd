@@ -7,9 +7,9 @@ extends Node3D
 ## river streams 175 m ahead).
 
 const CHUNK := 40.0
-const NEAR := 38.0 # tier "near" models show closer than this, tier "far" (their cards) further
+const NEAR := 30.0 # tier "near" models show closer than this, tier "far" (their cards) further
 var cap := 16 # slots per mesh per chunk
-var view := 90.0
+var view := 80.0
 var _chunks := {} # "key|chunk" -> {mmi, n, c, tier}
 var tiers := {} # key -> 1 near only, 2 far only (none = always)
 var shadow_keys := {} # keys whose models cast shadows (the big trees)

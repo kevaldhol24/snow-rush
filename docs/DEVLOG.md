@@ -15,6 +15,17 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-05: Toot Run: tree colour pop, 30 fps, blue water (0.4.4)
+**Phase:** look-dev · **Build:** TootRunJungle.apk 0.4.4-jungle-perf (code 8), sent by hand
+**Feedback on 0.4.3:** far trees yellowish, then suddenly coloured as they come close; 30 fps on 1x (fine to cut density or shadows for 60); the water's good but too green, make it blue.
+**Fixes:**
+- Colour pop: the far cards were tinted far brighter and yellower than the full models (palms 2.6×). Their tints now match the full models' average leaf colour, measured from the textures (`treeForest` 0.88/1.12/0.6), and cards get little light through them (`translucency` 0.12).
+- FPS: shadow map 1024, hard filter, 32 m shadow distance; full detail within 30 m (40 m chunks); a shorter draw range (80 m, fog to 130 m); fewer near big trees (palms in their place), overhangs, vines, tropical bushes, cliffs and shafts; fewer edge plants. Scenery was 105k triangles + shadows; now about 107–200k counted with shadows.
+- Water: deep blue / sky-blue shallows, self-lit 0.42.
+**Next:** Keval's FPS. If it's still under 60: graphics Low (shadows off) is the next lever.
+
+---
+
 ## 2026-12-05: Toot Run: fixes from Keval's phone test of 0.4.2 (40 fps at 1x)
 **Phase:** look-dev · **Build:** TootRunJungle.apk 0.4.3-jungle-fixes (code 7), sent by hand
 **Feedback:** the water was too shiny (a flat white surface); trees disappeared past ~3000 m, with none at all by 5000 m; the forest was good but the plain zone (Pirate Cove) far too bright; the waterfall edge flickered; 40 fps at 1x.

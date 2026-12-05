@@ -306,7 +306,7 @@ func _setup_environment() -> void:
 func _setup_jungle_look() -> void:
 	RenderingServer.global_shader_parameter_set("jungle_look", 1)
 	RenderingServer.global_shader_parameter_set("fog_start", 28.0)
-	RenderingServer.global_shader_parameter_set("fog_end", 155.0)
+	RenderingServer.global_shader_parameter_set("fog_end", 130.0)
 	jsky = ShaderMaterial.new()
 	jsky.shader = preload("res://shaders/jungle_sky.gdshader")
 	env.sky.sky_material = jsky
@@ -327,7 +327,7 @@ func _setup_jungle_look() -> void:
 	env.adjustment_contrast = 1.06
 	sun.light_energy = 1.8
 	sun.light_color = Color(1.0, 0.86, 0.64)
-	sun.directional_shadow_max_distance = 50.0
+	sun.directional_shadow_max_distance = 32.0
 	sun.shadow_blur = 1.2
 	sun.shadow_bias = 0.06
 
