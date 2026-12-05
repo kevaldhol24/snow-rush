@@ -735,7 +735,10 @@ func _build_settings() -> void:
 	var t := _label("SETTINGS", 80)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	for row in [["quality", "GRAPHICS"], ["sound", "SOUND"], ["music", "MUSIC"], ["fps", "FPS METER"]]:
+	var rows := [["quality", "GRAPHICS"], ["sound", "SOUND"], ["music", "MUSIC"], ["fps", "FPS METER"]]
+	if Jungle.available():
+		rows.append(["density", "SCENERY"])
+	for row in rows:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 16)
 		var l := _label(row[1], 40)
@@ -760,6 +763,9 @@ func _cycle_setting(key: String) -> void:
 		"music": Save.music_on = not Save.music_on
 		"quality": Save.settings.quality = 1 - int(Save.settings.quality)
 		"fps": Save.settings.fps = not Save.settings.fps
+		"density":
+			var opts := [1, 2, 3]
+			Save.settings.density = opts[(max(0, opts.find(int(Save.settings.density))) + 1) % opts.size()]
 		"sound": Save.sound_on = not Save.sound_on
 	Save.save_data()
 	_refresh_settings()
@@ -767,6 +773,8 @@ func _cycle_setting(key: String) -> void:
 
 func _refresh_settings() -> void:
 	_set_btns.music.text = "ON" if Save.music_on else "OFF"
+	if _set_btns.has("density"):
+		_set_btns.density.text = "%dx" % int(Save.settings.density)
 	_set_btns.quality.text = "HIGH" if int(Save.settings.quality) == 1 else "LOW"
 	_set_btns.sound.text = "ON" if Save.sound_on else "OFF"
 	_set_btns.fps.text = "ON" if Save.settings.fps else "OFF"

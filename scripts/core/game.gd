@@ -52,6 +52,11 @@ var _lvl := 0.0 # the raft's river level (steps at each waterfall)
 var _biome_shown := 0
 var _falls_warned := -1.0
 var _slowmo := 0.0
+# adaptive resolution: drop the 3D resolution when the frame rate dips, raise it back when there's room
+var res_scale := 1.0
+var _res_frames := 0
+var _res_time := 0.0
+var _res_good := 0
 
 var sfx := {}
 var toots: Array = []
@@ -96,16 +101,32 @@ func _ready() -> void:
 	raft.landed.connect(_on_landed)
 	raft.no_gas.connect(_on_no_gas)
 	perf = Label.new()
-	perf.position = Vector2(250, 8)
-	perf.add_theme_font_size_override("font_size", 22)
+	perf.position = Vector2(20, 1196)
+	perf.add_theme_font_size_override("font_size", 30 if Jungle.available() else 22)
 	perf.add_theme_color_override("font_outline_color", Color.BLACK)
 	perf.add_theme_constant_override("outline_size", 6)
 	ui.add_child(perf)
+	if Jungle.available():
+		Save.settings.fps = true # phone test build: always show the numbers
 	apply_settings()
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--seed="):
 			_debug_seed = int(a.substr(7))
+		if a == "--batch_stats":
+			get_tree().create_timer(1.5).timeout.connect(func():
+				print("BATCH dc=%d %s" % [river.batch.draw_calls(), river.batch.stats()])
+				var seen := {}
+				river.reset(_debug_seed)
+				for i in 400:
+					river.update(i * 10.0)
+					for o in river.obstacles:
+						if o.kind in ["bridge", "trunk"] and not seen.has(o.kind):
+							seen[o.kind] = o.d
+				print("FIRST ", seen)
+				get_tree().quit())
+		if a.begins_with("--density="):
+			Save.settings.density = int(a.substr(10))
 		if a.begins_with("--animal="):
 			raft.set_animal(a.substr(9))
 	go_menu()
@@ -254,10 +275,9 @@ func _setup_environment() -> void:
 			sun.light_energy = 1.3
 			sun.shadow_blur = 3.0
 			env.tonemap_exposure = 0.95
-			env.glow_intensity = 0.35
-			env.glow_bloom = 0.05
-			env.glow_hdr_threshold = 1.2
+			env.glow_enabled = false # phone budget: no full-screen glow pass
 			var vl := CanvasLayer.new()
+			vl.visible = false # phone budget: no full-screen vignette
 			vl.layer = -1
 			var vr := ColorRect.new()
 			vr.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -335,7 +355,8 @@ func apply_settings() -> void:
 	var hi: bool = int(Save.settings.quality) >= 1
 	sun.shadow_enabled = hi
 	get_viewport().msaa_3d = Viewport.MSAA_2X if hi else Viewport.MSAA_DISABLED
-	get_viewport().scaling_3d_scale = 1.0 if hi else 0.8
+	res_scale = 1.0 if hi else 0.8
+	get_viewport().scaling_3d_scale = res_scale
 	perf.visible = Save.settings.fps
 	if not Save.music_on:
 		music.stop()
@@ -540,10 +561,37 @@ func _process(delta: float) -> void:
 		_slowmo -= delta / max(Engine.time_scale, 0.01)
 		if _slowmo <= 0.0:
 			Engine.time_scale = 1.0
+	_adapt_resolution(delta)
 	if perf.visible:
-		perf.text = "%d fps  %d dc  %dk tri" % [Engine.get_frames_per_second(),
+		perf.text = "%d fps  %d dc  %dk tri\nres %d%%  density %dx" % [Engine.get_frames_per_second(),
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000]
+			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
+			int(round(res_scale * 100.0)), int(Save.settings.density)]
+
+## Every second: under ~50 fps, 10 % fewer pixels (down to 60 %); four good seconds in a row, 5 % more (up to
+## the quality's cap: 100 % on high, 80 % on low).
+func _adapt_resolution(_delta: float) -> void:
+	if state != State.PLAY or auto_test:
+		return
+	_res_frames += 1
+	_res_time += get_process_delta_time()
+	if _res_time < 1.0:
+		return
+	var fps := _res_frames / _res_time
+	_res_frames = 0
+	_res_time = 0.0
+	var top := 1.0 if int(Save.settings.quality) >= 1 else 0.8
+	if fps < 50.0 and res_scale > 0.6:
+		res_scale = max(0.6, res_scale - 0.1)
+		_res_good = 0
+	elif fps > 58.0:
+		_res_good += 1
+		if _res_good >= 4 and res_scale < top:
+			res_scale = min(top, res_scale + 0.05)
+			_res_good = 0
+	else:
+		_res_good = 0
+	get_viewport().scaling_3d_scale = res_scale
 
 func _target_speed() -> float:
 	return START_SPEED + (MAX_SPEED - START_SPEED) * (1.0 - exp(-run_time / 75.0))

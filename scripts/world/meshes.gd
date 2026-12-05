@@ -39,8 +39,7 @@ static func mat(key: String = "vc") -> ShaderMaterial:
 		"ice":
 			m.set_shader_parameter("roughness", 0.15)
 			m.set_shader_parameter("rim_strength", 0.25)
-	if key != "coin" and key != "glow":
-		ArtStyle.with_outline(m) # coins are many and bright already: no outline pass for them
+	# phone budget: outlines on the raft only (each outline draws the mesh a second time)
 	_mats[key] = m
 	return m
 

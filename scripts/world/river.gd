@@ -26,7 +26,7 @@ const KINDS := {
 	"bridge": {"over": true, "bottom": 1.1, "top": 2.2, "r": 9.0, "depth": 1.05},
 }
 
-const BIOMES := [
+const CLASSIC_BIOMES := [
 	{"name": "PINE CREEK", "rocks": "grey", "rock_tex": "Rocks.png",
 		"deep": Color(0.04, 0.42, 0.58), "shallow": Color(0.16, 0.72, 0.78),
 		"grass_a": Color(0.30, 0.58, 0.22), "grass_b": Color(0.50, 0.76, 0.30), "dirt": Color(0.55, 0.45, 0.30),
@@ -46,6 +46,9 @@ const BIOMES := [
 		"fog": Color(0.66, 0.84, 0.76), "sky": Color(0.25, 0.58, 0.78), "hills": Color(0.2, 0.45, 0.3),
 		"sun": Color(1.0, 0.98, 0.85), "sun_e": 1.2, "sun_rot": Vector3(-55, 160, 0), "amb": Color(0.6, 0.78, 0.72)},
 ]
+
+## With the Synty jungle pack present, the three biomes are its jungle zones.
+static var BIOMES: Array = JungleDecor.ZONES if Jungle.available() else CLASSIC_BIOMES
 
 ## Hand-made sections: [metres from the section start, "LCR"]. Lane tokens:
 ## . empty  r rock  B boulder  l log  ^ ramp  t trunk from the nearest bank (lanes 0 / 2 only)
@@ -90,10 +93,18 @@ var next_decor := 0.0
 var sections_made := 0
 var ref := 0.0 # render reference level (Game eases it after the raft)
 var pal_from := 0 # biome index before `pal_d`
+var batch: DecorBatch # batched bank scenery (jungle)
+var jungle := false
+var jd: JungleDecor
 var pal_d := 0.0
 
 func _ready() -> void:
 	pool = Pool.new(self)
+	jungle = Jungle.available()
+	if jungle:
+		batch = DecorBatch.new()
+		add_child(batch)
+		jd = JungleDecor.new(self)
 	water_mat = ShaderMaterial.new()
 	water_mat.shader = preload("res://shaders/river.gdshader")
 	water_mat.set_shader_parameter("half_width", HALF_W)
@@ -153,6 +164,10 @@ func reset(seed_v: int) -> void:
 		lst.clear()
 	falls.clear()
 	falls.append(FALLS_FIRST)
+	if batch:
+		batch.clear()
+		batch.cap = 10 * clampi(int(Save.settings.density), 1, 3) + 10
+		jd.reset()
 	cursor = 40.0
 	next_decor = -BEHIND
 	sections_made = 0
@@ -257,6 +272,8 @@ func update(dist: float) -> void:
 			n.position.z = dist - e.d
 			n.position.y = e.y0 + level_at(e.d) - ref
 			i += 1
+	if batch:
+		batch.follow(dist, ref)
 
 func animate(t: float) -> void:
 	for p in pickups:
@@ -334,6 +351,19 @@ func _obstacle(kind: String, lane: int, d: float) -> void:
 	var seed_v := rng.randi_range(0, 5)
 	var pal: String = BIOMES[biome_at(d)].rocks
 	var x := lane_x(lane)
+	if jungle:
+		n = _jungle_obstacle(kind, lane, d, seed_v)
+		if kind == "trunk":
+			lane = 0 if lane <= 1 else 2
+			x = lane_x(lane)
+		elif kind == "bridge":
+			x = 0.0
+		n.position.x = x if kind != "trunk" else (-1.0 if lane == 0 else 1.0) * HALF_W
+		var e0 := {"kind": kind, "d": d, "lane": lane, "x": x, "r": k.r, "depth": k.depth, "node": n, "dead": false, "y0": n.position.y,
+			"over": k.get("over", false), "h": k.get("h", 0.0), "bottom": k.get("bottom", 0.0), "top": k.get("top", 0.0)}
+		obstacles.append(e0)
+		obstacles.sort_custom(func(a, b): return a.d < b.d)
+		return
 	match kind:
 		"rock":
 			var rn := "Rock_%d" % (seed_v % 5 + 1)
@@ -367,8 +397,32 @@ func _obstacle(kind: String, lane: int, d: float) -> void:
 	obstacles.append(e)
 	obstacles.sort_custom(func(a, b): return a.d < b.d)
 
+## Obstacles from the jungle pack. A trunk is a palm grown out of the bank, lying low across one lane.
+func _jungle_obstacle(kind: String, lane: int, d: float, v: int) -> MeshInstance3D:
+	var z := jd.zone_at(d)
+	var n: MeshInstance3D
+	if kind == "trunk":
+		var side := -1.0 if lane <= 1 else 1.0
+		var nm := "Env_Tree_Palm_03"
+		var m := Jungle.mesh(nm, 1, 0.55)
+		n = pool.take("j_trunk", m)
+		n.scale = Vector3.ONE
+		n.rotation = Vector3(0, 0, side * deg_to_rad(76.0))
+		n.position.y = 0.55
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		return n
+	var o := JungleDecor.obstacle(kind, z, v)
+	n = pool.take(o.key, o.mesh)
+	n.scale = Vector3.ONE
+	n.rotation = Vector3(0, o.spin if o.has("spin") else rng.randf() * TAU, 0)
+	if kind == "log":
+		n.rotation.y = rng.randf_range(-0.15, 0.15)
+	n.position.y = o.y
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return n
+
 func _ramp(lane: int, d: float) -> void:
-	var n := pool.take("ramp", RiverMeshes.ramp(2.5, RAMP_LEN, RAMP_H))
+	var n := pool.take("ramp", JungleDecor.ramp(2.5, RAMP_LEN, RAMP_H) if jungle else RiverMeshes.ramp(2.5, RAMP_LEN, RAMP_H))
 	n.position = Vector3(lane_x(lane), 0, 0)
 	ramps.append({"d": d, "lane": lane, "x": lane_x(lane), "node": n, "used": false, "y0": 0.0})
 	ramps.sort_custom(func(a, b): return a.d < b.d)
@@ -401,7 +455,9 @@ func _coin_arc(lane: int, d: float, count: int) -> void:
 ## A waterfall at f: lip rocks either side and coins down the flight in every lane.
 func _falls_feature(f: float) -> void:
 	var pal: String = BIOMES[biome_at(f - 5.0)].rocks
-	for s in [-1, 1]:
+	if jungle:
+		jd.falls_feature(f, rng)
+	for s in ([] if jungle else [-1, 1]):
 		var n := pool.take("lip%s%d" % [pal, s], RiverMeshes.lip_rocks(pal))
 		n.position = Vector3(s * (HALF_W - 0.6), 0, 0)
 		n.scale = Vector3(s, 1, 1)
@@ -440,6 +496,9 @@ const DECOR := [
 ]
 
 func _make_decor(d: float) -> void:
+	if jungle:
+		jd.decor(d, clampi(int(Save.settings.density), 1, 3), rng)
+		return
 	var b: int = biome_at(d)
 	var rock_tex: String = BIOMES[b].rock_tex
 	var groups: Array = DECOR[b]

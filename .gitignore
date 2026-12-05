@@ -3,3 +3,7 @@ build/
 export_credentials.cfg
 *.keystore
 !ci/debug.keystore
+
+# Synty assets: licensed, never commit (public repo)
+assets/synty_test/
+assets/jungle/

@@ -1,0 +1,82 @@
+// Synty POLYGON Tropical Jungle models, mobile cut: one texture lookup per pixel (two at most), no normal maps.
+// mode 0: the pack's colour atlas (props, ruins, wrecks, bridge).
+// mode 1: foliage: vertex colour blue > 0.5 = leaf (cut-out leaf texture), else trunk (bark). Red = wind weight.
+// mode 2: cut-out leaves only (grass, leaf clumps, tree cards).
+// mode 3: rock: the rock texture projected along the face's main axis (Synty's triplanar, one sample), with moss on
+//         faces looking up.
+// Curved with the world, fogged, lit by the art style's light.
+shader_type spatial;
+render_mode world_vertex_coords, cull_disabled;
+
+global uniform vec4 fog_color : source_color;
+global uniform float fog_start;
+global uniform float fog_end;
+#include "res://shaders/river_world.gdshaderinc"
+#include "res://shaders/style_light.gdshaderinc"
+
+uniform int mode = 0;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;      // atlas / leaf / rock
+uniform sampler2D trunk_tex : source_color, filter_linear_mipmap, repeat_enable; // bark (mode 1)
+uniform vec4 tint : source_color = vec4(1.0);       // leaves / atlas / rock
+uniform vec4 trunk_tint : source_color = vec4(1.0);
+uniform vec4 moss : source_color = vec4(0.22, 0.42, 0.12, 1.0);
+uniform float moss_amount = 0.0;
+uniform float rock_scale = 0.22; // texture repeats per metre
+uniform float sway = 0.0;        // metres of wind at full weight
+uniform float brightness = 1.0;
+uniform float saturation = 1.1;
+
+varying vec3 v_world;
+varying vec3 v_n;
+varying float v_leaf;
+
+void vertex() {
+	v_leaf = mode == 2 ? 1.0 : (mode == 1 ? step(0.5, COLOR.b) : 0.0);
+	if (sway > 0.0 && mode != 0 && mode != 3) {
+		float w = mode == 2 ? clamp(1.0 - UV.y, 0.0, 1.0) : COLOR.r;
+		float t = TIME * 1.7 + VERTEX.x * 0.31 + VERTEX.z * 0.17;
+		VERTEX.x += sin(t) * sway * w;
+		VERTEX.z += cos(t * 0.83) * sway * w * 0.6;
+		VERTEX.y += sin(t * 1.3) * sway * w * 0.25;
+	}
+	v_world = VERTEX;
+	v_n = NORMAL;
+	VERTEX = bend(VERTEX);
+}
+
+void fragment() {
+	vec4 c;
+	if (mode == 3) {
+		vec3 an = abs(v_n);
+		vec2 p = an.y > max(an.x, an.z) ? v_world.xz : (an.x > an.z ? v_world.zy : v_world.xy);
+		c = texture(tex, p * rock_scale) * tint;
+		float up = smoothstep(0.55, 0.85, v_n.y);
+		c.rgb = mix(c.rgb, moss.rgb * (0.8 + c.rgb * 0.5), up * moss_amount);
+	} else if (mode == 1 && v_leaf < 0.5) {
+		c = texture(trunk_tex, UV) * trunk_tint;
+	} else {
+		c = texture(tex, UV) * tint;
+	}
+	if (v_leaf > 0.5 && c.a < 0.45) {
+		discard;
+	}
+	vec3 col = c.rgb * brightness;
+	float l = dot(col, vec3(0.3, 0.59, 0.11));
+	col = clamp(mix(vec3(l), col, saturation), 0.0, 1.0);
+	float f = smoothstep(fog_start, fog_end, length(VERTEX));
+	ALBEDO = col * (1.0 - f);
+	EMISSION = fog_color.rgb * f;
+	ROUGHNESS = 0.92;
+	SPECULAR = 0.15;
+	if (v_leaf > 0.5 && !FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
+}
+
+void light() {
+	DIFFUSE_LIGHT += style_diffuse(NORMAL, LIGHT, ATTENUATION, LIGHT_COLOR);
+	if (v_leaf > 0.5) {
+		// light through the leaves: their dark side isn't black
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * 0.12 * clamp(-dot(NORMAL, LIGHT), 0.0, 1.0);
+	}
+}

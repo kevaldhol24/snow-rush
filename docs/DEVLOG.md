@@ -15,6 +15,17 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 
 ---
 
+## 2026-12-05: Toot Run: Synty POLYGON Tropical Jungle scenery (v0.4 jungle)
+**Phase:** look-dev · **Build:** TootRunJungle.apk (`com.kditlabs.tootrun.jungle`, 0.4.0-jungle), sent by hand
+**What:** Keval bought Synty POLYGON Tropical Jungle (one-time licence, D-017) after a phone test with the free Starter pack (`TootSyntyTest.apk`: scenery batched, density 1–8×, FPS meter). The river is dressed with it: three zones, one per waterfall (Jungle River, Lost Ruins, Pirate Cove), each with its own palette and scenery layers (edge plants, palms leaning over the water, mid trees, a far wall of 12-triangle tree cards), plus landmarks (rock arch over the river, wrecks, a dock with tiki torches, ruins, a volcano). Obstacles: Synty rocks, boulders, barrels (cove), driftwood logs, the rope bridge (duck), a fallen palm (duck); ramps of bark planks with driftwood rails.
+**How:** `Jungle.mesh(name, lod, scale)` builds one ArrayMesh from a pack FBX at a chosen LOD, with `shaders/jungle.gdshader` on each surface; textures come from Synty's material list (`assets/jungle/mats.json`). Foliage: vertex colour blue = leaf (alpha cut), else bark; red = wind weight. Rocks: one-sample projection along the face's main axis, plus moss on top. `DecorBatch`: one MultiMesh per model per 60 m of river, freed behind the camera, hidden past 110 m. `JungleDecor` holds the zones, scenery tables, landmarks and obstacle models. The adaptive 3D resolution drops to 60 % under 50 fps. Without the pack (CI builds), the game runs the classic biomes.
+**Licence:** Synty files are never committed (the repo is public): `assets/jungle/` is gitignored, and Synty forbids feeding its models to generative AI.
+**Result:** about 100–140k triangles and 190–230 draw calls per frame. An 8.4 km autotest ran clean.
+**Feedback (Keval):** not yet close to the pack's own screenshots: too bright. He wants their water, light (sun shafts), sky and big trees, with rapids running through a jungle. He also wants the fallen-palm obstacle removed. Raft and pig come later.
+**Next:** the environment look pass (light and grade, sky, water, canopy, sun shafts).
+
+---
+
 ## 2026-12-05: Toot Run: cartoon style by default + stylized nature models
 **What:** Keval kept the animal, found the code-made trees and rocks "so bad", and asked for proper CC0 models. Poly Haven is realistic photo-scans (wrong for a cartoon game), so I used Quaternius' Ultimate Stylized Nature (CC0), through a Godot port on GitHub (the cloud session can only download from GitHub). 63 models; textures downscaled from 4K to 1024 (was 228 MB). The cartoon style is now the default.
 **How:** `Nature.mesh(name, rock_tex, height, max_w)`; `River.DECOR` per biome; the river's rock/boulder obstacles use the pack's rocks. Fixed: FBX node rotation (models lay flat), canyon rocks spilling over the water (footprint cap `max_w`).
