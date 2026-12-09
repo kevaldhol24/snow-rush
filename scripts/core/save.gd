@@ -31,7 +31,7 @@ const RAFTS := [
 
 ## Stat upgrades: kept to four on purpose (everything else is cosmetic).
 const UPGRADES := [
-	{"id": "tank", "name": "Toot Tank", "desc": "Bigger toot meter", "max": 5},
+	{"id": "tank", "name": "Toot Rocket", "desc": "Beans fly you longer", "max": 5},
 	{"id": "power", "name": "Toot Power", "desc": "Higher toot jumps", "max": 5},
 	{"id": "magnet", "name": "Bean Magnet", "desc": "Longer coin magnet", "max": 5},
 	{"id": "helmet", "name": "Helmet", "desc": "Shrug off one more bump", "max": 2},
@@ -107,7 +107,10 @@ func save_data() -> void:
 
 # ------------------------------------------------------------------ stats
 func tank_max() -> float:
-	return 100.0 + 20.0 * levels.tank
+	return 100.0 # the toot meter is gone (D-024); gas only gates nothing now
+
+func rocket_time() -> float:
+	return 4.0 + 0.5 * levels.tank # the old "tank" upgrade: a longer toot rocket
 
 func jump_mult() -> float:
 	return 1.0 + 0.06 * levels.power

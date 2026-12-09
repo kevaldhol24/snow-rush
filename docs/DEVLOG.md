@@ -15,6 +15,16 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Toot rocket (0.10.0)
+**Phase:** P1 gameplay · **Build:** PR preview release
+**What:** the toot is now a power-up (D-024). Beans fire a toot rocket: the raft rises to 8.5 m on a green jet and wobbles, flies at 1.5× for 4 s (+0.5 s per upgrade level) over every obstacle, collects a line of sky coins in its lane (lanes still switch), and the croc drops back two steps; then it falls back with 0.8 s of grace. The TOOT button, gas meter and boost are gone; flips no longer need gas; perfect flips give points only. HUD: a TOOT ROCKET timer bar. Tutorial: "Eat BEANS for a TOOT ROCKET!". Upgrade "Toot Tank" → "Toot Rocket" (same save id). Dev: `--power=beans`.
+**Why:** Keval: the toot felt forced. Claude's read: a self-refilling boost button is never a real decision and adds a fifth control; as a rare, visible pickup it becomes a highlight. Keval picked this from three options.
+**How:** while rocketing (and falling from it), collisions, ramps, turtles, dives and jumps are off; the tunnel camera only drops when the raft is low; the boost FOV widening is off during the rocket so the hero stays big.
+**Result:** bot seeds 12 and 3 alive at the cap, no script errors, both took beans twice. Screenshots of a rocket.
+**Next:** Keval's phone test.
+
+---
+
 ## 2026-12-09: Phone feedback on the obstacle pass (0.9.1)
 **Phase:** P2 visual polish · **Build:** PR 5 preview release
 **Feedback (Keval, phone):** rocks and pillars float (the water is clear now); the gate walls are one piece repeated; remove the rolling drum; no constant bubbles, a V-shaped foam wake instead; a splash on landing with water on the camera; he wanted a real tunnel (two lanes blocked by big rock, one lane through); the waterfall lip looks bad with the clear water, and why does the raft jump at the lip; the forest is a little too dense.

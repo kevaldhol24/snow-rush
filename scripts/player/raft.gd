@@ -22,6 +22,7 @@ const BOOST_COST := 30.0 # a toot boost (jumps and flips are free)
 const BOOST_TIME := 1.4 # s of boost
 const GAS_REGEN := 6.0 # per second on the water
 const MAX_AIR_TOOTS := 2
+const ROCKET_H := 8.5 # toot rocket: flying this high clears everything, tunnels included
 const SCALE := 0.75
 const ANIMAL_SCALE := 1.38 # the rider, in the body's space (was 1.2: too small seen from behind)
 const DUCK_TIME := 0.85 # a dive under the water
@@ -56,6 +57,10 @@ var animal: Node3D
 var torus: MeshInstance3D
 var icing_mat: ShaderMaterial
 var toot_fx: CPUParticles3D
+var rocket_fx: CPUParticles3D # the toot rocket's green trail
+var rocket_t := 0.0 # toot rocket time left (beans)
+var rocket_fall := false # the rocket ran out: falling back to the water, untouchable
+var rocket_landed_t := 0.0 # a moment of grace after landing from a rocket
 var splash_fx: CPUParticles3D
 var bubble_fx: CPUParticles3D
 var wake_fx: CPUParticles3D
@@ -349,6 +354,20 @@ func _build_fx() -> void:
 	toot_fx.color_ramp = g
 	toot_fx.mesh = _puff_mesh(Color(1, 1, 1), 0.9)
 	tilt.add_child(toot_fx)
+	rocket_fx = toot_fx.duplicate() as CPUParticles3D
+	rocket_fx.one_shot = false
+	rocket_fx.explosiveness = 0.0
+	rocket_fx.amount = 30
+	rocket_fx.lifetime = 0.55
+	rocket_fx.direction = Vector3(0, -1, 0.25) # a jet down under the raft, not a cloud in the camera's face
+	rocket_fx.spread = 18
+	rocket_fx.initial_velocity_min = 7.0
+	rocket_fx.initial_velocity_max = 11.0
+	rocket_fx.scale_amount_min = 0.5
+	rocket_fx.scale_amount_max = 1.0
+	rocket_fx.position = Vector3(0, 0.0, 0.3)
+	rocket_fx.emitting = false
+	tilt.add_child(rocket_fx)
 
 	splash_fx = CPUParticles3D.new()
 	splash_fx.emitting = false
@@ -441,6 +460,9 @@ func _wake_mesh() -> ArrayMesh:
 
 # ------------------------------------------------------------------ control
 func reset() -> void:
+	rocket_t = 0.0
+	rocket_fall = false
+	rocket_landed_t = 0.0
 	lane = 1
 	x = 0.0
 	y = 0.0
@@ -482,7 +504,7 @@ func head() -> float:
 ## Swipe down: dive under the water (under bridges and fallen trees), slam down in the air.
 var _was_diving := false
 func duck() -> void:
-	if crashed:
+	if crashed or rocket_t > 0.0 or rocket_fall:
 		return
 	if grounded:
 		if duck_t <= 0.0:
@@ -498,7 +520,7 @@ func lane_x(l: int) -> float:
 
 ## Tap: a hop off the water. Free (no gas). In the air, only with an extra jump left (soda).
 func jump() -> void:
-	if crashed:
+	if crashed or rocket_t > 0.0 or rocket_fall:
 		return
 	if not grounded:
 		if extra_jumps <= 0:
@@ -540,7 +562,20 @@ func spin(t: float) -> void:
 func toot() -> void:
 	jump()
 
+## Beans: a toot rocket. Up high for `time` seconds, then a fall back to the water.
+func rocket(time: float) -> void:
+	rocket_t = time
+	rocket_fall = false
+	grounded = false
+	vy = 0.0
+	air_time = 0.0
+	flip = 0.0
+	duck_t = 0.0
+	toot_t = 0.35
+
 func launch(v: float = RAMP_V) -> void:
+	if rocket_t > 0.0 or rocket_fall:
+		return
 	if not grounded:
 		vy = max(vy, v * 0.7)
 		return
@@ -592,13 +627,24 @@ func step(delta: float, hold: bool) -> void:
 	var tx := lane_x(lane)
 	_lane_prev_x = x
 	x = move_toward(x, tx, LANE_SPEED * delta)
+	rocket_landed_t = max(0.0, rocket_landed_t - delta)
 	# vertical
-	if not grounded:
+	if rocket_t > 0.0:
+		rocket_t -= delta
+		y = lerp(y, ROCKET_H, 1.0 - exp(-3.0 * delta))
+		vy = 0.0
+		air_time = 0.0
+		flipping = false
+		flip = move_toward(flip, round(flip / TAU) * TAU, ASSIST_RATE * delta)
+		if rocket_t <= 0.0:
+			rocket_t = 0.0
+			rocket_fall = true # gravity takes over; untouchable until we're down
+	elif not grounded:
 		air_time += delta
 		vy -= GRAVITY * delta
 		y += vy * delta
 		# flips: rotate while held (and there's gas), else roll on to the nearest upright
-		flipping = hold and gas > 0.0
+		flipping = hold
 		if flipping:
 			flip += FLIP_RATE * delta
 			pass
@@ -613,6 +659,10 @@ func step(delta: float, hold: bool) -> void:
 	_sync()
 
 func _land() -> void:
+	if rocket_fall:
+		rocket_fall = false
+		rocket_landed_t = 0.8
+		air_time = 0.0
 	y = 0.0
 	vy = 0.0
 	grounded = true
@@ -665,9 +715,13 @@ func _sync() -> void:
 		# nose follows the arc a little
 		tilt.rotation.x = clamp(-vy * 0.012, -0.2, 0.25)
 	tilt.rotation.y = lerp(tilt.rotation.y, -turn * 0.35, 0.2) + spin_a
+	if rocket_t > 0.0: # wobbling on a jet of toot
+		tilt.rotation.z += sin(_t * 9.0) * 0.06
+		tilt.rotation.x += 0.12 + sin(_t * 6.0) * 0.04
 	shadow.global_position = Vector3(x, y_vis + 0.03, 0)
 	var s: float = clamp(1.0 - y * 0.12, 0.25, 1.0)
 	shadow.scale = Vector3(s, 1, s)
+	rocket_fx.emitting = rocket_t > 0.0
 	wake_fx.emitting = grounded and not crashed and absf(side_v) > 3.0 # a spray as we cut across
 	wake.global_position = Vector3(x, y_vis + 0.04, 0)
 	var on: float = 1.0 if grounded and not crashed and duck_t <= 0.0 else 0.0

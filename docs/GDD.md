@@ -1,7 +1,7 @@
 # Toot Run: game design
 
 ## Pitch
-An endless river runner with a silly, recognisable hook. An animal from Fart Rafting rides a donut raft down jungle rapids. Toots are the boost. A crocodile chases you; every bump brings it closer.
+An endless river runner with a silly, recognisable hook. An animal from Fart Rafting rides a donut raft down jungle rapids. Beans set off a toot rocket. A crocodile chases you; every bump brings it closer.
 
 Target: Android first (portrait, one finger), web portals later. Short sessions, "one more run".
 
@@ -12,15 +12,14 @@ Target: Android first (portrait, one finger), web portals later. Short sessions,
 | Tap or swipe up | **Jump** (free) | — |
 | Hold | — | **Flip** (free; let go upright to land it) |
 | Swipe down | **Dive** under the water for 0.85 s (clears bridges and fallen trees) | Slam down |
-| **TOOT! button** (bottom right) | **Boost**: 30 gas, speed ×1.75 for 1.4 s (instant surge), FOV +14°, the croc drops back a step | same |
 
 Keyboard: arrows / A D lanes, Space / ↑ / W jump (hold to flip), S dive, Shift / B boost, P pause. A touch inside the boost button only boosts.
 
-**Gas** refills slowly on the water (6/s), from beans, and from perfect flips (+18 per flip).
+**Toot rocket (D-024):** no button and no gas meter. Eating **beans** fires a toot rocket: 4 s (+0.5 s per "Toot Rocket" upgrade level) flying 8.5 m up, over everything including tunnels, at 1.5× speed, with a line of sky coins; the croc drops back two steps. Then you fall back to the water with 0.8 s of grace.
 
 ## The run
 - Speed starts at 15 m/s and eases towards 32 m/s (time constant 75 s). Both are first guesses.
-- **Landing grades:** perfect (upright: score ×combo, gas, short slow-mo), sloppy, belly flop (counts as a bump), big air.
+- **Landing grades:** perfect (upright: score ×combo, short slow-mo), sloppy, belly flop (counts as a bump), big air.
 - **Bumps:** clipping an obstacle while changing lanes bounces you back and the croc closes in one step. A head-on hit ends the run. The croc bites after one bump more than the Helmet upgrade allows. Nine seconds without a bump, or a boost, and it drops back a step.
 - **Waterfalls** every few hundred metres: the river drops 7 m and the zone changes (Jungle River → Lost Ruins → Palm Jungle).
 
@@ -37,13 +36,13 @@ Keyboard: arrows / A D lanes, Space / ↑ / W jump (hold to flip), S dive, Shift
 - **Rapids:** bumpy hops.
 
 ## Pickups and power-ups
-Coins, toot beans (+45 gas), magnet. **Food power-ups** (`PowerUps`) turn up in the gap after about one section in three, from 250 m:
+Coins, toot beans (toot rocket), magnet. **Food power-ups** (`PowerUps`) turn up in the gap after about one section in three, from 250 m:
 | Food | Effect | Time |
 |---|---|---|
 | Chili | **Fire dash**: speed ×1.45, smash through anything you hit (+50 each), ride through bridges, the croc drops back | 4 s |
 | Cabbage | **Toot shield**: a green bubble that takes one hit (head-on or a bump) | 20 s or one hit |
 | Soda | **Fizzy double jump**: one more jump in the air, every airtime | 10 s |
-| Beans | +45 gas | — |
+| Beans | **Toot rocket**: fly high over everything, sky coins | 4 s |
 
 The HUD shows a bar for each active one.
 
@@ -52,7 +51,7 @@ Each waterfall is a **checkpoint** ("CHECKPOINT n!"). A chest waits in every lan
 
 ## Meta (prototype level)
 - Coins → **Shop**: 10 animals and 5 raft icings, all cosmetic.
-- 4 upgrades ×5 levels: Toot Tank, Toot Power (jump height), Bean Magnet, Helmet (bumps allowed).
+- 4 upgrades ×5 levels: Toot Rocket (longer rocket), Toot Power (jump height), Bean Magnet, Helmet (bumps allowed).
 - One revive per run for 200 coins.
 
 ## Planned (see ROADMAP)

@@ -28,7 +28,7 @@ Work top to bottom. Tick boxes as you go and keep **Current status** up to date.
 ## P2: Feel and juice
 - [x] Hero: capybara on a bamboo raft, riding motion (0.8.0, D-021)
 - [ ] Rider and raft roster in the new style: monkey + log canoe, frog + lily pad, more later
-- [ ] The toot: tie gas to the food, make the boost visible (or drop it; Keval undecided)
+- [x] The toot: a beans power-up, the toot rocket (D-024, 0.10.0); no button or meter
 - [x] Obstacles: jump = low and wide, swerve = tall, dive = overhead; fitted to the lane, hits match the model; gates, columns, long walls, wreck, fallen tree; smaller coins (0.9.0, D-022), phone test pending
 - [ ] Scenery: river bends, varied banks, reeds/lilypads/driftwood, a stronger waterfall
 - [ ] SFX for every action (lane swish, dive gurgle, flip whoosh, coin pitch-up, croc snap); music that rises with speed

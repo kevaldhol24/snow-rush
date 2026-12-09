@@ -225,7 +225,7 @@ func _build_hud() -> void:
 	pv.add_theme_constant_override("separation", 10)
 	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(pv)
-	for k in [["magnet", "MAGNET", Color(1, 0.3, 0.35)], ["chili", "CHILI", Color(1.0, 0.5, 0.2)],
+	for k in [["rocket", "TOOT ROCKET", Color(0.6, 1.0, 0.35)], ["magnet", "MAGNET", Color(1, 0.3, 0.35)], ["chili", "CHILI", Color(1.0, 0.5, 0.2)],
 			["soda", "SODA", Color(0.45, 0.85, 1.0)], ["shield", "CABBAGE", Color(0.5, 0.95, 0.4)]]:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 2)
@@ -308,6 +308,7 @@ func _build_gas() -> void:
 	gas_bar.add_theme_stylebox_override("fill", gas_fill)
 	gas_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(gas_bar)
+	box.visible = false # no toot meter any more (D-024): the toot is a beans power-up
 	# the TOOT button (boost), bottom right under the thumb
 	toot_btn = Panel.new()
 	toot_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -327,6 +328,7 @@ func _build_gas() -> void:
 	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	toot_btn.add_child(tl)
 	hud.add_child(toot_btn)
+	toot_btn.visible = false # no TOOT button (D-024)
 	croc_l = _label("", 40, Color(1.0, 0.45, 0.35), 9)
 	croc_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	croc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -363,7 +365,7 @@ func show_hud(tutorial: bool) -> void:
 		hint_l.text = ""
 
 func _run_tutorial() -> void:
-	var steps := ["SWIPE left / right\nto change lane", "TAP or SWIPE UP\nto jump", "Press TOOT!\nfor a speed boost", "In the air:\nHOLD = flip\nLet go upright to land it", "SWIPE DOWN\nto dive under", "Bump twice and\nthe croc gets you!"]
+	var steps := ["SWIPE left / right\nto change lane", "TAP or SWIPE UP\nto jump", "In the air:\nHOLD = flip\nLet go upright to land it", "SWIPE DOWN\nto dive under", "Bump twice and\nthe croc gets you!", "Eat BEANS\nfor a TOOT ROCKET!"]
 	for s in steps:
 		hint_l.text = s
 		hint_l.modulate.a = 0.0

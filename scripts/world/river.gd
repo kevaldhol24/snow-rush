@@ -808,6 +808,13 @@ func _pickup(type: String, d: float, x: float, y: float) -> void:
 	_far_cheap(n, 85.0)
 	pickups.append({"type": type, "d": d, "x": x, "y": y + 0.6, "y0": y + 0.6, "node": n, "taken": false})
 
+## Coins up in the sky along a toot rocket's path: one every 3.5 m from d0 to d1 in lane l.
+func sky_coins(d0: float, d1: float, l: int, y: float) -> void:
+	var d := d0
+	while d < d1:
+		_pickup("coin", d, lane_x(l), y)
+		d += 3.5
+
 func _coin_line(lane: int, d: float, count: int, y: float) -> void:
 	for i in count:
 		_pickup("coin", d - (count - 1 - i) * 3.0, lane_x(lane), y)
