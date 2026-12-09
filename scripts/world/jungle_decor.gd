@@ -39,8 +39,8 @@ const ZONES := [
 		"deep": Color(0.03, 0.2, 0.26), "shallow": Color(0.5, 0.66, 0.62),
 		"grass_a": Color(0.2, 0.18, 0.1), "grass_b": Color(0.28, 0.24, 0.12), "dirt": Color(0.32, 0.22, 0.18),
 		"stone_a": Color(0.32, 0.28, 0.27), "stone_b": Color(0.42, 0.37, 0.35),
-		"fog": Color(0.78, 0.46, 0.36), "sky": Color(0.34, 0.16, 0.3), "hills": Color(0.36, 0.2, 0.22),
-		"sun": Color(1.0, 0.52, 0.3), "sun_e": 1.9, "sun_rot": Vector3(-10, 160, 0), "amb": Color(0.56, 0.38, 0.38)},
+		"fog": Color(0.7, 0.52, 0.48), "sky": Color(0.3, 0.2, 0.34), "hills": Color(0.36, 0.26, 0.28),
+		"sun": Color(1.0, 0.74, 0.56), "sun_e": 1.55, "sun_rot": Vector3(-16, 160, 0), "amb": Color(0.5, 0.45, 0.48), "sat": 0.92},
 ]
 
 # Scenery per zone and layer: [model names, LOD, weight, scale range, lean (radians, towards the water)].

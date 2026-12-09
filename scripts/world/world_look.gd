@@ -169,6 +169,9 @@ func apply_biome_mix(a: int, b: int, t: float) -> void:
 	sun.light_energy = lerp(float(B.sun_e), float(A.sun_e), t)
 	sun.rotation_degrees = B.sun_rot.lerp(A.sun_rot, t)
 	env.ambient_light_color = B.amb.lerp(A.amb, t)
+	if jsky:
+		# a zone can tone the grade down (the dusk valley turned everything orange at 1.15)
+		env.adjustment_saturation = lerpf(float(B.get("sat", 1.15)), float(A.get("sat", 1.15)), t)
 	RenderingServer.global_shader_parameter_set("sun_dir", Basis.from_euler(sun.rotation).z.normalized())
 	if ArtStyle.style == 4 and not jsky:
 		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.62, 0.58, 0.9), 0.6)
