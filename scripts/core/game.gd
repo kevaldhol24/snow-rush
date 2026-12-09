@@ -6,7 +6,8 @@ extends Node3D
 enum State { MENU, PLAY, PAUSED, DEAD }
 
 const START_SPEED := 15.0
-const MAX_SPEED := 32.0
+const MAX_SPEED := 38.0 # approached slowly: ~31 at 2 min, ~35 at 3, ~37 at 5 (D-026)
+const SPEED_CAP := 42.0 # with chili / rocket on top: faster than this you can't react (D-026)
 const REVIVE_COST := 200
 const PERFECT_GAS := 18.0 # refilled per flip landed clean
 
@@ -421,7 +422,7 @@ func _process(delta: float) -> void:
 	perf.tick(state == State.PLAY and not auto_test)
 
 func _target_speed() -> float:
-	return START_SPEED + (MAX_SPEED - START_SPEED) * (1.0 - exp(-run_time / 75.0))
+	return START_SPEED + (MAX_SPEED - START_SPEED) * (1.0 - exp(-run_time / 100.0))
 
 func _play_step(delta: float) -> void:
 	if DevFlags.has("--still"):
@@ -448,7 +449,7 @@ func _play_step(delta: float) -> void:
 		speed_mod = max(speed_mod, PowerUps.CHILI_MUL)
 	else:
 		speed_mod = move_toward(speed_mod, 1.0, 0.6 * delta)
-	speed = move_toward(speed, _target_speed() * speed_mod, (40.0 if surging else 8.0) * delta)
+	speed = move_toward(speed, minf(_target_speed() * speed_mod, SPEED_CAP), (40.0 if surging else 8.0) * delta)
 	cam.boost = surging and raft.rocket_t <= 0.0 # the rocket keeps the view: the hero stays big
 	dist += speed * delta
 	var hold := input.holding
@@ -486,6 +487,7 @@ func _play_step(delta: float) -> void:
 		if state != State.PLAY:
 			return
 	_collect(delta)
+	ui.croc_alarm(croc.alarm(), run_time)
 	if croc.step(delta, raft, run_time):
 		ui.set_croc("")
 	if state != State.PLAY:
@@ -585,7 +587,7 @@ func _bump(txt: String) -> void:
 		_die("croc")
 		return
 	ui.stamp(txt, Color(1.0, 0.55, 0.35))
-	ui.set_croc("THE CROC IS RIGHT BEHIND YOU!")
+	ui.set_croc("ONE MORE BUMP AND IT BITES!" if croc.danger >= Save.hits_allowed() else "THE CROC IS RIGHT BEHIND YOU!")
 
 func _dead_step(delta: float) -> void:
 	if death_reason == "croc":

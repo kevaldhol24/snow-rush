@@ -18,9 +18,9 @@ Keyboard: arrows / A D lanes, Space / ↑ / W jump (hold to flip), S dive, Shift
 **Toot rocket (D-024):** no button and no gas meter. Eating **beans** fires a toot rocket: 4 s (+0.5 s per "Toot Rocket" upgrade level) flying 8.5 m up, over everything including tunnels, at 1.5× speed, with a line of sky coins; the croc drops back two steps. Then you fall back to the water with 0.8 s of grace.
 
 ## The run
-- Speed starts at 15 m/s and eases towards 32 m/s (time constant 75 s). Both are first guesses.
+- Speed starts at 15 m/s and eases towards 38 m/s (time constant 100 s: ~31 at 2 min, ~35 at 3); never above 42 even with power-ups (D-026). Obstacle rows spread with the speed so every forced lane switch stays possible; breathers between sections shrink from 1 km to 5 km, and past 3.5 km only the hardest sections come.
 - **Landing grades:** perfect (upright: score ×combo, short slow-mo), sloppy, belly flop (counts as a bump), big air.
-- **Bumps:** clipping an obstacle while changing lanes bounces you back and the croc closes in one step. A head-on hit ends the run. The croc bites after one bump more than the Helmet upgrade allows. Nine seconds without a bump, or a boost, and it drops back a step.
+- **Bumps:** clipping an obstacle while changing lanes bounces you back and the croc closes in one step. A head-on hit ends the run. The croc bites after one bump more than the Helmet upgrade allows. Twelve seconds without a bump, or a toot rocket, and it drops back a step. When one more bump means the bite, the screen edges pulse red and the croc's head shows snapping behind the raft.
 - **Waterfalls** every few hundred metres: the river drops 7 m and the zone changes (Jungle River → Lost Ruins → Palm Jungle).
 
 ## Obstacles (jungle)
@@ -60,7 +60,7 @@ Near-miss and combo scoring, a first-run tutorial. Earlier yeses from Keval: a c
 ## Open questions
 - The name ("Toot Run" is a placeholder) and the brand tie-in with Fart Rafting.
 - The pig: hand-made low-poly, or another source (the Synty packs we own have no farm animals).
-- Difficulty: top speed and the croc rule.
+- Difficulty: tune the D-026 numbers on the phone.
 
 ## Missions and player level (D-025, `scripts/core/missions.gd`)
 Three missions at a time, shown on the menu and after each run. Kinds: coins in one run, distance in one run, waterfalls in one run, a flip combo, perfect flips, tunnels ridden through, toot rockets, bridges/fallen trees gone under, power-ups eaten, coins in total, runs played. Goals grow with the level. A finished mission gives 100 XP and 50 coins and is swapped at the next run. XP also comes from distance (1 per 25 m). Level n needs 200 + 100(n−1) XP; each level pays 100 × n coins and adds +0.1 to the score multiplier (max ×3).

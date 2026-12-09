@@ -371,7 +371,9 @@ func _tier(d: float) -> int:
 		return 0
 	if d < 1500.0:
 		return 1
-	return 2
+	if d < 3500.0:
+		return 2
+	return 3 # only the hardest sections (tier 2), closer together
 
 func _make_section() -> void:
 	var nf := next_falls(cursor)
@@ -396,7 +398,9 @@ func _make_section() -> void:
 		sec = SECTIONS[1] # always open with the first ramp
 	sections_made += 1
 	# space rows out a little more as the river speeds up (same reaction time)
-	var stretch: float = lerp(1.0, 1.45, clamp(cursor / 3000.0, 0.0, 1.0))
+	# rows inside a section spread with the speed, so a forced lane switch is always possible (fair); it gets
+	# harder through shorter breathers between sections, harder sections and the speed itself (D-026)
+	var stretch: float = lerp(1.0, 1.65, clamp(cursor / 5000.0, 0.0, 1.0))
 	var flip := rng.randf() < 0.5 # mirror half of them
 	var end := 0.0
 	for row in sec.rows:
@@ -406,7 +410,8 @@ func _make_section() -> void:
 			s = s.reverse()
 		_place_row(d, s)
 		end = max(end, row[0] * stretch)
-	cursor += end + rng.randf_range(20.0, 28.0) * stretch
+	var gap: float = lerp(24.0, 15.0, clamp((cursor - 1000.0) / 4000.0, 0.0, 1.0)) # breathers shrink
+	cursor += end + rng.randf_range(gap - 4.0, gap + 4.0) * stretch
 	var coin_lane := -1
 	if rng.randf() < 0.5:
 		coin_lane = rng.randi_range(0, 2)

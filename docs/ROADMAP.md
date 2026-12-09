@@ -23,7 +23,7 @@ Work top to bottom. Tick boxes as you go and keep **Current status** up to date.
 - [x] Missions, 3 at a time, and a player level (0.11.0, D-025)
 - [ ] Near-miss and combo scoring; perfect-flip streaks
 - [ ] First-run tutorial in the first 20 s (jump, lane, dive, toot)
-- [ ] Difficulty pass: top speed, obstacle density, the croc rule
+- [x] Difficulty pass: top speed, obstacle density, the croc rule (0.12.0, D-026; tune on the phone)
 
 ## P2: Feel and juice
 - [x] Hero: capybara on a bamboo raft, riding motion (0.8.0, D-021)
@@ -32,7 +32,7 @@ Work top to bottom. Tick boxes as you go and keep **Current status** up to date.
 - [x] Obstacles: jump = low and wide, swerve = tall, dive = overhead; fitted to the lane, hits match the model; gates, columns, long walls, wreck, fallen tree; smaller coins (0.9.0, D-022), phone test pending
 - [ ] Scenery: river bends, varied banks, reeds/lilypads/driftwood, a stronger waterfall
 - [ ] SFX for every action (lane swish, dive gurgle, flip whoosh, coin pitch-up, croc snap); music that rises with speed
-- [ ] Haptics, hit-stop on bumps, boost and dive particles, croc tension cues
+- [ ] Haptics, hit-stop on bumps, boost and dive particles, croc tension cues (red edges + snapping croc done in 0.12.0)
 - [ ] UI pass: a theme, animated menus, a game-over screen built for "one more run"
 
 ## P3: The hero

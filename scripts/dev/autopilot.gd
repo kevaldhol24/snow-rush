@@ -3,10 +3,29 @@ extends RefCounted
 ## Dev bot for headless runs (--autotest): picks the cheapest lane ahead, toot-jumps low stuff, ducks under
 ## bridges and trunks, flips off ramps and waterfalls, lets go in time to land.
 
-func drive(g, _delta: float) -> bool:
+## --bot_skill=0..1 (default 1 = the perfect bot): below 1 it plays more like a person, to measure difficulty:
+## it looks less far ahead, rethinks its lane only every `react` seconds, and now and then misses a jump / dive
+## or a lane change (decided once per obstacle, seeded, so runs stay repeatable).
+var skill := clampf(float(DevFlags.value("--bot_skill=", "1.0")), 0.0, 1.0)
+var _rng := RandomNumberGenerator.new()
+var _think := 0.0
+
+func _missed(o: Dictionary) -> bool:
+	if skill >= 1.0:
+		return false
+	if not o.has("bot_miss"):
+		_rng.seed = int(o.d * 13.0) + int(float(o.get("x", 0.0)) * 7.0) + 1
+		o["bot_miss"] = _rng.randf() < (1.0 - skill) * 0.12
+	return o.bot_miss
+
+func drive(g, delta: float) -> bool:
 	var r: Raft = g.raft
 	var rv: River = g.river
-	var look: float = g.speed * 0.8 + 4.0
+	var look: float = g.speed * lerpf(0.45, 0.8, skill) + 4.0
+	_think -= delta
+	var rethink := _think <= 0.0
+	if rethink:
+		_think = lerpf(0.55, 0.0, skill)
 	var cost := [0.0, 0.0, 0.0]
 	var near := [999.0, 999.0, 999.0] # nearest obstacle per lane
 	var near_kind := ["", "", ""]
@@ -19,6 +38,8 @@ func drive(g, _delta: float) -> bool:
 			continue
 		if dd > look:
 			break
+		if _missed(o) and dd < g.speed * 0.5:
+			continue # didn't see this one coming
 		var lanes := []
 		for l in 3:
 			for sp in o.spans:
@@ -60,7 +81,7 @@ func drive(g, _delta: float) -> bool:
 		var nxt: int = r.lane + (1 if best > r.lane else -1)
 		if near[nxt] < 6.0 and near_kind[nxt] != "bridge":
 			best = r.lane # don't cut across something right in front of us
-	if best != r.lane and abs(r.x - r.lane_x(r.lane)) < 0.05:
+	if best != r.lane and abs(r.x - r.lane_x(r.lane)) < 0.05 and rethink:
 		r.move(1 if best > r.lane else -1)
 	# deal with what's right in front of us in our lane
 	var dd_l: float = near[r.lane]
