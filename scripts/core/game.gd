@@ -328,6 +328,15 @@ func _on_tap() -> void:
 func _on_jumped() -> void:
 	audio.play("whoosh", -10.0, randf_range(0.8, 0.95))
 
+## River bends (D-029): the curved world drifts sideways ahead, left and right. Two waves so the bends
+## vary in length and strength; straight for the last stretch before a waterfall so the lip is in view.
+const BEND_MAX := 0.0045 # sideways drift per m² ahead (was 0.0009): ~33 m at 100 m (fogged by then)
+func river_bend(d: float) -> float:
+	var b := sin(d / 190.0) * 0.72 + sin(d / 83.0 + 1.3) * 0.28
+	var nf := river.next_falls(d)
+	b *= smoothstep(25.0, 110.0, nf - d)
+	return b
+
 ## Beans: the toot rocket. Up over everything for a few seconds, fast, coins along the way; the croc falls back.
 const ROCKET_MUL := 1.5
 func _toot_rocket() -> void:
@@ -412,7 +421,9 @@ func _process(delta: float) -> void:
 		river.animate(t)
 	look.follow(cam.position)
 	if state == State.PLAY or state == State.MENU:
-		RenderingServer.global_shader_parameter_set("curve_side", sin(dist / 260.0) * 0.0009)
+		var bend := river_bend(dist)
+		RenderingServer.global_shader_parameter_set("curve_side", bend * BEND_MAX)
+		cam.bend = bend
 		look.update_biome(river, dist)
 	fx.speed_lines.emitting = state == State.PLAY and (speed > 24.0 or (not raft.grounded and raft.vy < -8.0))
 	if _slowmo > 0.0:

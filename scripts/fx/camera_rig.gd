@@ -18,6 +18,7 @@ var _look := Vector3.ZERO
 var _ready_once := false
 var menu_t := 0.0
 var _roll := 0.0
+var bend := 0.0 # the river's bend ahead, -1..1: the camera looks into it and leans a little
 
 func snap() -> void:
 	_ready_once = false
@@ -36,7 +37,7 @@ func follow(r: Raft, speed: float, dead: bool, delta: float) -> void:
 	back = lerpf(back, 4.6, tk)
 	up = lerpf(up, vy + 2.5, tk)
 	var want_pos := Vector3(r.x * lerpf(0.55, 1.0, tk), up, back)
-	var want_look := Vector3(r.x * lerpf(0.75, 1.0, tk), 1.1 + vy - 0.4 * clamp(r.y, 0.0, 3.0), -9.0)
+	var want_look := Vector3(r.x * lerpf(0.75, 1.0, tk) + bend * 0.9 * (1.0 - tk), 1.1 + vy - 0.4 * clamp(r.y, 0.0, 3.0), -9.0)
 	if not _ready_once:
 		_pos = want_pos
 		_look = want_look
@@ -48,7 +49,7 @@ func follow(r: Raft, speed: float, dead: bool, delta: float) -> void:
 	_boost_k = lerp(_boost_k, 1.0 if boost else 0.0, 1.0 - exp(-(10.0 if boost else 3.0) * delta))
 	fov = lerp(fov, 66.0 + clamp((speed - 15.0) * 0.35, 0.0, 7.0) + _kick * 6.0 + _boost_k * 14.0, 1.0 - exp(-6.0 * delta))
 	# a little roll into lane changes
-	_roll = lerp(_roll, clamp((r.lane_x(r.lane) - r.x) * 0.02, -0.05, 0.05), 1.0 - exp(-6.0 * delta))
+	_roll = lerp(_roll, clamp((r.lane_x(r.lane) - r.x) * 0.02, -0.05, 0.05) - bend * 0.035, 1.0 - exp(-6.0 * delta))
 	_apply(delta)
 
 func menu_orbit(r: Raft, delta: float, shop: bool) -> void:

@@ -309,9 +309,23 @@ func _far_feature(z: int, d: float, rng: RandomNumberGenerator) -> void:
 		_put("Env_Rock_Cliff_03", 0, d + 30.0, side * rng.randf_range(48.0, 60.0), 5.0 + r.level_at(d), rng.randf() * TAU, rng.randf_range(1.4, 2.0))
 
 ## Cliffs either side of a waterfall's lip, standing on the lower water.
+static var _mist: QuadMesh
+static func mist_mesh() -> QuadMesh:
+	if _mist == null:
+		_mist = QuadMesh.new()
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/falls_mist.gdshader")
+		_mist.material = m
+	return _mist
+
 func falls_feature(f: float, rng: RandomNumberGenerator) -> void:
+	# spray rising from the pool below the lip, higher than the lip so you see it coming (D-029)
+	var low: float = r.level_at(f + 6.0)
+	for i in 18:
+		var pos := Vector3(rng.randf_range(-River.HALF_W - 2.0, River.HALF_W + 2.0), low + rng.randf_range(1.0, River.FALLS_H + 1.5), -(f + rng.randf_range(1.5, 8.0)))
+		r.batch.add_basis("mist", mist_mesh(), f + 5.0, pos, Basis.IDENTITY.scaled(Vector3.ONE * rng.randf_range(5.0, 8.0)))
 	for side in [-1, 1]:
-		_put("Env_Rock_Cliff_02", 0, f + 2.0, side * (River.HALF_W + 4.5), r.level_at(f + 6.0) - 0.5, rng.randf_range(-0.4, 0.4) + (PI if side < 0 else 0.0), 1.0)
+		_put("Env_Rock_Cliff_02", 0, f + 2.0, side * (River.HALF_W + 4.5), low - 0.5, rng.randf_range(-0.4, 0.4) + (PI if side < 0 else 0.0), (River.FALLS_H + 1.0) / 8.0) # the cliff (8 m) stands taller than the drop
 		_put("Env_Rock_Spike_02", 0, f - 1.5, side * (River.HALF_W - 0.2), r.level_at(f - 2.0) - 0.4, rng.randf() * TAU, 0.7)
 
 # ------------------------------------------------------------------ obstacles
