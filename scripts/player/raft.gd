@@ -23,6 +23,7 @@ const BOOST_TIME := 1.4 # s of boost
 const GAS_REGEN := 6.0 # per second on the water
 const MAX_AIR_TOOTS := 2
 const SCALE := 0.75
+const ANIMAL_SCALE := 1.38 # the rider, in the body's space (was 1.2: too small seen from behind)
 const DUCK_TIME := 0.85 # a dive under the water
 const HEAD_UP := 1.35 # top of the animal above the water
 const HEAD_DUCK := -0.2 # under the water: clears anything overhead
@@ -59,6 +60,7 @@ var splash_fx: CPUParticles3D
 var bubble_fx: CPUParticles3D
 var wake_fx: CPUParticles3D
 var shadow: MeshInstance3D
+var seat_shadow: MeshInstance3D # a soft dark patch under the rider (no real shadows on Low)
 var voxel_donut: MeshInstance3D
 var low_donut: MeshInstance3D
 static var _low_animals := {}
@@ -162,6 +164,16 @@ func _build_raft() -> void:
 	shadow.material_override = m
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shadow)
+	seat_shadow = MeshInstance3D.new()
+	var sq := QuadMesh.new()
+	sq.size = Vector2(1.7, 1.7)
+	sq.orientation = PlaneMesh.FACE_Y
+	seat_shadow.mesh = sq
+	var sm2 := m.duplicate() as StandardMaterial3D
+	sm2.albedo_color = Color(0.05, 0.08, 0.02, 0.5)
+	seat_shadow.material_override = sm2
+	seat_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(seat_shadow)
 
 func _shadow_tex() -> Texture2D:
 	var g := Gradient.new()
@@ -194,7 +206,7 @@ func set_animal(id: String) -> void:
 			vm.mesh = ArtStyle.voxelize(merged, 20.0)
 			animal.add_child(vm)
 	animal.position.y = _animal_y
-	animal.scale = Vector3.ONE * 1.2
+	animal.scale = Vector3.ONE * ANIMAL_SCALE
 	animal.rotation.y = PI # the models face +z; we ride towards -z
 	body.add_child(animal)
 	if tex:
@@ -253,6 +265,8 @@ func set_raft(id: String) -> void:
 	_animal_y = 0.33 if bamboo else 0.06
 	if animal:
 		animal.position.y = _animal_y
+	seat_shadow.position.y = _animal_y + 0.03
+	seat_shadow.visible = bamboo # the donut's hole has its own deck
 	if low_donut:
 		low_donut.mesh = LowPolyStyle.bamboo_raft(d.icing, d.dough) if bamboo else LowPolyStyle.donut(d.icing, d.dough)
 	if voxel_donut:
@@ -633,7 +647,7 @@ func _sync() -> void:
 		if flipping:
 			sq *= 0.9
 		var w := 1.0 / sqrt(sq)
-		animal.scale = animal.scale.lerp(Vector3(w, sq, w) * 1.2, 0.35)
+		animal.scale = animal.scale.lerp(Vector3(w, sq, w) * ANIMAL_SCALE, 0.35)
 		var shake := 0.0
 		if toot_t > 0.0:
 			shake = sin(_t * 70.0) * 0.06 * toot_t / 0.35

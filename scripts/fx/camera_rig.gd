@@ -21,11 +21,11 @@ func snap() -> void:
 	_ready_once = false
 
 func follow(r: Raft, speed: float, dead: bool, delta: float) -> void:
-	var back: float = 7.2 + clamp((speed - 15.0) * 0.08, 0.0, 1.4)
+	var back: float = 6.5 + clamp((speed - 15.0) * 0.08, 0.0, 1.4) # a little closer than 7.2: the hero reads
 	# follow the raft's drawn height, but only partly how high it is above the water (so jumps don't
 	# yank the camera, and going over a waterfall the camera dives with it)
 	var vy: float = r.y + r.y_vis
-	var up: float = vy + 4.4 - 0.55 * clamp(r.y, 0.0, 3.0)
+	var up: float = vy + 4.0 - 0.55 * clamp(r.y, 0.0, 3.0)
 	if dead:
 		back += 2.5
 		up += 1.5

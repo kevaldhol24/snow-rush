@@ -23,6 +23,7 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 - Capybara: Meshy image → 3D → remesh 3k → texture, then `tools/bake_glb.py` bakes one colour per face (no texture, 352 KB), recolours the hat khaki. Replaces `tools/fit_glb.py`.
 - Bamboo raft in code (`LowPolyStyle.bamboo_raft`); rafts have a `kind`. Capybara + bamboo are the free starters; save v2 moves old default saves (pig + strawberry) onto them and keeps everything owned.
 - A rider whose model is missing falls back to the pig.
+- Keval: "the model looks good in Meshy but bad in the game" (pig and capybara). Cause: the sun is behind the chase camera, so the hero got flat front light, and the hero shader lifted the dark side to 55 %: facets vanished. Fix: modes 4/5 shade with a key light fixed to the camera (up-left) + a cool rim. Also: camera 7.2 → 6.5 m back, 4.4 → 4.0 up; rider ×1.15 (`Raft.ANIMAL_SCALE`); a soft contact patch under the rider; tutorial hints moved above the hero (they covered it).
 **Why:** the smooth painted pig clashed with the flat Synty world; jungle animal + jungle vehicle fits the setting and gives the shop a roster to sell.
 **How:** first bake converted colours to linear: Godot uses glTF vertex colours as they are, so the capybara came out red. Kept sRGB. Meshy's "Image" workspace URL is `/workspace?sidebar=image`.
 **Result / feedback:** bot seed 12 (fixed 60 fps) no script errors; screenshots menu + run. Keval also said the toot feels forced; Claude's view in D-021, undecided. Keval: "never always agree with what I say."

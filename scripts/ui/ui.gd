@@ -268,7 +268,7 @@ func _build_hud() -> void:
 	hint_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	hint_l.position = Vector2(-320, -330)
+	hint_l.position = Vector2(-320, -800) # above the hero, not over it
 	hint_l.size = Vector2(640, 200)
 	hud.add_child(hint_l)
 	stamp_l = _label("", 72, Color.WHITE, 14)
