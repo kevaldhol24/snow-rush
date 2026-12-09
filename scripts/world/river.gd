@@ -150,7 +150,7 @@ func _ready() -> void:
 		bed = MeshInstance3D.new()
 		var bm := PlaneMesh.new()
 		bm.size = pm.size
-		bm.subdivide_width = 16
+		bm.subdivide_width = 10
 		bm.subdivide_depth = 170
 		bed.mesh = bm
 		bed.material_override = bed_mat

@@ -71,7 +71,7 @@ void fragment() {
 	col = mix(col, vec3(0.3, 0.3, 0.28), big * step(0.72, h2));
 	// weed patches, greener in the deep
 	float weed = smoothstep(0.6, 0.75, vnoise(p * vec2(0.5, 0.25) + 31.0)) * smoothstep(0.2, 0.6, d);
-	col = mix(col, vec3(0.32, 0.55, 0.2) * (0.8 + 0.4 * vnoise(p * 4.0)), weed * 0.6);
+	col = mix(col, vec3(0.32, 0.55, 0.2) * (0.8 + 0.4 * h), weed * 0.6); // h: the pebble cell hash, a free variation
 	// caustics, stronger in the shallows
 	col += vec3(1.0, 0.97, 0.8) * caustic(p * 0.85) * mix(0.55, 0.2, d);
 	// what the water does to it: red goes first, so the shallows look cyan-tinted sand and the deep turns teal

@@ -21,7 +21,8 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 **Why:** Keval asked whether matching the pack's clear water with a visible bed would improve the look. Claude: yes, probably more than the obstacle pass; the opaque water read as a canal.
 **How:** first try left the bed grey-green and murky: the bed itself must carry the water colour (absorption tint), with the surface nearly clear. Grazing-angle opacity kept low, or the low chase camera sees no bed at all.
 **Result / feedback:** bot seed 12 unchanged, no errors. Screenshots before/after (run and menu). Phone fps not measured yet.
-**Next:** Keval's look and fps on the phone; bed props (Synty rocks, weeds) if it's a keeper.
+**Phone test (Keval):** "looks good", about 55+ fps on Low (was ~60). Trimmed the bed shader a little (one noise call, fewer vertices).
+**Next:** bed props (Synty rocks, weeds) only if fps allows; then the obstacle pass.
 
 ---
 
