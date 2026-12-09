@@ -35,7 +35,7 @@ const KINDS := {
 	"pillar": {"h": 99.0, "r": 0.95, "depth": 0.9, "jump": false}, # a ruin column
 	"ruinwall": {"h": 99.0, "r": 1.15, "depth": 2.6, "jump": false, "long": true},
 	"wreck": {"h": 99.0, "r": 2.55, "depth": 3.8, "jump": false, "long": true, "lanes": 2},
-	"gate": {"h": 99.0, "r": 0.0, "depth": 2.5, "jump": false, "long": true}, # rock tunnel
+	"gate": {"h": 99.0, "r": 0.0, "depth": 9.0, "jump": false, "long": true}, # rock tunnel
 }
 
 const CLASSIC_BIOMES := [
@@ -97,15 +97,15 @@ const SECTIONS := [
 	{"name": "turtle leap", "tier": 1, "jungle": true, "rows": [[0, "T.."], [10, "a.."], [14, ".BB"], [28, "..T"]]},
 	# jungle set pieces (ObstacleKit): P ruin column, K ruin wall along a lane (long), ZZ wreck over two lanes (long),
 	# a row with "#" = a rock tunnel: rock over the "#" lanes, an arch over the "." lane (ride through)
-	{"name": "the gate", "tier": 0, "jungle": true, "rows": [[0, ".c."], [16, "#.#"], [32, "r.r"], [32, ".a."]]},
+	{"name": "the gate", "tier": 0, "jungle": true, "rows": [[0, ".c."], [16, "#.#"], [16, ".c."], [36, "r.r"], [36, ".a."]]},
 	{"name": "columns", "tier": 0, "jungle": true, "rows": [[0, "P.P"], [0, ".c."], [20, ".P."], [20, "c.c"]]},
 	{"name": "wall lanes", "tier": 0, "jungle": true, "rows": [[0, "K.K"], [0, ".c."], [26, ".l."], [26, ".a."]]},
 	{"name": "shipwreck", "tier": 1, "jungle": true, "rows": [[0, "ZZ."], [0, "..c"], [30, ".ZZ"], [30, "c.."]]},
-	{"name": "side door", "tier": 1, "jungle": true, "rows": [[0, "c.."], [16, ".##"], [30, "..b"], [30, "c.."]]},
-	{"name": "two doors", "tier": 1, "jungle": true, "rows": [[0, "##."], [0, "..c"], [30, ".##"], [30, "c.."]]},
+	{"name": "side door", "tier": 1, "jungle": true, "rows": [[0, "c.."], [16, ".##"], [16, "c.."], [36, "..b"], [36, "c.."]]},
+	{"name": "two doors", "tier": 1, "jungle": true, "rows": [[0, "##."], [0, "..c"], [34, ".##"], [34, "c.."]]},
 	{"name": "wall weave", "tier": 1, "jungle": true, "rows": [[0, "K.."], [0, ".c."], [18, "..K"], [36, "K.."], [36, "..c"]]},
-	{"name": "ruins run", "tier": 2, "jungle": true, "rows": [[0, "#.#"], [12, ".l."], [12, ".a."], [26, "##."], [40, ".P."], [40, "c.c"]]},
-	{"name": "wreck and gate", "tier": 2, "jungle": true, "rows": [[0, "ZZ."], [0, "..c"], [24, "#.#"], [38, "P.P"], [38, ".c."]]},
+	{"name": "ruins run", "tier": 2, "jungle": true, "rows": [[0, "#.#"], [16, ".l."], [16, ".a."], [36, "##."], [56, ".P."], [56, "c.c"]]},
+	{"name": "wreck and gate", "tier": 2, "jungle": true, "rows": [[0, "ZZ."], [0, "..c"], [26, "#.#"], [46, "P.P"], [46, ".c."]]},
 	{"name": "barrel alley", "tier": 2, "jungle": true, "rows": [[0, "C.C"], [14, ".C."], [28, "C.C"], [28, ".c."]]},
 	{"name": "jungle mix", "tier": 2, "jungle": true, "rows": [[0, "W.b"], [14, ".D."], [30, "..C"], [30, "T.."], [44, "B.B"]]},
 ]
@@ -598,6 +598,15 @@ func _gate(pattern: String, d: float) -> void:
 		"dead": false, "y0": o.y, "over": false, "h": 99.0, "bottom": 0.0, "top": 0.0, "long": true, "spans": spans,
 		"pattern": pattern})
 	obstacles.sort_custom(func(a, b): return a.d < b.d)
+
+## True from just before a rock tunnel until the camera is out of it (the camera drops low inside).
+func tunnel_near(d: float) -> bool:
+	for o in obstacles:
+		if o.kind == "gate" and d > o.d - o.depth - 14.0 and d < o.d + o.depth + 7.0:
+			return true
+		if o.d > d + 40.0:
+			break
+	return false
 
 ## Dev (--showcase): one of each jungle obstacle at known distances after d0, for close-up checks.
 func showcase(d0: float) -> void:

@@ -129,7 +129,8 @@ static func wreck(v: int) -> Dictionary:
 	return r
 
 ## A rock tunnel (like Subway's): big rock bank to bank over the walled lanes ("#"), a rock arch over each
-## open lane (".") that you ride through. ~5 m deep. Base on the river bed, so nothing floats in the clear water.
+## open lane (".") that you ride through, 18 m long. Base on the river bed, so nothing floats in the clear water.
+const TUNNEL_LEN := 18.0 # metres along the river (River.KINDS.gate.depth = half of it)
 const BED := -1.4 # river bed under the middle (river_bed.gdshader: level - 0.15 - max_depth 1.2)
 static func gate(pattern: String) -> Dictionary:
 	var key := "tunnel_" + pattern
@@ -137,10 +138,10 @@ static func gate(pattern: String) -> Dictionary:
 		var parts := []
 		var arch := Jungle.mesh("Env_Rock_Arch_01", 0).get_aabb()
 		var cliff := Jungle.mesh("Env_Rock_Cliff_02", 0).get_aabb()
-		# arch: opening ~3.2 m wide, ~3.4 m high, 5 m deep
+		# arch stretched into a tube: opening ~3.2 m wide, ~5.5 m high (the chase camera rides in with you)
 		var ax := 0.24
-		var ay := 0.36
-		var az := 5.0 / arch.size.z
+		var ay := 0.58
+		var az := TUNNEL_LEN / 7.2 # the arch's roof is ~7.2 m of its 14.6 m depth; its feet are clipped below
 		for l in 3:
 			if pattern[l] != ".":
 				continue
@@ -164,14 +165,32 @@ static func gate(pattern: String) -> Dictionary:
 		for r: Vector2 in runs:
 			var w: float = r.y - r.x + 0.8 # a hair into the arch legs, so it reads as one rock
 			var sx := w / cliff.size.x
-			var sy := minf(sx, 5.2 / cliff.size.y)
-			var sz := 5.6 / cliff.size.z
+			var sy := 8.2 / cliff.size.y
+			var sz := (TUNNEL_LEN + 0.6) / cliff.size.z
 			var bs := Basis(Vector3.UP, PI * float(runs.find(r) % 2)).scaled(Vector3(sx, sy, sz))
 			var cc := bs * cliff.get_center()
 			var c: float = (r.x + r.y) * 0.5
 			parts.append(["Env_Rock_Cliff_02", 1.0, Transform3D(bs, Vector3(c - cc.x, BED - cliff.position.y * sy, -cc.z))])
-		_cache[key] = merged(key, parts)
+		_cache[key] = _clip_z(merged(key, parts), TUNNEL_LEN * 0.5 + 0.3)
 	return {"key": "ok_" + key, "mesh": _cache[key], "y": 0.0}
+
+## Squash anything past ±half along the river onto the end faces (the arch's feet run longer than its roof).
+static func _clip_z(m: ArrayMesh, half: float) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for i in m.get_surface_count():
+		var arr := m.surface_get_arrays(i)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for k in v.size():
+			v[k].z = clampf(v[k].z, -half, half)
+		arr[Mesh.ARRAY_VERTEX] = v
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mat := m.surface_get_material(i)
+		if mat is ShaderMaterial:
+			mat = mat.duplicate() # tunnel rock a shade darker: it reads as shade inside, and apart from the banks
+			var t: Color = mat.get_shader_parameter("tint") if mat.get_shader_parameter("tint") != null else Color.WHITE
+			mat.set_shader_parameter("tint", Color(t.r * 0.72, t.g * 0.7, t.b * 0.7, t.a))
+		out.surface_set_material(i, mat)
+	return out
 
 ## Dive: a whole canopy tree fallen across the river: root plate on one bank, crown on the other, the trunk
 ## spanning the water at the bridge's height (bottom 1.1, top 2.2). Stretched along the trunk so the crown lands

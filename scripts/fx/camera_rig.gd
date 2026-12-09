@@ -7,6 +7,8 @@ var _kick := 0.0
 
 ## A punch of field of view (perfect landings).
 var boost := false # the toot boost: the view widens
+var tunnel := false # riding through a rock tunnel: camera low, close and straight behind (no clipping the rock)
+var _tunnel_k := 0.0
 var _boost_k := 0.0
 
 func kick() -> void:
@@ -29,8 +31,12 @@ func follow(r: Raft, speed: float, dead: bool, delta: float) -> void:
 	if dead:
 		back += 2.5
 		up += 1.5
-	var want_pos := Vector3(r.x * 0.55, up, back)
-	var want_look := Vector3(r.x * 0.75, 1.1 + vy - 0.4 * clamp(r.y, 0.0, 3.0), -9.0)
+	_tunnel_k = move_toward(_tunnel_k, 1.0 if tunnel else 0.0, delta * 2.2)
+	var tk := smoothstep(0.0, 1.0, _tunnel_k)
+	back = lerpf(back, 4.6, tk)
+	up = lerpf(up, vy + 2.5, tk)
+	var want_pos := Vector3(r.x * lerpf(0.55, 1.0, tk), up, back)
+	var want_look := Vector3(r.x * lerpf(0.75, 1.0, tk), 1.1 + vy - 0.4 * clamp(r.y, 0.0, 3.0), -9.0)
 	if not _ready_once:
 		_pos = want_pos
 		_look = want_look

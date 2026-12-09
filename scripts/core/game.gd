@@ -350,6 +350,7 @@ func _process(delta: float) -> void:
 			cam.menu_orbit(raft, delta, ui.shop.visible)
 		State.PLAY:
 			_play_step(delta)
+			cam.tunnel = river.tunnel_near(dist)
 			cam.follow(raft, speed, false, delta)
 		State.DEAD:
 			_dead_step(delta)

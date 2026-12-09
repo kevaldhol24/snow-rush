@@ -27,6 +27,7 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 - Waterfall: the lip launch (6 m/s up) was a design choice for air time over the drop; now it only tips over (1.2 m/s) and falls. The water rushes and goes opaque over the last 10 m, the face and the pool are bright white water (the clear water showed the step as a grey band).
 - Forest: near trees 0.75 → 0.6, mid 0.6 → 0.48, overhangs 0.28 → 0.22 per step (about 20 % fewer; also ~25k fewer triangles in view).
 **Result:** bot seeds 12 and 3 (fixed 60 fps) alive at the cap, no script errors. Screenshots: tunnels, grounded rocks, waterfall lip, scenery.
+- Keval: "tunnels are still gates, I said a mid-long tunnel to go through." Tunnels are now 18 m long: the arch is stretched along the river by its roof (7.2 m of its 14.6 m depth; the longer feet are clipped to the ends), the rock beside it runs the full length, a shade darker. Opening 3.2 m × 5.5 m; the camera drops low (2.5 m), closer and straight behind while you're in one, so it never clips the rock. Sections spaced for the length. Bot seeds 12/3 alive at the cap, no errors.
 **Next:** Keval's phone test.
 
 ---
