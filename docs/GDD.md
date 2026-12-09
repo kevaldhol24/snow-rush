@@ -21,7 +21,7 @@ Keyboard: arrows / A D lanes, Space / ↑ / W jump (hold to flip), S dive, Shift
 - Speed starts at 15 m/s and eases towards 38 m/s (time constant 100 s: ~31 at 2 min, ~35 at 3); never above 42 even with power-ups (D-026). Obstacle rows spread with the speed so every forced lane switch stays possible; breathers between sections shrink from 1 km to 5 km, and past 3.5 km only the hardest sections come.
 - **Landing grades:** perfect (upright: score ×combo, short slow-mo), sloppy, belly flop (counts as a bump), big air.
 - **Bumps:** clipping an obstacle while changing lanes bounces you back and the croc closes in one step. A head-on hit ends the run. The croc bites after one bump more than the Helmet upgrade allows. Twelve seconds without a bump, or a toot rocket, and it drops back a step. When one more bump means the bite, the screen edges pulse red and the croc's head shows snapping behind the raft.
-- **Waterfalls** every few hundred metres: the river drops 7 m and the zone changes (Jungle River → Lost Ruins → Palm Jungle).
+- **Waterfalls** every few hundred metres: the river drops 7 m and the zone changes (Jungle River → Lost Ruins at sunset → Pirate Cove → Canyon Gorge, then round again; D-027).
 
 ## Obstacles (jungle)
 - **Jump:** fat bark log; barrel clusters; low rocks.

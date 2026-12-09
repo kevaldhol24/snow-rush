@@ -15,6 +15,21 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Four river zones (0.13.0)
+**Phase:** P2 visual polish · **Build:** PR preview release
+**What:** (D-027) zones change at each waterfall and now each look different.
+- Lost Ruins: low orange sun, warm haze, darker water.
+- Pirate Cove (new, replaces Palm Jungle): sand banks, palms leaning far over the water, driftwood, starfish, coconuts, torches; landmarks: dock, pirate shack, shipwrecks, whale skeleton, canoe; bright lagoon water.
+- Canyon Gorge (new): rock walls (Cliff_01 near, Cliff_02 behind) with vines down their faces, cool high light, deep teal water; landmarks: cave, rock spikes, monolith.
+- Overhanging trees per zone: big trees (jungle, ruins), leaning palms (cove), none (gorge).
+**Why:** Keval picked "Scenery variety" after the difficulty pass; sound comes last (big job).
+**How:** Cliff_03 (3.2k triangles) first pushed the gorge to 210k triangles; dropped from the layers and fewer mid cliffs → ~126k. Cove ~81k.
+**Result:** screenshots of all four zones; bot seed 12 alive at the cap, no script errors.
+**Feedback (Keval, phone):** "looks good"; in the gorge some edge rocks reach out over the river, in the air. Fixed: bank rocks and rock landmarks are pushed out until their whole footprint (any rotation) is on the bank, and sunk a little deeper.
+**Next:** Volcano Valley.
+
+---
+
 ## 2026-12-09: Difficulty and the croc (0.12.0)
 **Phase:** P1 gameplay · **Build:** PR preview release
 **What:** (D-026)
