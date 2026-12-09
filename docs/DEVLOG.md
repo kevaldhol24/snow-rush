@@ -15,6 +15,20 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: New pig, riding motion, chunkier donut (0.7.1)
+**Phase:** P2 visual polish · **Build:** CI APK from the PR
+**What:**
+- New pig rider made in Meshy (Nano Banana Pro concepts → image to 3D → remesh 5k triangles → texture, PBR off), replacing the Fart Rafting pig that looked like a pink block. `tools/fit_glb.py` stands it on y=0, scales it to 1.3 m and shrinks the texture to 1024 px (1.5 MB → 243 KB).
+- Textured animals skip the low-poly simplify path and use the jungle shader's new mode 5 (texture + the hero's wrapped light).
+- Riding motion: the animal leans against lane changes and springs back, looks into the turn, bobs a beat behind the raft.
+- Donut rebuilt: chunkier ring, icing as a raised layer with a lip and tapered drips, toasted dough under the icing, bigger sprinkles. All five icing colours more saturated; the starter strawberry is now hot pink so the pig reads against it.
+**Why:** Keval: "I don't like the obstacles, the main pig and raft, and the scenery needs a few changes." Polish before more P1 features; hero first.
+**How:** Meshy's text-to-3D page 404'd; used its image workspace, then image to 3D. Its CDN is blocked from the cloud, so Keval uploaded the GLB. Godot extracts the embedded texture to `pig_0.jpg` on import (committed). The bot run must use `--fixed-fps 60` to be deterministic.
+**Result / feedback:** bot seed 12 (jungle, fixed 60 fps) identical to before, no script errors. Screenshots: menu close-up and in-run from behind.
+**Next:** Keval's look at the APK; then the obstacle pass, then scenery.
+
+---
+
 ## 2026-12-09: Food power-ups and waterfall checkpoints (0.7.0)
 **Phase:** P1 core loop · **Build:** CI APK from the PR
 **What:**

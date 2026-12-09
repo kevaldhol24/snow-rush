@@ -15,6 +15,20 @@ static func material() -> ShaderMaterial:
 		_mat.set_shader_parameter("tint", Color(1.12, 1.12, 1.12))
 	return _mat
 
+static var _tex_mats := {}
+
+## A textured model (made in Meshy) lit like the hero: the jungle shader, texture mode, wrapped light.
+static func textured(tex: Texture2D) -> ShaderMaterial:
+	if not _tex_mats.has(tex):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/jungle.gdshader")
+		m.set_shader_parameter("mode", 5)
+		m.set_shader_parameter("tex", tex)
+		m.set_shader_parameter("saturation", 1.15)
+		m.set_shader_parameter("tint", Color(1.08, 1.08, 1.08))
+		_tex_mats[tex] = m
+	return _tex_mats[tex]
+
 ## A simpler version of `mesh` (about `ratio` of its triangles, via meshoptimizer), flat-shaded, colours kept.
 static func simplify(mesh: Mesh, ratio: float) -> ArrayMesh:
 	var out_tris := [] # [a, b, c, ca, cb, cc]
@@ -89,65 +103,128 @@ static func flat(tris: Array) -> ArrayMesh:
 		m.surface_set_material(0, material())
 	return m
 
-## The donut raft, low-poly: a chunky ring, icing on top with a few drips, dough under, a wooden deck in the hole,
-## chunky sprinkles. One mesh.
+## The donut raft, low-poly: a chunky ring of dough, a thick layer of icing on top (it stands proud of the dough,
+## with a lip, and drips down the outside), toasted dough under the icing, a wooden deck in the hole, chunky
+## sprinkles. One mesh.
 static func donut(icing: Color, dough: Color) -> ArrayMesh:
 	var tris := []
-	var rings := 14
-	var segs := 7
-	var R := 1.16
-	var r := 0.36
-	var pts := []
+	var rings := 18
+	var segs := 8
+	var R := 1.2 # ring radius
+	var r := 0.46 # tube radius
+	var t := 0.05 # icing thickness
+	var y0 := 0.42
+	var pts := [] # [i][j] point on the dough
+	var nrm := [] # [i][j] the tube's outward normal there
 	for i in rings:
 		var row := []
+		var nrow := []
 		for j in segs:
 			var a := TAU * i / rings
 			var b := TAU * j / segs
-			var rr := R + cos(b) * r
-			row.append(Vector3(cos(a) * rr, 0.4 + sin(b) * r, sin(a) * rr))
+			var radial := Vector3(cos(a), 0, sin(a))
+			var n := radial * cos(b) + Vector3.UP * sin(b)
+			row.append(radial * R + Vector3(0, y0, 0) + n * r)
+			nrow.append(n)
 		pts.append(row)
+		nrm.append(nrow)
+	# which quads are iced: the top half (drips are added after)
+	var iced := []
 	for i in rings:
+		var col := []
 		for j in segs:
-			var p00: Vector3 = pts[i][j]
-			var p10: Vector3 = pts[(i + 1) % rings][j]
-			var p11: Vector3 = pts[(i + 1) % rings][(j + 1) % segs]
-			var p01: Vector3 = pts[i][(j + 1) % segs]
-			# icing where the face is high enough; the edge wobbles round the ring (drips)
-			var drip := 0.36 + 0.07 * sin(TAU * i / rings * 5.0 + 0.6)
-			for tri in [[p00, p11, p10], [p00, p01, p11]]:
-				var cy: float = (tri[0].y + tri[1].y + tri[2].y) / 3.0
-				var col: Color = icing if cy > drip else dough
-				var mid: Vector3 = (tri[0] + tri[1] + tri[2]) / 3.0
-				var axis := Vector3(mid.x, 0, mid.z).normalized() * R + Vector3(0, 0.4, 0)
-				tris.append([tri[0], tri[1], tri[2], [col, col, col], mid - axis])
+			var bc := TAU * (j + 0.5) / segs
+			col.append(sin(bc) > 0.0)
+		iced.append(col)
+	var toasted := dough * Color(0.78, 0.68, 0.6)
+	var lip := icing * Color(0.82, 0.82, 0.82)
+	for i in rings:
+		var i1 := (i + 1) % rings
+		for j in segs:
+			var j1 := (j + 1) % segs
+			var on: bool = iced[i][j]
+			var k := t if on else 0.0
+			var p00: Vector3 = pts[i][j] + nrm[i][j] * k
+			var p10: Vector3 = pts[i1][j] + nrm[i1][j] * k
+			var p11: Vector3 = pts[i1][j1] + nrm[i1][j1] * k
+			var p01: Vector3 = pts[i][j1] + nrm[i][j1] * k
+			var c: Color = icing
+			if not on:
+				# dough: toasted just under the icing, paler below
+				c = toasted if iced[i][j1] or iced[i][(j + segs - 1) % segs] else dough
+			var mid := (p00 + p10 + p11 + p01) / 4.0
+			var axis := Vector3(mid.x, 0, mid.z).normalized() * R + Vector3(0, y0, 0)
+			tris.append([p00, p11, p10, [c, c, c], mid - axis])
+			tris.append([p00, p01, p11, [c, c, c], mid - axis])
+			if not on:
+				continue
+			# the icing's lip where it meets bare dough (the edge of its thickness)
+			for e in [[i, j, i1, j, i, j + segs - 1], [i, j1, i1, j1, i, j1], [i, j, i, j1, (i + rings - 1) % rings, j], [i1, j, i1, j1, i1, j]]:
+				var ni: int = e[4]
+				var nj: int = e[5] % segs
+				if iced[ni][nj]:
+					continue
+				var a0: Vector3 = pts[e[0]][e[1] % segs]
+				var a1: Vector3 = pts[e[2]][e[3] % segs]
+				var b0: Vector3 = a0 + nrm[e[0]][e[1] % segs] * t
+				var b1: Vector3 = a1 + nrm[e[2]][e[3] % segs] * t
+				var out: Vector3 = (a0 + a1) / 2.0 - mid
+				tris.append([a0, a1, b1, [lip, lip, lip], out])
+				tris.append([a0, b1, b0, [lip, lip, lip], out])
+	# drips: tapered tongues of icing down the outside here and there
+	var jd := segs - 1 # the quad just under the outer equator
+	for i in rings:
+		if (i * 7) % 5 != 0:
+			continue
+		var i1 := (i + 1) % rings
+		var u0: Vector3 = pts[i][0]
+		var u1: Vector3 = pts[i1][0]
+		var l0: Vector3 = pts[i][jd].lerp(pts[i1][jd], 0.3).lerp(u0.lerp(u1, 0.3), 0.2)
+		var l1: Vector3 = pts[i1][jd].lerp(pts[i][jd], 0.3).lerp(u1.lerp(u0, 0.3), 0.2)
+		var n: Vector3 = (nrm[i][jd] + nrm[i1][jd] + nrm[i][0] + nrm[i1][0]).normalized()
+		var o := n * t
+		var mid := (u0 + u1 + l0 + l1) / 4.0
+		tris.append([u0 + o, l1 + o, l0 + o, [icing, icing, icing], n])
+		tris.append([u0 + o, u1 + o, l1 + o, [icing, icing, icing], n])
+		for e in [[l0, l1], [u0, l0], [u1, l1]]:
+			var out: Vector3 = (e[0] + e[1]) / 2.0 - mid
+			tris.append([e[0], e[1], e[1] + o, [lip, lip, lip], out])
+			tris.append([e[0], e[1] + o, e[0] + o, [lip, lip, lip], out])
 	# deck: a low wooden disc in the hole
-	var wood := Color(0.62, 0.42, 0.22)
-	var ds := 9
+	var wood := Color(0.6, 0.38, 0.18)
+	var ds := 10
+	var dr := R - r + 0.06
 	for i in ds:
 		var a0 := TAU * i / ds
 		var a1 := TAU * (i + 1) / ds
-		var c := Vector3(0, 0.28, 0)
-		var p0 := Vector3(cos(a0) * 0.95, 0.28, sin(a0) * 0.95)
-		var p1 := Vector3(cos(a1) * 0.95, 0.28, sin(a1) * 0.95)
-		var shade := wood * (0.92 if i % 2 == 0 else 1.0)
+		var c := Vector3(0, 0.3, 0)
+		var p0 := Vector3(cos(a0) * dr, 0.3, sin(a0) * dr)
+		var p1 := Vector3(cos(a1) * dr, 0.3, sin(a1) * dr)
+		var shade := wood * (0.9 if i % 2 == 0 else 1.0)
+		shade.a = 1.0
 		tris.append([c, p1, p0, [shade, shade, shade], Vector3.UP])
-	# sprinkles: little bars on the icing
-	var cols := [Color(1, 1, 1), Color(1, 0.82, 0.25), Color(0.31, 0.76, 0.97), Color(0.49, 0.85, 0.34), Color(1, 0.42, 0.42)]
+	# sprinkles: chunky bars on the icing
+	var cols := [Color(1, 1, 1), Color(1, 0.8, 0.1), Color(0.15, 0.65, 1.0), Color(0.35, 0.85, 0.2), Color(1, 0.3, 0.3), Color(0.65, 0.4, 1.0)]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for k in 34:
+	for k in 40:
 		var a := rng.randf() * TAU
-		var rr := R + rng.randf_range(-0.18, 0.18)
-		var h := 0.4 + sqrt(max(0.0, r * r - pow(rr - R, 2))) + 0.005
-		var center := Vector3(cos(a) * rr, h, sin(a) * rr)
-		var dir := Vector3(cos(a + rng.randf_range(0, PI)), 0, sin(a + rng.randf_range(0, PI))).normalized() * 0.09
-		var side := Vector3(0, 1, 0).cross(dir).normalized() * 0.03
-		var up := Vector3(0, 0.045, 0)
+		var b := rng.randf_range(0.5, PI - 0.5)
+		var radial := Vector3(cos(a), 0, sin(a))
+		var n := radial * cos(b) + Vector3.UP * sin(b)
+		var center := radial * R + Vector3(0, y0, 0) + n * (r + t + 0.005)
+		var tang := Vector3(-sin(a), 0, cos(a))
+		var along := n.cross(tang).normalized()
+		var spin := rng.randf() * PI
+		var dir := (tang * cos(spin) + along * sin(spin)) * 0.11
+		var side := n.cross(dir).normalized() * 0.035
+		var up := n * 0.05
 		var col: Color = cols[rng.randi() % cols.size()]
 		var q := [center - dir - side, center + dir - side, center + dir + side, center - dir + side]
-		# top and two sides
+		# top and the four sides
 		for f in [[q[0] + up, q[1] + up, q[2] + up], [q[0] + up, q[2] + up, q[3] + up],
-				[q[0], q[1], q[1] + up], [q[0], q[1] + up, q[0] + up], [q[2], q[3], q[3] + up], [q[2], q[3] + up, q[2] + up]]:
+				[q[0], q[1], q[1] + up], [q[0], q[1] + up, q[0] + up], [q[2], q[3], q[3] + up], [q[2], q[3] + up, q[2] + up],
+				[q[1], q[2], q[2] + up], [q[1], q[2] + up, q[1] + up], [q[3], q[0], q[0] + up], [q[3], q[0] + up, q[3] + up]]:
 			var fm: Vector3 = (f[0] + f[1] + f[2]) / 3.0
 			tris.append([f[0], f[2], f[1], [col, col, col], fm - center])
 	return flat(tris)

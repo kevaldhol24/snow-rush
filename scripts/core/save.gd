@@ -18,11 +18,11 @@ const ANIMALS := [
 ]
 
 const RAFTS := [
-	{"id": "strawberry", "name": "Strawberry", "price": 0, "icing": Color(1.0, 0.55, 0.72), "dough": Color(0.93, 0.68, 0.38)},
-	{"id": "mint", "name": "Mint", "price": 400, "icing": Color(0.55, 0.95, 0.78), "dough": Color(0.93, 0.68, 0.38)},
-	{"id": "lemon", "name": "Lemon", "price": 900, "icing": Color(1.0, 0.92, 0.35), "dough": Color(0.93, 0.68, 0.38)},
-	{"id": "choc", "name": "Chocolate", "price": 1600, "icing": Color(0.42, 0.24, 0.14), "dough": Color(0.96, 0.76, 0.48)},
-	{"id": "blueberry", "name": "Blueberry", "price": 2600, "icing": Color(0.45, 0.55, 1.0), "dough": Color(0.93, 0.68, 0.38)},
+	{"id": "strawberry", "name": "Strawberry", "price": 0, "icing": Color(0.95, 0.22, 0.5), "dough": Color(0.88, 0.58, 0.28)},
+	{"id": "mint", "name": "Mint", "price": 400, "icing": Color(0.25, 0.88, 0.62), "dough": Color(0.88, 0.58, 0.28)},
+	{"id": "lemon", "name": "Lemon", "price": 900, "icing": Color(1.0, 0.85, 0.12), "dough": Color(0.88, 0.58, 0.28)},
+	{"id": "choc", "name": "Chocolate", "price": 1600, "icing": Color(0.36, 0.18, 0.08), "dough": Color(0.94, 0.7, 0.4)},
+	{"id": "blueberry", "name": "Blueberry", "price": 2600, "icing": Color(0.3, 0.42, 1.0), "dough": Color(0.88, 0.58, 0.28)},
 ]
 
 ## Stat upgrades: kept to four on purpose (everything else is cosmetic).

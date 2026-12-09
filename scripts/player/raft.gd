@@ -64,6 +64,9 @@ var low_donut: MeshInstance3D
 static var _low_animals := {}
 var _t := 0.0
 var _lane_prev_x := 0.0
+var _animal_y := 0.06
+var _sway := 0.0 # the animal's own lean, a spring that lags the raft's
+var _sway_v := 0.0
 
 func _ready() -> void:
 	tilt = Node3D.new()
@@ -176,7 +179,8 @@ func set_animal(id: String) -> void:
 		animal.queue_free()
 	var scene: PackedScene = load("res://assets/animals/%s.glb" % id)
 	animal = scene.instantiate()
-	if ArtStyle.style == 3:
+	var tex := _albedo_texture(animal)
+	if ArtStyle.style == 3 and tex == null:
 		# rebuild the model from blocks
 		var mis := animal.find_children("*", "MeshInstance3D", true, false)
 		if not mis.is_empty():
@@ -187,10 +191,17 @@ func set_animal(id: String) -> void:
 			var vm := MeshInstance3D.new()
 			vm.mesh = ArtStyle.voxelize(merged, 20.0)
 			animal.add_child(vm)
-	animal.position.y = 0.06
+	_animal_y = 0.3 if tex else 0.06 # the Meshy pig stands on the deck
+	animal.position.y = _animal_y
 	animal.scale = Vector3.ONE * 1.2
 	animal.rotation.y = PI # the models face +z; we ride towards -z
 	body.add_child(animal)
+	if tex:
+		# a textured model (made in Meshy): keep its mesh and texture, light it like the hero
+		for mi in animal.find_children("*", "MeshInstance3D", true, false):
+			if Jungle.available():
+				(mi as MeshInstance3D).material_override = LowPolyStyle.textured(tex)
+		return
 	if Jungle.available():
 		# low-poly, faceted, lit like the jungle; no outline
 		for mi in animal.find_children("*", "MeshInstance3D", true, false):
@@ -208,6 +219,16 @@ func set_animal(id: String) -> void:
 	ArtStyle.with_outline(mat)
 	for mi in animal.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat
+
+## The model's base-colour texture, if it has one (vertex-coloured models don't).
+func _albedo_texture(root: Node) -> Texture2D:
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		for sidx in m.get_surface_count():
+			var mat := m.surface_get_material(sidx) as BaseMaterial3D
+			if mat and mat.albedo_texture:
+				return mat.albedo_texture
+	return null
 
 ## All of a model's meshes in one, in the model's space (for the voxel style).
 func _merged(root: Node3D) -> ArrayMesh:
@@ -382,6 +403,8 @@ func reset() -> void:
 	land_t = 0.0
 	toot_t = 0.0
 	turn = 0.0
+	_sway = 0.0
+	_sway_v = 0.0
 	y_vis = 0.0
 	tilt.rotation = Vector3.ZERO
 	tilt.position.y = 0.55
@@ -606,4 +629,11 @@ func _sync() -> void:
 		var shake := 0.0
 		if toot_t > 0.0:
 			shake = sin(_t * 70.0) * 0.06 * toot_t / 0.35
-		animal.rotation = Vector3(-toot_t * 0.6 + shake, PI + shake * 0.5, 0)
+		# riding: the animal is thrown against a lane change and swings back past upright (a spring), looks
+		# into the turn, and bobs a beat behind the raft
+		var dts := minf(dt, 0.05)
+		_sway_v += ((lean * -0.9) - _sway) * 90.0 * dts - _sway_v * 9.0 * dts
+		_sway += _sway_v * dts
+		var hop := sin(_t * 3.1 - 0.9) * 0.05 if grounded and duck_k == 0.0 else 0.0
+		animal.position.y = _animal_y + hop
+		animal.rotation = Vector3(-toot_t * 0.6 + shake, PI + shake * 0.5 + turn * 0.4, _sway)

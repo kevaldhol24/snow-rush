@@ -4,6 +4,8 @@
 // mode 2: cut-out leaves only (grass, leaf clumps, tree cards).
 // mode 3: rock: the rock texture projected along the face's main axis (Synty's triplanar, one sample), with moss on
 //         faces looking up.
+// mode 4: the hero (raft, vertex-colour animals): vertex colour, wrapped light.
+// mode 5: a textured hero (the Meshy pig): its own texture, wrapped light.
 // Curved with the world, fogged, lit by the art style's light.
 shader_type spatial;
 render_mode world_vertex_coords, cull_disabled;
@@ -89,7 +91,7 @@ void light() {
 		// soft wrapped key light; shadows keep a little light so the shade reads as cool, not black
 		float ndl = dot(NORMAL, LIGHT);
 		float lit = smoothstep(-0.2, 0.6, ndl) * mix(0.12, 1.0, ATTENUATION);
-		if (mode == 4) {
+		if (mode == 4 || mode == 5) {
 			// the hero (raft and animal): wrapped light, so its shaded side still reads against the river
 			lit = mix(0.55, 1.0, clamp(ndl * 0.5 + 0.5, 0.0, 1.0)) * mix(0.6, 1.0, ATTENUATION);
 		}

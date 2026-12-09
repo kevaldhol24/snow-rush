@@ -6,6 +6,7 @@ Work top to bottom. Tick boxes as you go and keep **Current status** up to date.
 - Playable prototype (last hand build 0.5.2, code 12). Jungle look approved, about 60 fps on Low on Keval's Oppo Reno. Controls and a first obstacle set done.
 - **In progress: P0 (foundation).** Docs rewritten for Toot Run, `game.gd` split up, jungle builds automated in CI (needs the `ASSETS_TOKEN` secret).
 - **P1 in progress:** food power-ups and waterfall checkpoints done (0.7.0). Next: missions and player level, then scoring and the tutorial.
+- **Visual polish first (Keval, 9 Dec):** new Meshy pig, riding motion and a chunkier donut done (0.7.1). Next: obstacles (clear jump/swerve/dive shapes, bigger Synty models, smaller coins), then scenery (bends, varied banks, river clutter, a stronger waterfall).
 
 ## P0: Foundation
 - [x] Docs for Toot Run; snowboard docs archived (`docs/archive/snow-rush/`)
@@ -25,6 +26,9 @@ Work top to bottom. Tick boxes as you go and keep **Current status** up to date.
 - [ ] Difficulty pass: top speed, obstacle density, the croc rule
 
 ## P2: Feel and juice
+- [x] Hero: Meshy pig, riding motion, chunkier saturated donut (0.7.1)
+- [ ] Obstacles: jump = low and wide, swerve = tall, dive = overhead; Synty models ~30 % bigger; coins ~40 % smaller
+- [ ] Scenery: river bends, varied banks, reeds/lilypads/driftwood, a stronger waterfall
 - [ ] SFX for every action (lane swish, dive gurgle, flip whoosh, coin pitch-up, croc snap); music that rises with speed
 - [ ] Haptics, hit-stop on bumps, boost and dive particles, croc tension cues
 - [ ] UI pass: a theme, animated menus, a game-over screen built for "one more run"
