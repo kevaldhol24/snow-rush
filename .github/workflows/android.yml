@@ -1,7 +1,7 @@
 name: Build Toot Run (Android + web)
 
-# Every push to the working branch and every pull request: import, a headless bot run (smoke test), a debug APK.
-# Pushes to the working branch also publish the APK to the `toot-run-latest` release and the web build to gh-pages.
+# Every push to main and every pull request: import, a headless bot run (smoke test), a debug APK.
+# Pushes to main also publish the APK to the `toot-run-latest` release and the web build to gh-pages.
 #
 # The Synty jungle pack lives in the PRIVATE repo kevaldhol24/Game-assets. With the repo secret ASSETS_TOKEN
 # (a fine-grained token with read access to that repo's contents) CI builds the real jungle game; without it,
@@ -9,13 +9,13 @@ name: Build Toot Run (Android + web)
 
 on:
   push:
-    branches: [main, toot-runner]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 env:
   GODOT_VERSION: 4.3
-  PUBLISH_BRANCH: toot-runner
+  PUBLISH_BRANCH: main
   PACK_DIR: POLYGON_NatureBiomes_TropicalJungle_SourceFiles_v3
 
 permissions:

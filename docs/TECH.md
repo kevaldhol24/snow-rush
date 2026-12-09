@@ -44,11 +44,11 @@ godot --headless --path . --import
 The script copies the FBX models the scripts name (a quoted `"Env_…"`, `"Prop_…"`, `"Bld_…"`, `"Veh_…"`, `"FX_…"` or a `fbx/<name>.fbx` path), downscales textures to 512 px (the atlas to 1024) and writes `mats.json` from Synty's material list. **A new model only ships if its name appears as a literal in a script.**
 
 ## CI (`.github/workflows/android.yml`)
-On every push to the working branch and every pull request:
+On every push to `main` and every pull request:
 1. With the `ASSETS_TOKEN` secret: check out the jungle folder of `Game-assets`, run `prepare_jungle.py`. Without it: the classic fallback.
 2. Import, then a **smoke test**: the bot plays 300 s headless (seed 12); script errors fail the build.
 3. Export a debug APK signed with `ci/debug.keystore`. Version name from `VERSION`, version code 100 + run number. The jungle build leaves out `assets/nature/`.
-4. Pushes to the working branch (`PUBLISH_BRANCH`) also publish the APK to the `toot-run-latest` release and the web build to `gh-pages`.
+4. Pushes to `main` (`PUBLISH_BRANCH`) also publish the APK to the `toot-run-latest` release and the web build to `gh-pages`.
 
 **`ASSETS_TOKEN`:** a fine-grained personal access token with *Contents: read-only* on `kevaldhol24/Game-assets` only, saved as a repository secret of this repo.
 

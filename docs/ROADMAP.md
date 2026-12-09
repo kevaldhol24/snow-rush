@@ -13,7 +13,7 @@ Work top to bottom. Tick boxes as you go and keep **Current status** up to date.
 - [x] `tools/prepare_jungle.py` replaces the manual pack steps
 - [x] CI builds the jungle APK from the private asset repo, with a bot smoke test
 - [ ] Add the `ASSETS_TOKEN` secret (Keval) and check the first CI jungle APK on the phone
-- [ ] Repo name and main branch (decision pending: rename to `toot-run`, Toot Run on `main`)
+- [x] Repo renamed to `toot-run`, Toot Run on `main`, snowboard game on `snow-rush-archive`
 
 ## P1: Core loop (the fun test)
 - [ ] Food power-ups: chili (fire boost), cabbage (big toot shield), soda (fizzy double jump), beans (gas). Pickup models: the Generic pack's food, coconuts, bottles

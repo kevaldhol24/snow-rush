@@ -2,7 +2,7 @@
 
 **Toot Run** is a mobile (Android, portrait) endless river runner in **Godot 4.3** (GL Compatibility renderer), by KDIT Labs (Keval Dhol). An animal on a donut raft rides jungle rapids, jumps, dives, flips and toot-boosts away from a crocodile.
 
-This repo started as **Snow Rush**, a snowboarding runner. That game's docs are in `docs/archive/snow-rush/`; ignore them unless asked.
+This repo started as **Snow Rush**, a snowboarding runner. That game's code is on branch `snow-rush-archive` and its docs in `docs/archive/snow-rush/`; ignore them unless asked. Work on a branch off `main`.
 
 ## Read before doing anything
 1. `docs/ROADMAP.md`: current status and what's next. Update it as you work.

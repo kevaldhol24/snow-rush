@@ -25,7 +25,8 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 **Why:** Keval chose P0 (automated builds, cleanup) before new features. Every APK was an 8-step hand job, and the root docs still described Snow Rush.
 **How:** The bot run is deterministic per seed, so the refactor was checked by diffing its output: seeds 7 and 12 with the pack, seed 12 without, identical before and after. Screenshots before and after match.
 **Result / feedback:** —
-**Next:** Keval adds `ASSETS_TOKEN`; repo rename decision; then P1 (power-ups, checkpoints, missions).
+- Repo: renamed to `toot-run`; `main` is now Toot Run; the snowboard game is on branch `snow-rush-archive`. CI builds and publishes from `main`.
+**Next:** Keval adds `ASSETS_TOKEN`; then P1 (power-ups, checkpoints, missions).
 
 ---
 

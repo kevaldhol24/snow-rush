@@ -5,8 +5,8 @@ An endless river runner for Android, made in **Godot 4.3** by KDIT Labs. An anim
 > **Status:** playable prototype, version in [`VERSION`](VERSION). The jungle look, controls and a first obstacle set are done; the progression loop, power-ups, sound and juice are next. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Play
-- **Latest APK:** the `toot-run-latest` release on this repo (a debug build from the newest commit on the working branch).
-- **Browser:** the GitHub Pages site of this repo.
+- **Latest APK:** [the `toot-run-latest` release](https://github.com/kevaldhol24/toot-run/releases/tag/toot-run-latest) (a debug build from the newest commit on `main`).
+- **Browser:** https://kevaldhol24.github.io/toot-run/
 
 | Input | On the water | In the air |
 |---|---|---|
@@ -29,7 +29,7 @@ Keyboard: arrows / A D lanes, Space / ↑ / W jump (hold to flip), S dive, Shift
 | [docs/ASSETS.md](docs/ASSETS.md) | Asset sources and licences (register) |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log |
 | [docs/DEVLOG.md](docs/DEVLOG.md) | Per-session log: what, how, why |
-| [docs/archive/snow-rush/](docs/archive/snow-rush/) | The snowboard game this project started as |
+| [docs/archive/snow-rush/](docs/archive/snow-rush/) | The snowboard game this project started as (code on branch `snow-rush-archive`) |
 
 ## Build
 CI (`.github/workflows/android.yml`) builds a debug APK on every push and pull request, after a headless bot run. The Synty jungle pack is licensed and lives in a private repo; CI fetches it with the `ASSETS_TOKEN` secret. Without the pack the game falls back to its classic code-made biomes. Local builds: [docs/TECH.md](docs/TECH.md).
