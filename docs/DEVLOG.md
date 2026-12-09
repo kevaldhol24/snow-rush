@@ -15,6 +15,21 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Capybara on a bamboo raft (0.8.0)
+**Phase:** P2 visual polish · **Build:** CI APK from the PR
+**What:**
+- Keval on the 0.7.1 pig and donut: "not working… not looking good at all". The Meshy pig reverted to the old model (now a 300-coin unlock); the donut look stays for the donut rafts.
+- Concept sheet in Meshy (capybara/bamboo, monkey/log canoe, frog/lily pad, all low-poly): Keval picked the capybara (D-021).
+- Capybara: Meshy image → 3D → remesh 3k → texture, then `tools/bake_glb.py` bakes one colour per face (no texture, 352 KB), recolours the hat khaki. Replaces `tools/fit_glb.py`.
+- Bamboo raft in code (`LowPolyStyle.bamboo_raft`); rafts have a `kind`. Capybara + bamboo are the free starters; save v2 moves old default saves (pig + strawberry) onto them and keeps everything owned.
+- A rider whose model is missing falls back to the pig.
+**Why:** the smooth painted pig clashed with the flat Synty world; jungle animal + jungle vehicle fits the setting and gives the shop a roster to sell.
+**How:** first bake converted colours to linear: Godot uses glTF vertex colours as they are, so the capybara came out red. Kept sRGB. Meshy's "Image" workspace URL is `/workspace?sidebar=image`.
+**Result / feedback:** bot seed 12 (fixed 60 fps) no script errors; screenshots menu + run. Keval also said the toot feels forced; Claude's view in D-021, undecided. Keval: "never always agree with what I say."
+**Next:** Keval's look on the phone; then the monkey/frog roster or the obstacle pass.
+
+---
+
 ## 2026-12-09: New pig, riding motion, chunkier donut (0.7.1)
 **Phase:** P2 visual polish · **Build:** CI APK from the PR
 **What:**

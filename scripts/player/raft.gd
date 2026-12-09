@@ -64,7 +64,7 @@ var low_donut: MeshInstance3D
 static var _low_animals := {}
 var _t := 0.0
 var _lane_prev_x := 0.0
-var _animal_y := 0.06
+var _animal_y := 0.06 # the seat: on a donut's deck, or on top of the bamboo
 var _sway := 0.0 # the animal's own lean, a spring that lags the raft's
 var _sway_v := 0.0
 
@@ -193,7 +193,6 @@ func set_animal(id: String) -> void:
 			var vm := MeshInstance3D.new()
 			vm.mesh = ArtStyle.voxelize(merged, 20.0)
 			animal.add_child(vm)
-	_animal_y = 0.3 if tex else 0.06 # the Meshy pig stands on the deck
 	animal.position.y = _animal_y
 	animal.scale = Vector3.ONE * 1.2
 	animal.rotation.y = PI # the models face +z; we ride towards -z
@@ -209,7 +208,10 @@ func set_animal(id: String) -> void:
 		for mi in animal.find_children("*", "MeshInstance3D", true, false):
 			var key := "%s/%s" % [id, mi.name]
 			if not _low_animals.has(key):
-				_low_animals[key] = LowPolyStyle.simplify((mi as MeshInstance3D).mesh, 0.3)
+				# Fart Rafting models get simplified; ones made low-poly (Meshy, baked) are faceted as they are
+				var m: Mesh = (mi as MeshInstance3D).mesh
+				var low := m.get_faces().size() / 3 <= 4000
+				_low_animals[key] = LowPolyStyle.simplify(m, 1.0 if low else 0.3)
 			(mi as MeshInstance3D).mesh = _low_animals[key]
 			(mi as MeshInstance3D).material_override = null
 		return
@@ -248,6 +250,9 @@ func set_raft(id: String) -> void:
 	icing_mat.set_shader_parameter("icing", d.icing)
 	icing_mat.set_shader_parameter("dough", d.dough)
 	var bamboo: bool = d.get("kind", "donut") == "bamboo"
+	_animal_y = 0.33 if bamboo else 0.06
+	if animal:
+		animal.position.y = _animal_y
 	if low_donut:
 		low_donut.mesh = LowPolyStyle.bamboo_raft(d.icing, d.dough) if bamboo else LowPolyStyle.donut(d.icing, d.dough)
 	if voxel_donut:

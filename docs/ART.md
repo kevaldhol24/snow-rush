@@ -26,9 +26,10 @@ Blue: deep in the middle, sky-blue shallows with a sandy bed and caustics, foam 
 
 ## Raft and animals (`scripts/style/lowpoly.gd`)
 The Fart Rafting animal models, simplified to about 30 % with meshoptimizer, faceted, with wrapped light. The crocs are faceted the same way.
-- **The pig** (the default rider) is a Meshy model (image → 3D, remeshed to 5k triangles, base-colour texture only), fitted with `tools/fit_glb.py` (1.3 m tall, feet at 0, texture 1024 px). Textured animals keep their mesh and texture and use the jungle shader's mode 5 (texture + the hero's wrapped light); vertex-coloured ones still go through `LowPolyStyle.simplify`. Meshy prompts must never include Synty files or names.
+- **New riders (D-021):** Meshy image ("low-poly, flat-shaded" prompt) → image to 3D → remesh to 3k triangles → texture (PBR off) → `tools/bake_glb.py` (one colour per face from the texture, feet at 0, scaled; `--hat` recolours the top). Models of 4k triangles or fewer are faceted as they are; the old Fart Rafting ones are simplified to 30 %. The capybara (starter) is 1.2 m with a khaki hat. Meshy prompts must never include Synty files or names. (A textured model would use the jungle shader's mode 5, kept but unused.)
+- **Rafts:** `kind` in `Save.RAFTS` picks the mesh. The bamboo raft (starter, `LowPolyStyle.bamboo_raft`): seven poles with nodes, pale cut ends, rope lashings; the rider sits on top (y 0.33).
 - **Riding motion** (`Raft._sync`): the animal leans against a lane change and swings back past upright (a spring), looks into the turn, bobs a beat behind the raft; plus the existing squash/stretch, toot strain and flip tuck.
-- **The donut** (`LowPolyStyle.donut`): 18×8 faceted ring, tube 0.46; the icing is a separate layer 5 cm proud of the dough with a darker lip, tapered drips down the outside, toasted dough just under the icing, 40 chunky sprinkles. Icing colours are saturated (hot pink starter) so the pig reads against it and the raft reads against the water.
+- **The donut** (a late unlock, `LowPolyStyle.donut`): 18×8 faceted ring, tube 0.46; the icing is a separate layer 5 cm proud of the dough with a darker lip, tapered drips down the outside, toasted dough just under the icing, 40 chunky sprinkles. Icing colours are saturated (hot pink starter) so the pig reads against it and the raft reads against the water.
 
 ## Classic fallback
 Without the pack (forks, CI without the token): Pine Creek / Red Canyon / Jungle Falls with Quaternius models in a cartoon style. Keep it working, but don't polish it.

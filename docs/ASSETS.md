@@ -21,7 +21,7 @@ The snowboard game's asset shortlist is in `docs/archive/snow-rush/ASSETS_SHORTL
 | wind/whoosh/splash/powerup .wav | generated (Python) | own | KDIT Labs | SFX |
 | Coins, ramps, classic water and banks | procedural code | own | KDIT Labs | Toot Run |
 | 10 animals `assets/animals/*.glb` (Toot Run) | exported from Fart Rafting (kevaldhol24/TootRapids `src/world/Animals.ts`) | own | KDIT Labs | Toot Run riders |
-| Pig rider `assets/animals/pig.glb` (+ extracted `pig_0.jpg`) | made by KDIT Labs in Meshy (image → 3D from a Meshy-generated concept, 9 Dec 2026), fitted with `tools/fit_glb.py` | own; Meshy paid plan: the creator owns the output, commercial use allowed | KDIT Labs | Toot Run default rider (replaces the Fart Rafting pig) |
+| Capybara rider `assets/animals/capybara.glb` | made by KDIT Labs in Meshy (image → 3D from a Meshy-generated concept, 9 Dec 2026), baked with `tools/bake_glb.py` | own; Meshy paid plan: the creator owns the output, commercial use allowed | KDIT Labs | Toot Run starter rider |
 | toot-1..9, pop, splash, boost, boing, smash, fall, stall .mp3 (Toot Run) | freesound.org via TootRapids `public/CREDITS.txt` (kuchtaa, KataVlogsYT, Breviceps, Under7dude, ycbcr, oldedgar, Cheeseman2354, FlashTrauma, Laumark, swordofkings128, qubodup, reelworldstudio, egomassive, v0idation, LittleRainySeasons) | CC0 | see TootRapids CREDITS.txt | Toot Run SFX |
 | bump, pickup, click .mp3 (Toot Run) | Kenney via TootRapids | CC0 | Kenney | Toot Run SFX |
 | music-menu, music-rumble-1 .mp3 (Toot Run) | original music made for Fart Rafting | own | KDIT Labs | Toot Run music |

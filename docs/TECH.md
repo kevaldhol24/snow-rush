@@ -28,7 +28,7 @@ Godot 4.3, GDScript, GL Compatibility renderer (widest device support), portrait
 | `scripts/dev/dev_flags.gd`, `autopilot.gd`, `shots.gd` | Command-line flags, the bot, screenshots |
 | `shaders/` | `jungle*`, `river*`, `bank`, `water_decal`, `sun_shaft`; classic: `world`, `nature`, `hills`, `outline`, `donut` |
 | `tools/prepare_jungle.py` | Synty pack → `assets/jungle/` |
-| `tools/fit_glb.py` | Fit a Meshy GLB: height, feet at 0, yaw, texture size |
+| `tools/bake_glb.py` | Meshy GLB → flat per-face colours, fitted (height, feet at 0, yaw, hat recolour) |
 | `tools/gallery.gd`, `probe_*.gd`, `bb.gd` | Model line-ups and FBX probes |
 
 ## The Synty pack
