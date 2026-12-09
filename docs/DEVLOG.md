@@ -15,6 +15,17 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Clear river water (prototype)
+**Phase:** P2 visual polish · **Build:** PR preview release
+**What:** see-through river like the Synty pack's: a river bed mesh (`river_bed.gdshader`: sand, pebbles, stones, weeds, caustics, depth-tinted) under a thin, alpha-blended surface. See `docs/ART.md` (Clear water).
+**Why:** Keval asked whether matching the pack's clear water with a visible bed would improve the look. Claude: yes, probably more than the obstacle pass; the opaque water read as a canal.
+**How:** first try left the bed grey-green and murky: the bed itself must carry the water colour (absorption tint), with the surface nearly clear. Grazing-angle opacity kept low, or the low chase camera sees no bed at all.
+**Result / feedback:** bot seed 12 unchanged, no errors. Screenshots before/after (run and menu). Phone fps not measured yet.
+**Phone test (Keval):** "looks good", about 55+ fps on Low (was ~60). Trimmed the bed shader a little (one noise call, fewer vertices).
+**Next:** bed props (Synty rocks, weeds) only if fps allows; then the obstacle pass.
+
+---
+
 ## 2026-12-09: Capybara on a bamboo raft (0.8.0)
 **Phase:** P2 visual polish · **Build:** CI APK from the PR
 **What:**

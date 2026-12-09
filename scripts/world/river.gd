@@ -94,6 +94,8 @@ const SECTIONS := [
 var water: MeshInstance3D
 var banks: Array = []
 var water_mat: ShaderMaterial
+var bed: MeshInstance3D
+var bed_mat: ShaderMaterial
 var bank_mat: ShaderMaterial
 var pool: Pool
 var rng := RandomNumberGenerator.new()
@@ -140,6 +142,22 @@ func _ready() -> void:
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	water.extra_cull_margin = 60.0
 	add_child(water)
+	if jungle:
+		# clear water: a bed under the see-through surface (river_bed.gdshader)
+		bed_mat = ShaderMaterial.new()
+		bed_mat.shader = preload("res://shaders/river_bed.gdshader")
+		bed_mat.set_shader_parameter("half_width", HALF_W)
+		bed = MeshInstance3D.new()
+		var bm := PlaneMesh.new()
+		bm.size = pm.size
+		bm.subdivide_width = 10
+		bm.subdivide_depth = 170
+		bed.mesh = bm
+		bed.material_override = bed_mat
+		bed.position = water.position
+		bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bed.extra_cull_margin = 60.0
+		add_child(bed)
 	bank_mat = ShaderMaterial.new()
 	bank_mat.shader = preload("res://shaders/bank.gdshader")
 	bank_mat.set_shader_parameter("water_edge", HALF_W)
@@ -250,6 +268,8 @@ func push_globals(dist: float) -> void:
 	# keep the water's and banks' vertices fixed to the world (not to the camera), so a waterfall lip always
 	# falls on the same vertices instead of jittering between them as the river scrolls
 	water.position.z = -105.0 + fposmod(dist, 260.0 / 170.0)
+	if bed:
+		bed.position.z = water.position.z
 	for b in banks:
 		b.position.z = fposmod(dist, 2.0)
 	var near := []

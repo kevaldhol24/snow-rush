@@ -32,6 +32,9 @@ The Fart Rafting animal models, simplified to about 30 % with meshoptimizer, fac
 - **Riding motion** (`Raft._sync`): the animal leans against a lane change and swings back past upright (a spring), looks into the turn, bobs a beat behind the raft; plus the existing squash/stretch, toot strain and flip tuck.
 - **The donut** (a late unlock, `LowPolyStyle.donut`): 18×8 faceted ring, tube 0.46; the icing is a separate layer 5 cm proud of the dough with a darker lip, tapered drips down the outside, toasted dough just under the icing, 40 chunky sprinkles. Icing colours are saturated (hot pink starter) so the pig reads against it and the raft reads against the water.
 
+## Clear water (jungle look)
+The river is see-through, like the Synty pack's water: `river_bed.gdshader` draws a bed under the surface (sand, pebbles, sparse dark stones, weed patches, moving caustics), shallow at the banks and up to 1.2 m deep in the middle and in pools. The bed does the colour: red is absorbed first, so shallows are cyan-tinted sand and the deep turns teal. The surface (`river.gdshader`, `clear_water`) is a thin tint (alpha 0.06 shallow to 0.38 deep), with streaks, foam and glints opaque, and turns solid far away and at grazing angles. No depth texture, no refraction (too dear on phones). Cost: one extra unshaded plane plus one alpha-blended layer over the river.
+
 ## Classic fallback
 Without the pack (forks, CI without the token): Pine Creek / Red Canyon / Jungle Falls with Quaternius models in a cartoon style. Keep it working, but don't polish it.
 
