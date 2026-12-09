@@ -1,6 +1,6 @@
 // Toot Run river: stylized water flowing towards the camera. Stepped at waterfalls, curved with the world.
 shader_type spatial;
-render_mode world_vertex_coords, diffuse_lambert, specular_schlick_ggx, cull_disabled;
+render_mode world_vertex_coords, diffuse_lambert, specular_schlick_ggx, cull_disabled, blend_mix, depth_draw_never;
 
 global uniform vec4 fog_color : source_color;
 global uniform float fog_start;
@@ -18,6 +18,7 @@ uniform vec3 foam_col : source_color = vec3(0.93, 0.98, 1.0);
 uniform vec3 deep_b : source_color = vec3(0.04, 0.42, 0.58);
 uniform vec3 shallow_b : source_color = vec3(0.16, 0.72, 0.78);
 uniform float pal_d = 1e9;
+uniform bool clear_water = true; // jungle: see-through, over river_bed.gdshader
 
 varying vec3 v_flat; // before curving, for patterns
 varying float v_drop; // how steep the water is here (waterfalls)
@@ -44,7 +45,7 @@ float caustic(vec2 q) {
 	return pow(1.0 - clamp(v, 0.0, 1.0), 5.0);
 }
 
-vec3 jungle_water(vec2 p, float foam_in) {
+vec4 jungle_water(vec2 p, float foam_in) {
 	float ax = abs(v_flat.x);
 	float shore = smoothstep(half_width - 3.6, half_width - 0.2, ax); // 1 at the banks
 	float pool = vnoise(p * vec2(0.12, 0.035));
@@ -59,12 +60,19 @@ vec3 jungle_water(vec2 p, float foam_in) {
 	vec3 sc = mix(shallow, shallow_b, k);
 	vec3 shallow_c = bed * sc * 0.9 + vec3(1.0, 0.98, 0.85) * c * 0.35;
 	vec3 col = mix(shallow_c, dc, smoothstep(0.05, 0.85, depth));
+	// clear water: the bed (its own mesh) shows through; the surface is a teal tint, thin in the shallows
+	float alpha = 1.0;
+	if (clear_water) {
+		col = mix(sc * 0.85, dc, smoothstep(0.0, 0.9, depth));
+		alpha = mix(0.06, 0.38, smoothstep(0.2, 1.0, depth));
+	}
 	// rapids: streaks moving towards the camera, faster in the middle
 	vec2 q = p + vec2(0.0, -TIME * mix(9.0, 6.0, shore));
 	float s1 = vnoise(q * vec2(1.2, 0.3));
 	float s2 = vnoise(q * vec2(2.6, 0.7) + 13.0);
 	float streak = smoothstep(0.62, 0.8, s1 * 0.7 + s2 * 0.4) * 0.8;
 	col = mix(col, mix(col * 1.5, vec3(0.85, 0.97, 1.0), 0.35), streak * (0.35 + depth * 0.3));
+	alpha = mix(alpha, 0.9, streak * 0.45);
 	// a lighter band of the surface catching the sky, broken up
 	col += vec3(0.08, 0.12, 0.12) * smoothstep(0.55, 0.75, vnoise(q * vec2(0.4, 0.06))) * depth;
 	// soft white water: at the banks, over the drops, and the noise foam
@@ -72,13 +80,15 @@ vec3 jungle_water(vec2 p, float foam_in) {
 	float edge = smoothstep(half_width - 1.1, half_width - 0.1, ax) * smoothstep(0.3, 0.65, churn);
 	float f = max(max(edge, foam_in * 0.45), v_drop * 0.9);
 	col = mix(col, vec3(0.95, 0.99, 1.0), smoothstep(0.35, 0.6, f));
+	alpha = mix(alpha, 1.0, smoothstep(0.35, 0.6, f));
 	// sun glints
 	vec2 g = p * vec2(1.4, 0.7) + vec2(0.0, -TIME * 4.0);
 	vec2 cell = floor(g);
 	float h = hash(cell + floor(TIME * 3.0));
 	float sp = step(0.9, h) * smoothstep(0.2, 0.0, length(fract(g) - 0.5)) * depth;
 	col += vec3(1.0, 0.95, 0.8) * sp * 0.3;
-	return col;
+	alpha = max(alpha, sp * 0.6);
+	return vec4(col, alpha);
 }
 
 void vertex() {
@@ -114,8 +124,11 @@ void fragment() {
 	if (art_style == 2 || art_style == 3) {
 		foam = step(0.45, foam); // crisp foam
 	}
+	float alpha = 1.0;
 	if (jungle_look == 1) {
-		col = jungle_water(p, foam);
+		vec4 jw = jungle_water(p, foam);
+		col = jw.rgb;
+		alpha = jw.a;
 		foam = 0.0;
 	} else if (art_style == 4) {
 		// brighter, cleaner blues, a gloss band and soft rounded foam with a blue shadow under it
@@ -143,6 +156,10 @@ void fragment() {
 	}
 	float dist = length(VERTEX);
 	float f = smoothstep(fog_start, fog_end, dist);
+	// far away and at grazing angles water reads as a surface, not glass
+	float grazing = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	alpha = mix(alpha, 1.0, max(smoothstep(30.0, 75.0, dist), grazing * 0.25));
+	ALPHA = alpha;
 	ALBEDO = col * (1.0 - f);
 	vec3 fc = fog_color.rgb;
 	if (jungle_look == 1) {
