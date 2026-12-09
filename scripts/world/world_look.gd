@@ -8,6 +8,8 @@ var sun: DirectionalLight3D
 var sky_mat: ProceduralSkyMaterial
 var jsky: ShaderMaterial # the jungle look's painted sky (null in the classic look)
 var hills: MeshInstance3D
+var volcano: MeshInstance3D # Volcano Valley's backdrop: follows the camera like the sky, so it's always on the skyline
+var volcano_mat: StandardMaterial3D
 var hills_mat: ShaderMaterial
 
 func _ready() -> void:
@@ -60,6 +62,18 @@ func _ready() -> void:
 	add_child(hills)
 	if jsky:
 		hills.visible = false # the jungle closes in; distance is haze, not hills
+		volcano = MeshInstance3D.new()
+		volcano.mesh = Jungle.mesh("Env_Volcano_01", 0)
+		volcano_mat = StandardMaterial3D.new()
+		volcano_mat.disable_fog = true
+		volcano_mat.roughness = 1.0
+		volcano.material_override = volcano_mat
+		volcano.scale = Vector3.ONE * 4.6
+		volcano.rotation.y = 0.6
+		volcano.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		volcano.extra_cull_margin = 200.0
+		volcano.visible = false
+		add_child(volcano)
 
 func is_jungle() -> bool:
 	return jsky != null
@@ -72,6 +86,8 @@ func apply_quality(hi: bool) -> void:
 ## The hills ring stays centred on the camera.
 func follow(cam_pos: Vector3) -> void:
 	hills.position = Vector3(cam_pos.x, cam_pos.y - 6.0, cam_pos.z)
+	if volcano:
+		volcano.position = Vector3(cam_pos.x - 20.0, cam_pos.y - 14.0, cam_pos.z - 160.0)
 
 ## The classic style tests (--style=toy|cel|cartoon).
 func _apply_art_style() -> void:
@@ -160,3 +176,8 @@ func apply_biome_mix(a: int, b: int, t: float) -> void:
 	if jsky:
 		hc = fog.lerp(hc, 0.35) # far hills only as a haze silhouette
 	hills_mat.set_shader_parameter("hill_col", hc)
+	if volcano:
+		# fades in and out with the valley (the zone named VOLCANO VALLEY), hazed towards the fog colour
+		var k := (t if A.name == "VOLCANO VALLEY" else 0.0) + (1.0 - t if B.name == "VOLCANO VALLEY" else 0.0)
+		volcano.visible = k > 0.01
+		volcano_mat.albedo_color = fog.lerp(Color(0.3, 0.17, 0.17), 0.65 * k)

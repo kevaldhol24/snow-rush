@@ -35,6 +35,12 @@ const ZONES := [
 		"stone_a": Color(0.46, 0.44, 0.42), "stone_b": Color(0.58, 0.56, 0.52),
 		"fog": Color(0.66, 0.74, 0.78), "sky": Color(0.2, 0.42, 0.66), "hills": Color(0.36, 0.42, 0.46),
 		"sun": Color(0.86, 0.9, 1.0), "sun_e": 1.6, "sun_rot": Vector3(-55, 190, 0), "amb": Color(0.5, 0.56, 0.62)},
+	{"name": "VOLCANO VALLEY", "rocks": "jungle", "rock_tex": "Rocks_Dark_Green.png", # dusk under a smoking volcano
+		"deep": Color(0.03, 0.2, 0.26), "shallow": Color(0.5, 0.66, 0.62),
+		"grass_a": Color(0.2, 0.18, 0.1), "grass_b": Color(0.28, 0.24, 0.12), "dirt": Color(0.32, 0.22, 0.18),
+		"stone_a": Color(0.32, 0.28, 0.27), "stone_b": Color(0.42, 0.37, 0.35),
+		"fog": Color(0.78, 0.46, 0.36), "sky": Color(0.34, 0.16, 0.3), "hills": Color(0.36, 0.2, 0.22),
+		"sun": Color(1.0, 0.52, 0.3), "sun_e": 1.9, "sun_rot": Vector3(-10, 160, 0), "amb": Color(0.56, 0.38, 0.38)},
 ]
 
 # Scenery per zone and layer: [model names, LOD, weight, scale range, lean (radians, towards the water)].
@@ -100,6 +106,17 @@ const SCENERY := [
 		"far": [[["Env_Rock_Cliff_02"], 0, 1.0, [1.8, 2.6]], [CARDS, 3, 2, [0.8, 1.2]]], # not Cliff_03: 3.2k triangles
 		"overhang": "none",
 	},
+	{ # volcano valley: dark rock, red-flowering trees, torches; the volcano always on the skyline
+		"edge": [[ROCK_S, 0, 3, [0.4, 0.9]], [["Env_Rock_Pile_01", "Env_Rock_Pile_02"], 0, 1.0, [0.4, 0.7]],
+			[GRASS, 1, 1.5, [0.8, 1.2]], [["Env_Ground_Cover_01", "Env_Ground_Cover_03"], 1, 1.0, [0.9, 1.3]]],
+		"near": [[RED, 1, 2.0, [1.2, 1.7], 0.05], [["Env_Rock_Cliff_01"], 0, 1.6, [0.9, 1.3]],
+			[["Env_Rock_Spike_01", "Env_Rock_Spike_02"], 0, 1.5, [0.8, 1.3]], [["Prop_Tiki_Torch_02", "Prop_Tiki_Torch_03"], 0, 0.6, [1.2, 1.5]],
+			[FERN, 1, 1.0, [1.0, 1.4]]],
+		"mid": [[["Env_Tree_Pohutukawa_01", "Env_Tree_Pohutukawa_02"], 2, 2.0, [1.2, 1.6], 0.0], [["Env_Rock_Cliff_02"], 0, 1.2, [1.2, 1.6]],
+			[CARDS, 3, 2.0, [1.1, 1.4], 0.0]],
+		"far": [[CARDS, 3, 4, [0.8, 1.2]], [["Env_Tree_Pohutukawa_01", "Env_Tree_Pohutukawa_02"], 2, 1.0, [1.2, 1.6]]],
+		"overhang": "none",
+	},
 ]
 
 # models that cast shadows (big, close to the water)
@@ -124,6 +141,8 @@ const LANDMARKS := [
 		["Prop_ShipWreck_02", 0, 0.8, 7.0], ["Prop_Whale_Skeleton_01", 0, 0.8, 6.0], ["Veh_Outrigger_Canoe_01", 0, 1.0, 2.5]],
 	[["Env_Rock_Cave_01", 0, 1.0, 9.0], ["Env_Rock_Spikes_02", 0, 0.9, 10.0], ["Env_Rock_Cliff_03", 0, 1.3, 9.0],
 		["Env_Monolith_01", 0, 0.8, 8.0]],
+	[["Env_Monolith_01", 0, 0.9, 8.0], ["Env_Monolith_02", 0, 0.8, 12.0], ["Env_Rock_Spikes_01", 0, 0.9, 10.0],
+		["Env_Rock_Spikes_02", 0, 0.8, 12.0]],
 ]
 
 var next_landmark := 60.0
@@ -282,7 +301,9 @@ func _landmark(z: int, d: float, rng: RandomNumberGenerator) -> void:
 ## Far scenery: a volcano or a cliff wall beyond the jungle.
 func _far_feature(z: int, d: float, rng: RandomNumberGenerator) -> void:
 	var side := -1 if rng.randf() < 0.5 else 1
-	if z != 1 and z != 3 and rng.randf() < 0.55:
+	if z == 4:
+		pass # the valley's volcano is a backdrop (WorldLook.volcano): one far off one would be lost in the fog
+	elif z != 1 and z != 3 and rng.randf() < 0.55:
 		_put("Env_Volcano_01", 0, d + 60.0, side * rng.randf_range(70.0, 95.0), 2.0 + r.level_at(d), rng.randf() * TAU, rng.randf_range(2.2, 3.0))
 	else:
 		_put("Env_Rock_Cliff_03", 0, d + 30.0, side * rng.randf_range(48.0, 60.0), 5.0 + r.level_at(d), rng.randf() * TAU, rng.randf_range(1.4, 2.0))
