@@ -1,28 +1,26 @@
 # CLAUDE.md: start here
 
-> **Branch `toot-runner`:** this branch is a different game, **Toot Run** (endless river runner with Fart Rafting's animals). Read `docs/TOOT_RUN.md` first. The snowboard notes below are about `main`.
+**Toot Run** is a mobile (Android, portrait) endless river runner in **Godot 4.3** (GL Compatibility renderer), by KDIT Labs (Keval Dhol). An animal on a donut raft rides jungle rapids, jumps, dives, flips and toot-boosts away from a crocodile.
 
-Snow Rush is a mobile (Android) endless downhill **free-carve snowboarding** game in **Godot 4.3**, for KDIT Labs (Keval Dhol).
-
-## ⚠️ Work in progress
-Phase 1 is done and merged into `main`. **Phase 2 (look-dev)** happens on branch **`phase-2-wip`** (merged only after Keval approves the build). Run `git checkout phase-2-wip` if it exists, then read the top entry of `docs/DEVLOG.md`.
+This repo started as **Snow Rush**, a snowboarding runner. That game's code is on branch `snow-rush-archive` and its docs in `docs/archive/snow-rush/`; ignore them unless asked. Work on a branch off `main`.
 
 ## Read before doing anything
-1. `docs/ROADMAP.md`: **Current status** + which phase/tasks are next. Update it as you work.
-2. `docs/DECISIONS.md`: what's decided and why. Don't silently reverse decisions; add a new entry instead.
-3. `docs/DEVLOG.md`: what was done in past sessions, how and why (newest first).
-4. `docs/GDD.md` (game design), `docs/ART_DIRECTION.md` (visual target), `docs/TECH.md` (architecture, **cloud setup commands**, testing), `docs/ASSETS.md` (sources, licences, register).
+1. `docs/ROADMAP.md`: current status and what's next. Update it as you work.
+2. Top entries of `docs/DEVLOG.md` (newest first): what past sessions did and Keval's feedback.
+3. `docs/DECISIONS.md`: what's decided and why. Don't silently reverse a decision; add a new entry.
+4. As needed: `docs/GDD.md` (design), `docs/ART.md` (look, perf budget), `docs/TECH.md` (code map, build, tests), `docs/ASSETS.md` (licences).
 
 ## How we work with Keval
-- Keval playtests on his phone (Oppo Reno 16c) and gives feedback. Claude does design, code, art pipeline and testing.
-- He communicates tersely and wants direct, honest answers with no hype. Push back with reasons when needed.
-- **Discuss before big changes.** Work in phases. Each phase ends with a debug APK sent to him, plus screenshots.
-- Visual quality matters as much as gameplay (D-010).
+- Keval playtests on his phone (Oppo Reno) and gives feedback. Claude does design, code, art pipeline and testing.
+- He's terse and wants direct, honest answers with no hype. Push back with reasons when needed.
+- Discuss before big changes. Each milestone ends with an APK on his phone.
 
 ## Ground rules
-- **Log every task/session in `docs/DEVLOG.md`** (newest on top, use the template there): what, why, how, result/feedback, next. Add the entry in the same commit as the work (or right after), and include Keval's feedback when he gives it.
-- Keep the game runnable after every commit. Commit in small, descriptive steps. Push to `main` (CI builds the APK).
-- Every third-party asset → `docs/ASSETS.md` register (licence!). Raw packs in `assets/third_party/` (not exported).
-- Cloud sessions can only download from GitHub/npm/PyPI. Ask Keval to upload/commit anything else.
-- Verify with the headless autotest + xvfb screenshots before handing over (commands in `docs/TECH.md §4`).
-- Don't commit secrets. The `ci/debug.keystore` is a public test key only.
+- **Log every session in `docs/DEVLOG.md`** (newest on top, template there), in the same commit as the work. Include Keval's feedback.
+- Keep the game runnable after every commit. Small, descriptive commits. Work on a branch and open a PR.
+- **Synty licence:** the jungle pack (`assets/jungle/`) is gitignored and must never be committed: this repo is public. Never feed Synty files to Meshy or any generative AI. The pack lives in the private repo `kevaldhol24/Game-assets`; `tools/prepare_jungle.py` turns it into `assets/jungle/`.
+- Every third-party asset goes in the `docs/ASSETS.md` register with its licence.
+- Verify before handing over: the headless bot run (no script errors) and, for visual changes, xvfb screenshots (`docs/TECH.md`). The bot run is deterministic per seed: for a pure refactor, its output must not change.
+- Performance budget (`docs/ART.md`): about 60 fps on Low on Keval's phone. Every addition must fit.
+- Cloud sessions can only download from GitHub, npm and PyPI. Ask Keval to upload anything else.
+- Don't commit secrets. `ci/debug.keystore` is a public test key only.

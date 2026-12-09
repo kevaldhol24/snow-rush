@@ -1,0 +1,37 @@
+# Toot Run: look and performance budget
+
+The jungle look was approved by Keval on 5 Dec 2026. Don't spend more time on scenery before the core loop is proven.
+
+## Jungle (Synty POLYGON Tropical Jungle)
+- **`Jungle.mesh(name, lod, scale)`** (`scripts/world/jungle.gd`): one FBX → one ArrayMesh at a chosen LOD, with `shaders/jungle.gdshader` on each surface and textures from `assets/jungle/mats.json`. Shader modes:
+  - 0: the pack's atlas;
+  - 1: foliage (vertex colour blue = leaf cut-out, else bark; red = wind weight);
+  - 2: cut-out leaves;
+  - 3: rock (one-sample axis projection, moss on top, warm sandstone tint);
+  - 4: vertex colour (the raft and animals).
+- **`JungleDecor`** (`scripts/world/jungle_decor.gd`): three zones that change at each waterfall: **Jungle River**, **Lost Ruins**, **Palm Jungle**.
+  - Layers per bank: edge plants, a near layer, mid trees and cards, a far wall of 12-triangle tree cards.
+  - An **overhang** row of big Forest trees (LOD2) leaning over the water: the tunnel.
+  - Landmarks.
+- **`DecorBatch`**: one MultiMesh per model per 40 m of river, freed behind the camera, hidden past 80 m. Each chunk's culling box sits at the chunk's own height (the river drops 7 m per waterfall). **No card swapping** (`SWAP_CARDS = false`): swapping a tree for its card changed its shape in plain view. Trees by the river are always full models, the background always cards.
+
+## Light (`WorldLook`, `JungleDecor.ZONES`)
+- A warm sun low and ahead of the camera (backlit), so leaves glow through (`translucency`); warm olive ambient.
+- Haze that glows towards the sun (`haze_col` in `shaders/river_world.gdshaderinc`, fake in-scattering).
+- A painted sky (`shaders/jungle_sky.gdshader`), a colour grade (saturation 1.15, contrast 1.06), rare soft sun shafts (`shaders/sun_shaft.gdshader`).
+- **On purpose, no:** shadows (40–55 fps with them, a steady 60 without, and Keval preferred the look), glow (it smeared coins into white blobs), hills (the distance is haze).
+
+## Water
+Blue: deep in the middle, sky-blue shallows with a sandy bed and caustics, foam patches, self-lit so it stays bright in the shade, no specular. Water and bank meshes are snapped to the world (`push_globals`) so the waterfall lip doesn't jitter. Decals (`shaders/water_decal.gdshader`): foam rings round obstacles, the whirlpool spiral, choppy rapids.
+
+## Raft and animals (`scripts/style/lowpoly.gd`)
+The Fart Rafting animal models, simplified to about 30 % with meshoptimizer, faceted, with wrapped light. The donut is a chunky faceted ring. The crocs are faceted the same way. **The pig needs a proper model** (the auto-simplified one was rejected).
+
+## Classic fallback
+Without the pack (forks, CI without the token): Pine Creek / Red Canyon / Jungle Falls with Quaternius models in a cartoon style. Keep it working, but don't polish it.
+
+## Performance budget (Keval's Oppo Reno; Low ≈ 60 fps, High 50–55)
+- About **130k scenery triangles**, **100–200 draw calls**, no shadow pass.
+- Check with `--batch_stats` (triangles per model) and the in-game FPS line (`PerfMonitor`; forced on in jungle test builds).
+- Settings: SCENERY 1–3× (density); GRAPHICS High = full resolution + 2× MSAA, Low = 80 %. Adaptive resolution drops to 60 % under 50 fps.
+- Untested: low-end phones. That needs a device tier before launch (ROADMAP P5).

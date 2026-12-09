@@ -1,6 +1,6 @@
 # Dev log
 
-One entry per task or session, **newest at the top**. Append; never rewrite history (fix mistakes with a new entry).
+One entry per task or session, **newest at the top**. Entries before 2026-12-03 are about Snow Rush (the snowboard game). Append; never rewrite history (fix mistakes with a new entry).
 
 **Entry template**
 ```
@@ -12,6 +12,21 @@ One entry per task or session, **newest at the top**. Append; never rewrite hist
 **Result / feedback:** test results, screenshots taken, Keval's feedback
 **Next:** what's left or next up
 ```
+
+---
+
+## 2026-12-09: Repo cleanup, game.gd refactor, jungle builds in CI
+**Phase:** P0 foundation · **Commits:** see PR · **Build:** first CI jungle APK once `ASSETS_TOKEN` is set
+**What:**
+- Docs rewritten for Toot Run: README, CLAUDE.md, `docs/GDD.md`, `docs/ART.md`, `docs/TECH.md`, `docs/ROADMAP.md` (new P0–P5 plan), `docs/ASSETS.md`; `docs/TOOT_RUN.md` split into those. Snowboard docs moved to `docs/archive/snow-rush/`. Decisions D-018 to D-020.
+- `game.gd` 984 → ~600 lines: `GameAudio` (music, SFX pool, toots), `WorldLook` (sun, sky, fog, hills, biome blend), `RunFx` (particles), `CrocChase` (danger, chase, bite), `PerfMonitor` (FPS line, adaptive resolution), `DevFlags` (command line, batch stats). Dropped the classic look's never-shown vignette and dead glow settings.
+- `tools/prepare_jungle.py`: the manual pack steps (copy used FBX, downscale textures, `mats.json`) as one script.
+- CI: fetches the pack from the private `Game-assets` repo with `ASSETS_TOKEN`, a 300 s bot smoke test that fails on script errors, version from `VERSION` (0.6.0) + run number, builds on pull requests too. App name "Toot Run" (was "Toot Run (proto)").
+**Why:** Keval chose P0 (automated builds, cleanup) before new features. Every APK was an 8-step hand job, and the root docs still described Snow Rush.
+**How:** The bot run is deterministic per seed, so the refactor was checked by diffing its output: seeds 7 and 12 with the pack, seed 12 without, identical before and after. Screenshots before and after match.
+**Result / feedback:** —
+- Repo: renamed to `toot-run`; `main` is now Toot Run; the snowboard game is on branch `snow-rush-archive`. CI builds and publishes from `main`.
+**Next:** Keval adds `ASSETS_TOKEN`; then P1 (power-ups, checkpoints, missions).
 
 ---
 

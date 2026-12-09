@@ -1,73 +1,37 @@
-# Snow Rush
+# Toot Run
 
-> **This branch (`toot-runner`) holds the Toot Run prototype, a river runner. See [docs/TOOT_RUN.md](docs/TOOT_RUN.md).**
+An endless river runner for Android, made in **Godot 4.3** by KDIT Labs. An animal from Fart Rafting rides a donut raft down jungle rapids: it jumps, dives, flips, toot-boosts, and tries to stay ahead of a crocodile.
 
-Endless downhill **free-carve snowboarding** game for Android, built in **Godot 4.3**, by KDIT Labs.
+> **Status:** playable prototype, version in [`VERSION`](VERSION). The jungle look, controls and a first obstacle set are done; the progression loop, power-ups, sound and juice are next. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
-> **Status:** v0.1 lane-based prototype (commit `6a25503`). Next: Phase 1 (free steer + real downhill). See **[docs/ROADMAP.md](docs/ROADMAP.md)**.
+## Play
+- **Latest APK:** [the `toot-run-latest` release](https://github.com/kevaldhol24/toot-run/releases/tag/toot-run-latest) (a debug build from the newest commit on `main`).
+- **Browser:** https://kevaldhol24.github.io/toot-run/
+
+| Input | On the water | In the air |
+|---|---|---|
+| Swipe left / right | Change lane | Change lane |
+| Tap or swipe up | Jump | — |
+| Hold | — | Flip (let go upright to land it) |
+| Swipe down | Dive under the water | Slam down |
+| TOOT! button | Boost (costs gas) | Boost |
+
+Keyboard: arrows / A D lanes, Space / ↑ / W jump (hold to flip), S dive, Shift / B boost, P pause.
 
 ## Docs
 | Doc | What |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) | Start-here for new (AI) sessions |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Phases, checklists, current status |
-| [docs/GDD.md](docs/GDD.md) | Game design |
-| [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) | Visual target, lighting, VFX, rider, boards, perf budget |
-| [docs/ASSETS.md](docs/ASSETS.md) | Free asset shortlist, pipeline, licence register |
-| [docs/TECH.md](docs/TECH.md) | Architecture, cloud setup, test commands |
+| [CLAUDE.md](CLAUDE.md) | Start here (for people and AI sessions) |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Where the game is, what's next, the path to launch |
+| [docs/GDD.md](docs/GDD.md) | Game design: controls, obstacles, features, meta |
+| [docs/ART.md](docs/ART.md) | The jungle look and the performance budget |
+| [docs/TECH.md](docs/TECH.md) | Code map, building, CI, testing, dev flags |
+| [docs/ASSETS.md](docs/ASSETS.md) | Asset sources and licences (register) |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log |
 | [docs/DEVLOG.md](docs/DEVLOG.md) | Per-session log: what, how, why |
-
----
-
-## v0.1 prototype notes
-## Play
-- Swipe **left / right**: change lane (3 lanes)
-- Swipe **up**: jump. **In the air**, swipe up for a **backflip**
-- Swipe **left / right in the air**: lane change + **360 spin**
-- Swipe **down in the air**: slam down fast
-- Desktop: arrows / WASD / Space, Esc = pause
-
-Land a trick before you touch the snow or it's a **bad landing** (crash). Trick points are only banked when you land clean; chaining tricks in one jump multiplies them (x2, x3...).
-
-## What's in it
-| System | Notes |
-|---|---|
-| Procedural world | Infinite terrain chunks (snowy valley, banks, forest via MultiMesh), curved-world shader that bends the slope down and left/right so the run winds |
-| Obstacles | Pine trees and snowmen (dodge), rocks and fallen logs (jump), rocky ramps (big air), frozen rivers (jump or take a ramp) |
-| Pattern generator | `scripts/level.gd`: weighted patterns (trees, rocks, log, ramp, river, slalom, mixed, coin runs) with a reaction gap that scales with speed, so you always have a way through |
-| Speed | 13 m/s, rising 0.12 m/s every second up to a 30 m/s cap |
-| Pickups | Coins, Magnet, Avalanche Boost (faster + smashes obstacles), 2x Score |
-| Meta | Coins saved, 5 boards (jump/trick/handling/coin bonuses), 3 power-up upgrades x5 levels, best score, one coin revive per run |
-
-## Project layout
-```
-scenes/main.tscn        # just a root node running scripts/game.gd
-scripts/game.gd        # states, input (swipes), scoring, camera, audio, autopilot test
-scripts/level.gd       # chunk streaming, obstacle patterns, collision queries
-scripts/player.gd      # rider physics, ramps, tricks, animation
-scripts/terrain.gd     # height function + terrain chunk mesh
-scripts/meshes.gd      # procedural low-poly meshes (pines, rocks, ramps, logs, snowman, coins...)
-scripts/ui.gd          # menu, HUD, shop, pause, game over (all built in code)
-scripts/save.gd        # autoload: save file + shop catalogue (boards, upgrades)
-shaders/world.gdshader # curved world + fog + piste pattern
-shaders/water.gdshader # river with drifting ice
-```
-
-## Assets (all free)
-- Rider: KayKit Adventurers `Rogue_Hooded` by Kay Lousberg, CC0
-- Sounds (coin/jump/land/fall/break) + Lilita One font: Kenney Starter Kit 3D Platformer (sounds CC0, font OFL)
-- Everything else (trees, rocks, ramps, coins, terrain, water, wind/whoosh/splash sounds) is generated in code
+| [docs/archive/snow-rush/](docs/archive/snow-rush/) | The snowboard game this project started as (code on branch `snow-rush-archive`) |
 
 ## Build
-GitHub Actions (`.github/workflows/android.yml`) builds a debug APK on each push to `main`. Download it from the run's **Artifacts**.
-The debug keystore in `ci/` is for test builds only. Use a separate private keystore for Play Store releases.
+CI (`.github/workflows/android.yml`) builds a debug APK on every push and pull request, after a headless bot run. The Synty jungle pack is licensed and lives in a private repo; CI fetches it with the `ASSETS_TOKEN` secret. Without the pack the game falls back to its classic code-made biomes. Local builds: [docs/TECH.md](docs/TECH.md).
 
-Local: Godot 4.3 → Project → Export → Android.
-
-## Dev testing
-```
-godot --path . -- --autotest              # autopilot plays
-godot --headless --path . --fixed-fps 60 -- --autotest --quit_on_death --seed=12
-godot --path . -- --autotest --force=river,ramp   # force specific patterns
-```
+The debug keystore in `ci/` is a public test key. Play Store builds need a private release keystore.

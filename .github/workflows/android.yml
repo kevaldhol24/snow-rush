@@ -1,21 +1,57 @@
-name: Build Android APK + web
+name: Build Toot Run (Android + web)
+
+# Every push to main and every pull request: import, a headless bot run (smoke test), a debug APK.
+# Pushes to main also publish the APK to the `toot-run-latest` release and the web build to gh-pages.
+#
+# The Synty jungle pack lives in the PRIVATE repo kevaldhol24/Game-assets. With the repo secret ASSETS_TOKEN
+# (a fine-grained token with read access to that repo's contents) CI builds the real jungle game; without it,
+# the classic fallback biomes. The pack itself is never committed here (this repo is public).
 
 on:
   push:
-    branches: [main, toot-runner]
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 env:
   GODOT_VERSION: 4.3
+  PUBLISH_BRANCH: main
+  PACK_DIR: POLYGON_NatureBiomes_TropicalJungle_SourceFiles_v3
 
 permissions:
   contents: write
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check for the asset token
+        id: assets
+        env:
+          ASSETS_TOKEN: ${{ secrets.ASSETS_TOKEN }}
+        run: echo "jungle=$([ -n "$ASSETS_TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the Synty jungle pack (private repo)
+        if: steps.assets.outputs.jungle == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: kevaldhol24/Game-assets
+          token: ${{ secrets.ASSETS_TOKEN }}
+          path: _synty
+          sparse-checkout: ${{ env.PACK_DIR }}
+
+      - name: Prepare assets/jungle
+        if: steps.assets.outputs.jungle == 'true'
+        run: |
+          pip install --quiet pillow
+          python3 tools/prepare_jungle.py "_synty/$PACK_DIR" --project .
+          rm -rf _synty
 
       - uses: actions/setup-java@v4
         with:
@@ -43,6 +79,15 @@ jobs:
           unzip -oj -q Godot_v${GODOT_VERSION}-stable_export_templates.tpz 'templates/android_debug.apk' 'templates/android_release.apk' 'templates/web_nothreads_release.zip' 'templates/web_nothreads_debug.zip' 'templates/version.txt' -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
           rm *.tpz
 
+      - name: Import
+        run: ~/godot/godot --headless --path . --import || true
+
+      - name: Smoke test (bot plays 300 s, no script errors)
+        run: |
+          timeout 900 ~/godot/godot --headless --path . --fixed-fps 60 -- --autotest --quit_on_death --seed=12 2>&1 | tee bot.log | grep -E "^AUTOTEST" || true
+          if grep -E "SCRIPT ERROR|Parse Error" bot.log; then echo "::error::script errors in the bot run"; exit 1; fi
+          grep -q "AUTOTEST died" bot.log || { echo "::error::the bot run did not finish"; exit 1; }
+
       - name: Configure Android export
         run: |
           # committed debug key (test builds only) so every CI APK installs over the previous one
@@ -59,11 +104,19 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOT
           sed -i 's/^          //' ~/.config/godot/editor_settings-${GODOT_VERSION}.tres
+          # version code from the run number (always above the hand-made builds, last one 12)
+          code=$((100 + GITHUB_RUN_NUMBER))
+          sed -i "s/^version\/code=.*/version\/code=$code/" export_presets.cfg
+          sed -i "s/^version\/name=.*/version\/name=\"$(cat VERSION)-$code\"/" export_presets.cfg
+          # the jungle build doesn't need the classic fallback models
+          if [ -f assets/jungle/mats.json ]; then
+            sed -i 's#^exclude_filter="build/\*"#exclude_filter="build/*,assets/nature/*"#' export_presets.cfg
+          fi
+          grep -E "^(version|exclude_filter)" export_presets.cfg
 
-      - name: Import + export APK
+      - name: Export APK
         run: |
           mkdir -p build
-          ~/godot/godot --headless --path . --import || true
           ~/godot/godot --headless --path . --export-debug "Android" build/TootRun.apk
           ls -la build
 
@@ -72,19 +125,20 @@ jobs:
           name: TootRun-apk
           path: build/TootRun.apk
 
-      # Toot Run: a fixed download link (no login, no zip) + the web build on GitHub Pages
+      # a fixed download link (no login, no zip) + the web build on GitHub Pages
       - name: Publish APK as a release
-        if: github.ref == 'refs/heads/toot-runner'
+        if: github.event_name == 'push' && github.ref_name == env.PUBLISH_BRANCH
         env:
           GH_TOKEN: ${{ github.token }}
+          LOOK: ${{ steps.assets.outputs.jungle == 'true' && 'jungle' || 'classic fallback (no ASSETS_TOKEN)' }}
         run: |
           gh release delete toot-run-latest -y --cleanup-tag || true
           gh release create toot-run-latest build/TootRun.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Toot Run prototype (latest)" \
-            --notes "Debug APK from ${GITHUB_SHA::7} on toot-runner. Play in the browser: https://kevaldhol24.github.io/snow-rush/"
+            --title "Toot Run (latest)" \
+            --notes "Debug APK from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}, $LOOK look. Play in the browser: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
 
       - name: Export web build
-        if: github.ref == 'refs/heads/toot-runner'
+        if: github.event_name == 'push' && github.ref_name == env.PUBLISH_BRANCH
         run: |
           mkdir -p build/web
           ~/godot/godot --headless --path . --export-release "Web" build/web/index.html
@@ -92,7 +146,7 @@ jobs:
           ls -la build/web
 
       - name: Publish web build to gh-pages
-        if: github.ref == 'refs/heads/toot-runner'
+        if: github.event_name == 'push' && github.ref_name == env.PUBLISH_BRANCH
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ github.token }}
