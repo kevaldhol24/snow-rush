@@ -5,7 +5,7 @@ Work top to bottom. Tick boxes as you go and keep **Current status** up to date.
 ## Current status (9 Dec 2026)
 - Playable prototype (last hand build 0.5.2, code 12). Jungle look approved, about 60 fps on Low on Keval's Oppo Reno. Controls and a first obstacle set done.
 - **In progress: P0 (foundation).** Docs rewritten for Toot Run, `game.gd` split up, jungle builds automated in CI (needs the `ASSETS_TOKEN` secret).
-- **P1 in progress:** food power-ups and waterfall checkpoints done (0.7.0). Next: missions and player level, then scoring and the tutorial.
+- **P1 in progress:** food power-ups and waterfall checkpoints done (0.7.0). Missions and player level done (0.11.0). Next: scoring and the tutorial.
 - **Visual polish first (Keval, 9 Dec):** the Meshy pig and donut were rejected; new hero = capybara on a bamboo raft (D-021, 0.8.0), with riding motion. Next: more riders and rafts for the shop (monkey/log canoe, frog/lily pad), obstacles done in 0.9.0 (D-022, phone test pending), then scenery (bends, varied banks, river clutter, a stronger waterfall).
 
 ## P0: Foundation
@@ -20,7 +20,7 @@ Work top to bottom. Tick boxes as you go and keep **Current status** up to date.
 - [x] Food power-ups: chili (fire dash), cabbage (shield), soda (double jump), beans (gas); low-poly code-made models
 - [x] Waterfalls as **checkpoints** with a reward chest (20 coins, +10 each next one)
 - [ ] Keval's playtest of 0.7.0: power-up frequency and durations, chest payout
-- [ ] Missions, 3 at a time ("dive under 5 bridges"), and a player level
+- [x] Missions, 3 at a time, and a player level (0.11.0, D-025)
 - [ ] Near-miss and combo scoring; perfect-flip streaks
 - [ ] First-run tutorial in the first 20 s (jump, lane, dive, toot)
 - [ ] Difficulty pass: top speed, obstacle density, the croc rule

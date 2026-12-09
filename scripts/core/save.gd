@@ -46,6 +46,10 @@ var owned_animals := ["capybara"]
 var owned_rafts := ["bamboo"]
 var levels := {"tank": 0, "power": 0, "magnet": 0, "helmet": 0}
 var total_runs := 0
+var xp := 0 # towards the next player level (Missions)
+var level := 1
+var missions: Array = [] # [{type, goal, prog, done}]
+var m_seq := 0 # how many missions have been dealt (seeds the next one)
 var sound_on := true
 var music_on := true
 var settings := {"fps": false, "quality": 1, "density": 1, "dev_revive": false, "dev_clear_river": false}
@@ -80,6 +84,10 @@ func load_data() -> void:
 	for k in levels.keys():
 		levels[k] = int(lv.get(k, 0))
 	total_runs = cf.get_value("p", "runs", 0)
+	xp = int(cf.get_value("p", "xp", 0))
+	level = maxi(1, int(cf.get_value("p", "level", 1)))
+	missions = cf.get_value("p", "missions", [])
+	m_seq = int(cf.get_value("p", "m_seq", 0))
 	sound_on = cf.get_value("p", "sound", true)
 	music_on = cf.get_value("p", "music", true)
 	var st: Dictionary = cf.get_value("p", "settings", {})
@@ -100,6 +108,10 @@ func save_data() -> void:
 	cf.set_value("p", "owned_rafts", owned_rafts)
 	cf.set_value("p", "levels", levels)
 	cf.set_value("p", "runs", total_runs)
+	cf.set_value("p", "xp", xp)
+	cf.set_value("p", "level", level)
+	cf.set_value("p", "missions", missions)
+	cf.set_value("p", "m_seq", m_seq)
 	cf.set_value("p", "sound", sound_on)
 	cf.set_value("p", "music", music_on)
 	cf.set_value("p", "settings", settings)

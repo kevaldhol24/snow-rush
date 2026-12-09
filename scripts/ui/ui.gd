@@ -62,6 +62,8 @@ var gas_l: Label
 var toot_btn: Panel
 var toot_sb: StyleBoxFlat
 var croc_l: Label
+var m_missions: VBoxContainer # menu: level, XP bar, the three missions
+var o_missions: VBoxContainer # game over: the same, after the run
 
 func _ready() -> void:
 	layer = 10
@@ -432,23 +434,33 @@ func _build_menu() -> void:
 	top.add_child(sp)
 	m_coins = _label("0", 38, C_GOLD, 8)
 	top.add_child(_pill(_coin_row(m_coins, 40)))
-	var title := _label("TOOT\nRUN", 150, Color.WHITE, 26)
+	var title := _label("TOOT\nRUN", 116, Color.WHITE, 22)
 	title.label_settings.outline_color = Color(0.95, 0.35, 0.55)
-	title.label_settings.line_spacing = -40
+	title.label_settings.line_spacing = -32
 	title.label_settings.shadow_size = 6
 	title.label_settings.shadow_offset = Vector2(0, 12)
 	title.label_settings.shadow_color = Color(0.05, 0.15, 0.4, 0.5)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	title.position = Vector2(-340, 150)
-	title.size = Vector2(680, 330)
+	title.position = Vector2(-340, 100)
+	title.size = Vector2(680, 250)
 	menu.add_child(title)
-	var sub := _label("PROTOTYPE  ·  RIVER RUNNER", 34, Color(0.85, 1.0, 0.7), 8)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	sub.position = Vector2(-340, 470)
-	sub.size = Vector2(680, 50)
-	menu.add_child(sub)
+	var mp := PanelContainer.new()
+	var mps := _sb(Color(0.05, 0.12, 0.3, 0.62), 30)
+	mps.content_margin_left = 22
+	mps.content_margin_right = 22
+	mps.content_margin_top = 14
+	mps.content_margin_bottom = 16
+	mp.add_theme_stylebox_override("panel", mps)
+	mp.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	mp.position = Vector2(-320, 350)
+	mp.size = Vector2(640, 0)
+	mp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu.add_child(mp)
+	m_missions = VBoxContainer.new()
+	m_missions.add_theme_constant_override("separation", 6)
+	m_missions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mp.add_child(m_missions)
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -487,8 +499,53 @@ func show_menu() -> void:
 	_hide_all()
 	m_coins.text = str(Save.coins)
 	m_best.text = "BEST %d" % Save.best
+	Missions.refresh()
+	_fill_missions(m_missions, true, 0)
 	_refresh_sound()
 	_fade_in(menu)
+
+## Level + XP bar + the three missions (ticked when done) into `box`. light: white text (menu) or dark (game over).
+func _fill_missions(box: VBoxContainer, light: bool, level_ups: int) -> void:
+	for c in box.get_children():
+		c.queue_free()
+	var col := Color.WHITE if light else C_DARK
+	var sub := Color(0.75, 0.85, 1.0) if light else Color(0.35, 0.42, 0.55)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lv := _label("LEVEL %d" % Save.level, 38, C_GOLD if light else C_ORANGE, 8 if light else 0)
+	head.add_child(lv)
+	var mult := _label("SCORE x%.1f" % Missions.score_mult(), 28, sub, 6 if light else 0)
+	mult.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mult.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	head.add_child(mult)
+	box.add_child(head)
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 18)
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.value = float(Save.xp) / Missions.xp_needed(Save.level)
+	bar.add_theme_stylebox_override("background", _sb(Color(0.0, 0.05, 0.15, 0.45), 9))
+	bar.add_theme_stylebox_override("fill", _sb(C_GOLD, 9))
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(bar)
+	if level_ups > 0:
+		var up := _label("LEVEL UP!  +%d coins" % Missions.level_coins(Save.level), 34, C_GREEN, 6 if light else 0)
+		box.add_child(up)
+	for m in Save.missions:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tick := _label("✔" if m.done else "•", 32, C_GREEN if m.done else sub, 0)
+		tick.custom_minimum_size = Vector2(34, 0)
+		row.add_child(tick)
+		var t := _label(Missions.text(m), 28, sub if m.done else col, 5 if light else 0)
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD
+		row.add_child(t)
+		var pr := _label("DONE" if m.done else "%d/%d" % [m.prog, m.goal], 26, C_GREEN if m.done else sub, 5 if light else 0)
+		row.add_child(pr)
+		box.add_child(row)
 
 # ------------------------------------------------------------------ SHOP
 func _build_shop() -> void:
@@ -701,6 +758,17 @@ func _build_over() -> void:
 	o_stats = _label("", 34, Color(0.25, 0.32, 0.45), 0)
 	o_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(o_stats)
+	var mc := PanelContainer.new()
+	var mcs := _sb(Color(0.95, 0.97, 1.0, 0.97), 30)
+	mcs.content_margin_left = 24
+	mcs.content_margin_right = 24
+	mcs.content_margin_top = 14
+	mcs.content_margin_bottom = 16
+	mc.add_theme_stylebox_override("panel", mcs)
+	v.add_child(mc)
+	o_missions = VBoxContainer.new()
+	o_missions.add_theme_constant_override("separation", 4)
+	mc.add_child(o_missions)
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -722,6 +790,7 @@ func show_game_over(d: Dictionary) -> void:
 	o_newbest.visible = d.new_best
 	o_newbest.text = "NEW BEST!" if d.new_best else ""
 	o_stats.text = "%d m    %d coins    %d flips\n%d checkpoints    BEST  %d" % [d.dist, d.coins, d.tricks, d.get("checkpoints", 0), d.best]
+	_fill_missions(o_missions, false, d.get("level_ups", 0))
 	o_revive.visible = d.can_revive
 	o_revive.text = "REVIVE  (%d coins)" % d.revive_cost
 	_fade_in(over)

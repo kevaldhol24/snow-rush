@@ -55,9 +55,13 @@ Each waterfall is a **checkpoint** ("CHECKPOINT n!"). A chest waits in every lan
 - One revive per run for 200 coins.
 
 ## Planned (see ROADMAP)
-Missions and player level, near-miss and combo scoring, a first-run tutorial. Earlier yeses from Keval: a charged toot jump, a duckling train, bouncy hippos, weather and seasons through palette swaps.
+Near-miss and combo scoring, a first-run tutorial. Earlier yeses from Keval: a charged toot jump, a duckling train, bouncy hippos, weather and seasons through palette swaps.
 
 ## Open questions
 - The name ("Toot Run" is a placeholder) and the brand tie-in with Fart Rafting.
 - The pig: hand-made low-poly, or another source (the Synty packs we own have no farm animals).
 - Difficulty: top speed and the croc rule.
+
+## Missions and player level (D-025, `scripts/core/missions.gd`)
+Three missions at a time, shown on the menu and after each run. Kinds: coins in one run, distance in one run, waterfalls in one run, a flip combo, perfect flips, tunnels ridden through, toot rockets, bridges/fallen trees gone under, power-ups eaten, coins in total, runs played. Goals grow with the level. A finished mission gives 100 XP and 50 coins and is swapped at the next run. XP also comes from distance (1 per 25 m). Level n needs 200 + 100(n−1) XP; each level pays 100 × n coins and adds +0.1 to the score multiplier (max ×3).
+
