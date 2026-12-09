@@ -187,6 +187,10 @@ func start_run() -> void:
 	combo = 0
 	revives = 0
 	checkpoints = 0
+	_xp_paid_d = 0.0
+	_level0 = Save.level
+	_mult = Missions.score_mult()
+	Missions.run_start()
 	power.reset()
 	grace_t = 0.0
 	croc.start()
@@ -244,6 +248,8 @@ func _die(reason: String) -> void:
 	else:
 		audio.play("pop", -2.0)
 		audio.play("fall", -6.0)
+	Missions.add_xp(int((dist - _xp_paid_d) * Missions.DIST_XP))
+	_xp_paid_d = dist
 	var final := int(score + trick_score)
 	var new_best := final > Save.best
 	if new_best:
@@ -259,7 +265,20 @@ func _die(reason: String) -> void:
 	if state == State.DEAD:
 		ui.show_game_over({"title": msg.get(reason, "WIPEOUT!"), "score": final, "best": Save.best, "new_best": new_best,
 			"coins": run_coins, "dist": int(dist), "tricks": flips_total, "checkpoints": checkpoints,
+			"level_ups": Save.level - _level0,
 			"can_revive": revives == 0 and Save.coins >= REVIVE_COST, "revive_cost": REVIVE_COST})
+
+## Tunnels ridden through and bridges / fallen trees gone under (for missions): once each, when the raft is past.
+func _count_passes() -> void:
+	for o in river.obstacles:
+		if o.d > dist:
+			break
+		if o.has("passed") or o.dead or (o.kind != "gate" and o.kind != "bridge"):
+			continue
+		if o.d + o.depth < dist:
+			o["passed"] = true
+			if raft.y < 3.0: # flying over on a rocket doesn't count
+				_missions_done(Missions.event("tunnels" if o.kind == "gate" else "dives", 1))
 
 ## Clears the obstacles just around and ahead of the raft (after a revive).
 func _clear_ahead(ahead := 45.0) -> void:
@@ -320,11 +339,21 @@ func _toot_rocket() -> void:
 	croc.drop_back()
 	cam.kick()
 	ui.popup("TOOT ROCKET!", Color(0.6, 1.0, 0.35), true)
+	_missions_done(Missions.event("rockets", 1))
 	var reach := _target_speed() * ROCKET_MUL * t
 	river.sky_coins(dist + 10.0, dist + reach, raft.lane, Raft.ROCKET_H + 0.1)
 	_rocket_toot_t = 0.5
 
 var _rocket_toot_t := 0.0
+var _xp_paid_d := 0.0 # distance already paid out as XP (a revive dies twice)
+var _level0 := 1 # level at the start of the run
+var _mult := 1.0 # score multiplier from the player level
+
+## Missions finished just now: a popup each.
+func _missions_done(done: Array) -> void:
+	for t in done:
+		audio.play("pickup", -2.0, 1.4)
+		ui.popup("MISSION DONE!  %s" % t, Color(1.0, 0.85, 0.25), true)
 
 ## A toot boost: a burst of speed, and the croc falls back.
 func _on_tooted(_air: bool) -> void:
@@ -463,7 +492,9 @@ func _play_step(delta: float) -> void:
 		return
 	power.step(delta)
 	grace_t = max(0.0, grace_t - delta)
-	score += speed * delta * 0.5
+	score += speed * delta * 0.5 * _mult
+	_missions_done(Missions.best("dist", int(dist)))
+	_count_passes()
 	var pus := power.hud()
 	pus["rocket"] = [raft.rocket_t, Save.rocket_time()]
 	ui.update_hud(int(score + trick_score), run_coins, int(dist), speed, pus)
@@ -478,6 +509,7 @@ func _falls_step(delta: float) -> void:
 		raft.over_lip(_lvl - lv, 1.2) # tip over the lip and drop (was a 6 m/s launch; Keval: "why does it jump")
 		_ramp = {}
 		checkpoints += 1
+		_missions_done(Missions.best("falls", checkpoints))
 		audio.play("boost", -4.0)
 		ui.popup("CHECKPOINT %d!" % checkpoints, Color(0.55, 0.9, 1.0), true)
 	_lvl = lv
@@ -594,24 +626,30 @@ func _take(p: Dictionary) -> void:
 	match p.type:
 		"coin":
 			run_coins += 1
+			_missions_done(Missions.event("coins", 1))
 			audio.play("coin", -12.0, randf_range(0.95, 1.1))
 			fx.coin_burst(p.node.global_position)
 		"beans":
 			_toot_rocket()
+			_missions_done(Missions.event("food", 1))
 		"magnet":
 			audio.play("pickup", -4.0)
 			ui.popup(power.take("magnet"), Color(1, 0.35, 0.4))
+			_missions_done(Missions.event("food", 1))
 		"chili":
 			audio.play("boost", -4.0, 1.2)
 			ui.popup(power.take("chili"), Color(1.0, 0.5, 0.2), true)
+			_missions_done(Missions.event("food", 1))
 			croc.drop_back()
 			cam.kick()
 		"cabbage":
 			audio.play("pickup", -4.0, 0.8)
 			ui.popup(power.take("cabbage"), Color(0.55, 1.0, 0.45), true)
+			_missions_done(Missions.event("food", 1))
 		"soda":
 			audio.play("pickup", -4.0, 1.3)
 			ui.popup(power.take("soda"), Color(0.55, 0.9, 1.0), true)
+			_missions_done(Missions.event("food", 1))
 		"chest":
 			_open_chest(p)
 
@@ -671,7 +709,9 @@ func _on_landed(grade: String, flips: int, air: float) -> void:
 			combo += 1
 			flips_total += flips
 			perfects += 1
-			var pts := 200 * flips * combo
+			var pts := int(200 * flips * combo * _mult)
+			_missions_done(Missions.event("flips", flips))
+			_missions_done(Missions.best("combo", combo))
 			trick_score += pts
 			raft.gas = min(raft.gas_max, raft.gas + PERFECT_GAS * flips)
 			speed_mod = 1.1

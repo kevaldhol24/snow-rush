@@ -15,6 +15,15 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Missions and player level (0.11.0)
+**Phase:** P1 gameplay · **Build:** PR preview release
+**What:** `scripts/core/missions.gd` (D-025): three missions from 11 kinds (coins / distance / waterfalls in one run, flip combo, perfect flips, tunnels, toot rockets, bridges and fallen trees gone under, power-ups, total coins, runs), goals scaled by level, dealt from a seeded sequence. Done: popup in the run, +100 XP, +50 coins, replaced at the next run. XP also from distance (1 per 25 m, paid once even with a revive). Levels: 200 + 100(n−1) XP, +100 × n coins, score ×(1 + 0.1(n−1)) on run score and tricks. Menu: a level / XP / missions panel under a smaller title; game over: the same card with "LEVEL UP!". Save gains xp, level, missions, m_seq.
+**Why:** Keval tested PR 5 + 6 ("looks good"; both merged) and picked missions next: the look is close, and nothing yet brings a player back after a few runs.
+**Result:** bot seeds 12 and 3 alive at the cap, no script errors (gameplay unchanged). Screenshots: menu, game over.
+**Next:** Keval's phone test; tune goals after a few real runs.
+
+---
+
 ## 2026-12-09: Toot rocket (0.10.0)
 **Phase:** P1 gameplay · **Build:** PR preview release
 **What:** the toot is now a power-up (D-024). Beans fire a toot rocket: the raft rises to 8.5 m on a green jet and wobbles, flies at 1.5× for 4 s (+0.5 s per upgrade level) over every obstacle, collects a line of sky coins in its lane (lanes still switch), and the croc drops back two steps; then it falls back with 0.8 s of grace. The TOOT button, gas meter and boost are gone; flips no longer need gas; perfect flips give points only. HUD: a TOOT ROCKET timer bar. Tutorial: "Eat BEANS for a TOOT ROCKET!". Upgrade "Toot Tank" → "Toot Rocket" (same save id). Dev: `--power=beans`.
