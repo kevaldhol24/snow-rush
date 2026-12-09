@@ -174,7 +174,13 @@ func _layer(z: int, layer: String, d: float, side: int, x0: float, x1: float, rn
 	var sc: float = rng.randf_range(g[3][0], g[3][1])
 	var lean: float = rng.randf_range(0.4, 1.0) * g[4] if g.size() > 4 else 0.0
 	var dd := d + rng.randf_range(-2.0, 2.0)
-	var y: float = r._bank_y(abs(x)) - 0.15 + r.level_at(dd)
+	var sink := 0.15
+	if nm.begins_with("Env_Rock"):
+		# keep a rock's whole footprint on the bank, whatever way it turns: wide ones used to reach out over the
+		# water, their undersides in the air where the bank slopes down (Keval, gorge)
+		x = _on_bank(nm, g[1], x, sc)
+		sink = 0.6
+	var y: float = r._bank_y(abs(x)) - sink + r.level_at(dd)
 	_put(nm, g[1], dd, x, y, rng.randf() * TAU, sc, lean, side)
 	if layer == "near" and nm == "Env_Rock_Cliff_01" and rng.randf() < 0.6:
 		# vines down the rock wall's face on the water's side
@@ -247,6 +253,12 @@ func decor(d: float, dens: int, rng: RandomNumberGenerator) -> void:
 			# a natural stone arch over the whole river
 			pass # the stone arch over the river read as a gate across the water (Keval): gone
 
+## x pushed out so a rock's footprint stays on the bank whichever way it turns.
+static func _on_bank(nm: String, lod: int, x: float, sc: float) -> float:
+	var a := Jungle.mesh(nm, lod).get_aabb()
+	var reach: float = maxf(maxf(absf(a.position.x), absf(a.end.x)), maxf(absf(a.position.z), absf(a.end.z))) * sc
+	return signf(x) * maxf(absf(x), River.HALF_W + reach * 0.8)
+
 func _landmark(z: int, d: float, rng: RandomNumberGenerator) -> void:
 	var l: Array = LANDMARKS[z][rng.randi() % LANDMARKS[z].size()]
 	var side := -1 if rng.randf() < 0.5 else 1
@@ -261,7 +273,11 @@ func _landmark(z: int, d: float, rng: RandomNumberGenerator) -> void:
 			_put("Prop_Tiki_Torch_02", 0, d + k * 2.2, side * (River.HALF_W + 2.6), r._bank_y(River.HALF_W + 2.6) + r.level_at(d), 0.0, 1.3)
 		_put("Prop_PirateFlag_01", 0, d - 6.0, side * (River.HALF_W + 6.0), r._bank_y(River.HALF_W + 6.0) + r.level_at(d), side * PI * 0.5, 0.9)
 		return
-	_put(l[0], l[1], d, x, r._bank_y(abs(x)) - 0.3 + r.level_at(d), spin, l[2])
+	var sink := 0.3
+	if l[0].begins_with("Env_Rock"):
+		x = _on_bank(l[0], l[1], x, l[2])
+		sink = 0.8
+	_put(l[0], l[1], d, x, r._bank_y(abs(x)) - sink + r.level_at(d), spin, l[2])
 
 ## Far scenery: a volcano or a cliff wall beyond the jungle.
 func _far_feature(z: int, d: float, rng: RandomNumberGenerator) -> void:

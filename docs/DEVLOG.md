@@ -25,7 +25,8 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 **Why:** Keval picked "Scenery variety" after the difficulty pass; sound comes last (big job).
 **How:** Cliff_03 (3.2k triangles) first pushed the gorge to 210k triangles; dropped from the layers and fewer mid cliffs → ~126k. Cove ~81k.
 **Result:** screenshots of all four zones; bot seed 12 alive at the cap, no script errors.
-**Next:** Keval's phone test (fps in the gorge); Volcano Valley.
+**Feedback (Keval, phone):** "looks good"; in the gorge some edge rocks reach out over the river, in the air. Fixed: bank rocks and rock landmarks are pushed out until their whole footprint (any rotation) is on the bank, and sunk a little deeper.
+**Next:** Volcano Valley.
 
 ---
 
