@@ -15,6 +15,17 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: River bends and a bigger waterfall (0.15.0)
+**Phase:** P2 visual polish · **Build:** PR preview release
+**What:** (D-029)
+- Bends: `Game.river_bend(d)` (two sine waves) drives `curve_side` up to 0.0045 (was a gentle 0.0009 sine); eased to straight in the last ~110 m before a waterfall. The camera looks into the bend and rolls a little.
+- Waterfalls: 9.5 m drop (was 7; `River.FALLS_H` and the `falls_h` global are now set from one constant); 18 soft spray puffs (`shaders/falls_mist.gdshader`, camera-facing, rising and breathing, one draw call) at the foot, higher than the lip; lip cliffs scale with the drop.
+**Why:** Keval picked it next; the river ran dead straight and the falls didn't read as a big moment.
+**Result:** screenshots of a bend and the falls; perfect bot seeds 3, 9, 12 alive at the cap, seed 7 died at 204 s; no script errors.
+**Next:** Keval's phone test: are the bends too strong or too weak?
+
+---
+
 ## 2026-12-09: Volcano Valley (0.14.0)
 **Phase:** P2 visual polish · **Build:** PR preview release
 **What:** (D-028) a fifth zone after Canyon Gorge: low red sun, pink sky, dark banks, deep teal water; red-flowering Pohutukawa trees, rock spikes, cliffs, tiki torches; landmarks: monoliths, rock spikes. The volcano stands on the skyline (WorldLook.volcano, fades in and out with the zone).

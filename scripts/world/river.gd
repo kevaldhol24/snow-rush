@@ -8,7 +8,7 @@ extends Node3D
 const HALF_W := 6.5 # water half width (3 lanes of 2.8 m + white water)
 const AHEAD := 175.0
 const BEHIND := 14.0
-const FALLS_H := 7.0
+const FALLS_H := 9.5 # was 7 (D-029: a bigger drop)
 const FALL_LEN := 2.5 # keep in step with river_world.gdshaderinc
 const FALLS_FIRST := 640.0
 const FALLS_GAP := [720.0, 860.0]
@@ -302,6 +302,7 @@ func push_globals(dist: float) -> void:
 		near.append(1e9)
 	RenderingServer.global_shader_parameter_set("falls_d", Vector4(near[0], near[1], near[2], near[3]))
 	RenderingServer.global_shader_parameter_set("level_base", -FALLS_H * passed - ref)
+	RenderingServer.global_shader_parameter_set("falls_h", FALLS_H)
 	# palettes: the shaders show the next biome past pal_d; move on once the old one is out of sight
 	if dist > pal_d + 20.0:
 		while dist > pal_d + 20.0:
