@@ -229,6 +229,81 @@ static func donut(icing: Color, dough: Color) -> ArrayMesh:
 			tris.append([f[0], f[2], f[1], [col, col, col], fm - center])
 	return flat(tris)
 
+## The bamboo raft, low-poly: seven poles side by side along the river, with darker nodes, pale cut ends and two
+## rope lashings across. Poles in the middle are a touch longer (a pointed front and back). One mesh.
+static func bamboo_raft(cane: Color, rope: Color) -> ArrayMesh:
+	var tris := []
+	var n := 7
+	var pr := 0.17 # pole radius
+	var gap := 0.33 # pole spacing
+	var yc := 0.2 # pole centre height
+	var sides := 6
+	var node_col := cane * Color(0.72, 0.78, 0.62)
+	var cut_col := Color(0.93, 0.86, 0.58)
+	var hole_col := Color(0.42, 0.33, 0.16)
+	for k in n:
+		var x := (k - (n - 1) / 2.0) * gap
+		var half: float = 1.25 - absf(k - (n - 1) / 2.0) * 0.07
+		var shade := cane * (1.0 if k % 2 == 0 else 0.9)
+		shade.a = 1.0
+		var twist := 0.5 * (k % 2)
+		# rings of the pole along z, with a node (slightly fatter, darker) at each
+		var zs := [-half, -half + 0.08, -0.45, -0.37, 0.37, 0.45, half - 0.08, half]
+		var rings := []
+		for zi in zs.size():
+			var z: float = zs[zi]
+			var rr := pr * (1.06 if zi in [2, 3, 4, 5] else 1.0)
+			var ring := []
+			for j in sides:
+				var a := TAU * (j + twist) / sides
+				ring.append(Vector3(x + cos(a) * rr, yc + sin(a) * rr, z))
+			rings.append(ring)
+		for zi in zs.size() - 1:
+			# the end bands and the two node bands are darker
+			var col: Color = node_col if zi in [0, 2, 4, 6] else shade
+			for j in sides:
+				var j1 := (j + 1) % sides
+				var p00: Vector3 = rings[zi][j]
+				var p01: Vector3 = rings[zi][j1]
+				var p10: Vector3 = rings[zi + 1][j]
+				var p11: Vector3 = rings[zi + 1][j1]
+				var mid := (p00 + p01 + p10 + p11) / 4.0
+				var out := mid - Vector3(x, yc, mid.z)
+				tris.append([p00, p10, p11, [col, col, col], out])
+				tris.append([p00, p11, p01, [col, col, col], out])
+		# cut ends: a pale rim and a dark hollow
+		for e in [0, zs.size() - 1]:
+			var z: float = zs[e]
+			var dir := Vector3(0, 0, sign(z))
+			var c := Vector3(x, yc, z)
+			for j in sides:
+				var j1 := (j + 1) % sides
+				var a: Vector3 = rings[e][j]
+				var b: Vector3 = rings[e][j1]
+				var ia := c.lerp(a, 0.55) - dir * 0.03
+				var ib := c.lerp(b, 0.55) - dir * 0.03
+				tris.append([a, b, ib, [cut_col, cut_col, cut_col], dir])
+				tris.append([a, ib, ia, [cut_col, cut_col, cut_col], dir])
+				tris.append([ia, ib, c - dir * 0.03, [hole_col, hole_col, hole_col], dir])
+	# rope lashings across the poles: flat bands wrapped over the top and sides
+	var w := (n - 1) * gap / 2.0 + pr + 0.02
+	for z0 in [-0.75, 0.75]:
+		for dz in [-0.05, 0.07]:
+			var z: float = z0 + dz
+			var bw := 0.045
+			var top := yc + pr + 0.025
+			var pts := [Vector3(-w, yc - 0.02, z), Vector3(-w, top, z), Vector3(w, top, z), Vector3(w, yc - 0.02, z)]
+			for i in 3:
+				var a: Vector3 = pts[i]
+				var b: Vector3 = pts[i + 1]
+				var outv := Vector3(0, 1, 0) if i == 1 else Vector3(sign(a.x), 0, 0)
+				var q := [a - Vector3(0, 0, bw), b - Vector3(0, 0, bw), b + Vector3(0, 0, bw), a + Vector3(0, 0, bw)]
+				var rc := rope * (1.0 if dz < 0 else 0.85)
+				rc.a = 1.0
+				tris.append([q[0], q[2], q[1], [rc, rc, rc], outv])
+				tris.append([q[0], q[3], q[2], [rc, rc, rc], outv])
+	return flat(tris)
+
 ## The croc in the same style (its code-made mesh, faceted, lit like the jungle).
 static var _croc: ArrayMesh
 static func croc() -> ArrayMesh:

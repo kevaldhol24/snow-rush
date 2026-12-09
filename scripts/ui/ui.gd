@@ -18,7 +18,7 @@ const C_GREEN := Color(0.25, 0.8, 0.35)
 const C_PURPLE := Color(0.55, 0.3, 0.9)
 const C_GOLD := Color(1.0, 0.82, 0.2)
 const C_DARK := Color(0.07, 0.15, 0.32)
-const ANIMAL_COL := {"pig": Color(1.0, 0.68, 0.72), "frog": Color(0.45, 0.8, 0.35), "penguin": Color(0.2, 0.25, 0.35),
+const ANIMAL_COL := {"capybara": Color(0.85, 0.52, 0.25), "pig": Color(1.0, 0.68, 0.72), "frog": Color(0.45, 0.8, 0.35), "penguin": Color(0.2, 0.25, 0.35),
 	"sheep": Color(0.95, 0.93, 0.88), "bunny": Color(0.9, 0.85, 0.8), "cat": Color(1.0, 0.65, 0.3), "fox": Color(0.95, 0.45, 0.15),
 	"bear": Color(0.55, 0.35, 0.2), "hippo": Color(0.6, 0.55, 0.75), "panda": Color(0.95, 0.95, 0.95)}
 

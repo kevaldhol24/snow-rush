@@ -177,6 +177,8 @@ func _shadow_tex() -> Texture2D:
 func set_animal(id: String) -> void:
 	if animal:
 		animal.queue_free()
+	if not ResourceLoader.exists("res://assets/animals/%s.glb" % id):
+		id = "pig" # a rider whose model isn't in this build yet
 	var scene: PackedScene = load("res://assets/animals/%s.glb" % id)
 	animal = scene.instantiate()
 	var tex := _albedo_texture(animal)
@@ -245,8 +247,9 @@ func set_raft(id: String) -> void:
 	var d := Save.raft_def(id)
 	icing_mat.set_shader_parameter("icing", d.icing)
 	icing_mat.set_shader_parameter("dough", d.dough)
+	var bamboo: bool = d.get("kind", "donut") == "bamboo"
 	if low_donut:
-		low_donut.mesh = LowPolyStyle.donut(d.icing, d.dough)
+		low_donut.mesh = LowPolyStyle.bamboo_raft(d.icing, d.dough) if bamboo else LowPolyStyle.donut(d.icing, d.dough)
 	if voxel_donut:
 		voxel_donut.mesh = _voxel_donut(d.icing, d.dough)
 		voxel_donut.material_override = Meshes.mat("vc")
