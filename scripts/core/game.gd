@@ -77,7 +77,7 @@ func _ready() -> void:
 	add_child(input)
 	input.swipe.connect(_on_swipe)
 	input.tap.connect(_on_tap)
-	input.boost.connect(func(): if state == State.PLAY: raft.boost())
+	# no toot boost button any more (D-024): the toot is the beans rocket
 	audio = GameAudio.new()
 	add_child(audio)
 	ui = UI.new()
@@ -190,8 +190,11 @@ func start_run() -> void:
 	power.reset()
 	grace_t = 0.0
 	croc.start()
-	for k in DevFlags.value("--power=").split(",", false): # dev: start with power-ups on (chili,cabbage,soda,magnet)
-		power.take(k)
+	for k in DevFlags.value("--power=").split(",", false): # dev: start with power-ups on (chili,cabbage,soda,magnet,beans)
+		if k == "beans":
+			_toot_rocket()
+		else:
+			power.take(k)
 	power.step(0.0)
 	state = State.PLAY
 	input.enabled = true
@@ -305,6 +308,24 @@ func _on_tap() -> void:
 func _on_jumped() -> void:
 	audio.play("whoosh", -10.0, randf_range(0.8, 0.95))
 
+## Beans: the toot rocket. Up over everything for a few seconds, fast, coins along the way; the croc falls back.
+const ROCKET_MUL := 1.5
+func _toot_rocket() -> void:
+	var t := Save.rocket_time()
+	raft.rocket(t)
+	audio.toot(true)
+	audio.play("boost", -4.0)
+	speed = max(speed, _target_speed() * 1.3)
+	croc.drop_back()
+	croc.drop_back()
+	cam.kick()
+	ui.popup("TOOT ROCKET!", Color(0.6, 1.0, 0.35), true)
+	var reach := _target_speed() * ROCKET_MUL * t
+	river.sky_coins(dist + 10.0, dist + reach, raft.lane, Raft.ROCKET_H + 0.1)
+	_rocket_toot_t = 0.5
+
+var _rocket_toot_t := 0.0
+
 ## A toot boost: a burst of speed, and the croc falls back.
 func _on_tooted(_air: bool) -> void:
 	audio.toot(true)
@@ -350,7 +371,7 @@ func _process(delta: float) -> void:
 			cam.menu_orbit(raft, delta, ui.shop.visible)
 		State.PLAY:
 			_play_step(delta)
-			cam.tunnel = river.tunnel_near(dist)
+			cam.tunnel = river.tunnel_near(dist) and raft.y < 2.5
 			cam.follow(raft, speed, false, delta)
 		State.DEAD:
 			_dead_step(delta)
@@ -385,15 +406,21 @@ func _play_step(delta: float) -> void:
 		ui.update_hud(int(score), run_coins, int(dist), speed, {"magnet": [0.0, 1.0]})
 		return
 	run_time += delta
-	var surging := raft.boost_t > 0.0 or power.fire()
-	if raft.boost_t > 0.0:
+	var surging := raft.boost_t > 0.0 or power.fire() or raft.rocket_t > 0.0
+	if raft.rocket_t > 0.0:
+		speed_mod = max(speed_mod, ROCKET_MUL)
+		_rocket_toot_t -= delta
+		if _rocket_toot_t <= 0.0: # little toots all the way
+			_rocket_toot_t = randf_range(0.45, 0.8)
+			audio.toot(false)
+	elif raft.boost_t > 0.0:
 		speed_mod = max(speed_mod, BOOST_MUL) # held for the whole boost
 	elif power.fire():
 		speed_mod = max(speed_mod, PowerUps.CHILI_MUL)
 	else:
 		speed_mod = move_toward(speed_mod, 1.0, 0.6 * delta)
 	speed = move_toward(speed, _target_speed() * speed_mod, (40.0 if surging else 8.0) * delta)
-	cam.boost = surging
+	cam.boost = surging and raft.rocket_t <= 0.0 # the rocket keeps the view: the hero stays big
 	dist += speed * delta
 	var hold := input.holding
 	if auto_test:
@@ -410,6 +437,8 @@ func _play_step(delta: float) -> void:
 	river.update(dist)
 	# obstacles
 	var hit := river.hit_test(raft.x, raft.y, dist, raft.head())
+	if raft.rocket_t > 0.0 or raft.rocket_fall or raft.rocket_landed_t > 0.0:
+		hit = {} # flying over it all, and a moment to get your bearings after
 	if not hit.is_empty() and grace_t <= 0.0 and (power.fire() or power.shielded()):
 		_smash(hit)
 		hit = {}
@@ -435,7 +464,9 @@ func _play_step(delta: float) -> void:
 	power.step(delta)
 	grace_t = max(0.0, grace_t - delta)
 	score += speed * delta * 0.5
-	ui.update_hud(int(score + trick_score), run_coins, int(dist), speed, power.hud())
+	var pus := power.hud()
+	pus["rocket"] = [raft.rocket_t, Save.rocket_time()]
+	ui.update_hud(int(score + trick_score), run_coins, int(dist), speed, pus)
 	ui.set_gas(raft.gas / raft.gas_max, raft.gas < Raft.BOOST_COST)
 	input.boost_rect = ui.toot_btn.get_global_rect().grow(20.0) if ui.toot_btn.is_visible_in_tree() else Rect2()
 
@@ -566,9 +597,7 @@ func _take(p: Dictionary) -> void:
 			audio.play("coin", -12.0, randf_range(0.95, 1.1))
 			fx.coin_burst(p.node.global_position)
 		"beans":
-			raft.gas = min(raft.gas_max, raft.gas + 45.0)
-			audio.play("pickup", -4.0)
-			ui.popup("TOOT BEANS! +GAS", Color(0.6, 1.0, 0.35))
+			_toot_rocket()
 		"magnet":
 			audio.play("pickup", -4.0)
 			ui.popup(power.take("magnet"), Color(1, 0.35, 0.4))
@@ -653,7 +682,7 @@ func _on_landed(grade: String, flips: int, air: float) -> void:
 				Engine.time_scale = 0.5
 				_slowmo = 0.16
 			cam.kick()
-			ui.popup("+%d  +TOOT" % pts, Color(1.0, 0.85, 0.2), true)
+			ui.popup("+%d" % pts, Color(1.0, 0.85, 0.2), true)
 		"sloppy":
 			combo = 0
 			flips_total += flips
