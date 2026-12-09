@@ -15,6 +15,19 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Ramp, rock variety, shadows (0.16.0)
+**Phase:** P2 visual polish · **Build:** PR preview release
+**Feedback (Keval, phone, PR 11):** "It good merge it" (PRs 10, 11 merged). The ramp floats on the water: make it reach the bed and drop the side sticks. Cone-shaped stones in clusters of the same stone look bad: add variants. Everything is shadowless: work on lighting and shadows, minding performance.
+**What:**
+- Ramp: sides, back and a new front face go down to the bed (`ObstacleKit.BED`); driftwood rails removed.
+- Rocks: six models (Rock_01–05, Round_01), each either way round, model and turn varied separately. Tall rocks: Spike_01, Spike_02 and the blocky Rock_06, either way round. Obstacles of the same kind within 6 m never get the same model.
+- Shadows (D-030): soft shadows on the bed under obstacles; dappled canopy shade on the water under overhanging trees (`water_decal` modes 3 and 4).
+- Showcase (`--showcase_at`) gains a rock row, a tall-rock row and a ramp.
+**Result:** screenshots; perfect bot seeds 3 and 12 alive at the cap; no script errors.
+**Next:** Keval's phone test.
+
+---
+
 ## 2026-12-09: River bends and a bigger waterfall (0.15.0)
 **Phase:** P2 visual polish · **Build:** PR preview release
 **What:** (D-029)

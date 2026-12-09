@@ -246,6 +246,9 @@ func decor(d: float, dens: int, rng: RandomNumberGenerator) -> void:
 		var y3: float = r._bank_y(abs(x3)) - 0.2 + r.level_at(dd3)
 		var sc3 := rng.randf_range(1.25, 1.55)
 		_put(nm, 2, dd3, x3, y3, rng.randf() * TAU, sc3, rng.randf_range(0.1, 0.2), s3, true)
+		# its shade on the water, where the canopy hangs over the river (D-030)
+		var sw := rng.randf_range(7.0, 9.5) * sc3 / 1.4
+		r.batch.add_basis("shade", shade_mesh(), dd3, Vector3(x3 - s3 * sw * 0.45, r.level_at(dd3) + 0.07, -dd3 - 1.0), Basis.IDENTITY.scaled(Vector3(sw, 1.0, sw * 0.8)))
 		for v in rng.randi_range(1, 2):
 			var vx: float = x3 - s3 * rng.randf_range(1.5, 4.5)
 			var vn: String = "Env_Vines_03" if rng.randf() < 0.08 else "Env_Vines_04"
@@ -309,6 +312,17 @@ func _far_feature(z: int, d: float, rng: RandomNumberGenerator) -> void:
 		_put("Env_Rock_Cliff_03", 0, d + 30.0, side * rng.randf_range(48.0, 60.0), 5.0 + r.level_at(d), rng.randf() * TAU, rng.randf_range(1.4, 2.0))
 
 ## Cliffs either side of a waterfall's lip, standing on the lower water.
+static var _shade: PlaneMesh
+static func shade_mesh() -> PlaneMesh:
+	if _shade == null:
+		_shade = PlaneMesh.new()
+		_shade.size = Vector2.ONE
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/water_decal.gdshader")
+		m.set_shader_parameter("mode", 4)
+		_shade.material = m
+	return _shade
+
 static var _mist: QuadMesh
 static func mist_mesh() -> QuadMesh:
 	if _mist == null:
@@ -355,7 +369,8 @@ static func obstacle(kind: String, z: int, v: int) -> Dictionary:
 			return {"key": "j_bridge", "mesh": Jungle.mesh("Bld_RopeBridge_01", 0), "y": 2.35, "spin": PI * 0.5}
 	return {}
 
-## A jump ramp of bark planks with driftwood rails (the same size as RiverMeshes.ramp).
+## A jump ramp of bark planks standing on the river bed (the water is see-through: it must not float). No rails
+## (Keval: the side sticks looked odd).
 static var _ramp: ArrayMesh
 static func ramp(width: float, length: float, height: float) -> ArrayMesh:
 	if _ramp:
@@ -366,9 +381,11 @@ static func ramp(width: float, length: float, height: float) -> ArrayMesh:
 	var quads := [
 		# top (planks run across: the bark's stripes along x), sides, back
 		[Vector3(-hw, 0, 0), Vector3(hw, 0, 0), Vector3(hw, height, -length), Vector3(-hw, height, -length), Vector2(width * 0.35, length * 0.9)],
-		[Vector3(-hw, -0.4, 0), Vector3(-hw, 0, 0), Vector3(-hw, height, -length), Vector3(-hw, -0.4, -length), Vector2(length * 0.35, 0.5)],
-		[Vector3(hw, -0.4, -length), Vector3(hw, height, -length), Vector3(hw, 0, 0), Vector3(hw, -0.4, 0), Vector2(length * 0.35, 0.5)],
-		[Vector3(-hw, -0.4, -length), Vector3(-hw, height, -length), Vector3(hw, height, -length), Vector3(hw, -0.4, -length), Vector2(width * 0.35, 0.6)],
+		[Vector3(-hw, ObstacleKit.BED, 0), Vector3(-hw, 0, 0), Vector3(-hw, height, -length), Vector3(-hw, ObstacleKit.BED, -length), Vector2(length * 0.35, 0.5)],
+		[Vector3(hw, ObstacleKit.BED, -length), Vector3(hw, height, -length), Vector3(hw, 0, 0), Vector3(hw, ObstacleKit.BED, 0), Vector2(length * 0.35, 0.5)],
+		[Vector3(-hw, ObstacleKit.BED, -length), Vector3(-hw, height, -length), Vector3(hw, height, -length), Vector3(hw, ObstacleKit.BED, -length), Vector2(width * 0.35, 0.6)],
+		# front, under the water: from the lip down to the bed
+		[Vector3(hw, ObstacleKit.BED, 0), Vector3(hw, 0, 0), Vector3(-hw, 0, 0), Vector3(-hw, ObstacleKit.BED, 0), Vector2(width * 0.35, 0.4)],
 	]
 	for q in quads:
 		var uv: Vector2 = q[4]
@@ -379,17 +396,5 @@ static func ramp(width: float, length: float, height: float) -> ArrayMesh:
 	st.generate_normals()
 	var out := st.commit()
 	out.surface_set_material(0, Jungle.material({"Albedo": "Palm_Bark_01"}))
-	# driftwood rails along both sides, sloping with the ramp
-	var log := Jungle.mesh("Env_DriftWood_02", 0)
-	var a := log.get_aabb()
-	var s := (length + 0.6) / a.size.x
-	var slope := atan2(height, length)
-	for side in [-1, 1]:
-		var b := Basis(Vector3(1, 0, 0), slope) * Basis(Vector3.UP, PI * 0.5) * Basis.IDENTITY.scaled(Vector3(s, 0.7, 0.7))
-		var t := Transform3D(b, Vector3(side * (hw + 0.05), height * 0.5 - 0.05, -length * 0.5))
-		var st2 := SurfaceTool.new()
-		st2.append_from(log, 0, t)
-		st2.commit(out)
-		out.surface_set_material(out.get_surface_count() - 1, log.surface_get_material(0))
 	_ramp = out
 	return out

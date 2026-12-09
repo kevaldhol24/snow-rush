@@ -41,6 +41,17 @@ void fragment() {
 		float hole = 1.0 - smoothstep(0.0, 0.35, r);
 		col = mix(vec3(0.95, 0.99, 1.0), vec3(0.0, 0.12, 0.25), hole);
 		a = max(spiral * 0.85, hole * 0.8);
+	} else if (mode == 3) {
+		// a soft shadow on the river bed under something standing in the water (seen through the clear water)
+		float o = length(c * 2.0);
+		col = vec3(0.0, 0.06, 0.1);
+		a = (1.0 - smoothstep(0.3, 1.0, o)) * 0.8;
+	} else if (mode == 4) {
+		// dappled shade from a canopy over the water: a soft patch with light breaking through, leaves stirring
+		float o = length(c * 2.0);
+		float n = vnoise(c * 7.0 + vec2(TIME * 0.15, 0.0)) * 0.65 + vnoise(c * 15.0 - vec2(0.0, TIME * 0.2)) * 0.35;
+		col = vec3(0.0, 0.08, 0.12);
+		a = (1.0 - smoothstep(0.4, 1.0, o)) * smoothstep(0.3, 0.6, n) * 0.6;
 	} else {
 		// rapids: choppy white water over a rocky shallow, oval
 		float edge = 1.0 - smoothstep(0.75, 1.0, length(c * vec2(2.0, 1.1)));

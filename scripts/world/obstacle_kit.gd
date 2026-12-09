@@ -77,8 +77,9 @@ static func merged(key: String, parts: Array) -> ArrayMesh:
 # ------------------------------------------------------------------ the set
 ## Jump: a low rock (under 1.1 m), lane-wide.
 static func rock(v: int) -> Dictionary:
-	var nm: String = ["Env_Rock_01", "Env_Rock_02", "Env_Rock_03", "Env_Rock_Round_01"][v % 4]
-	var r := fitted(nm, FOOT, 1.15, 2.2, PI * (v % 2))
+	# six rocks, each either way round (the model and the turn vary separately)
+	var nm: String = ["Env_Rock_01", "Env_Rock_02", "Env_Rock_03", "Env_Rock_04", "Env_Rock_05", "Env_Rock_Round_01"][v % 6]
+	var r := fitted(nm, FOOT, 1.15, 2.2, PI * ((v / 6) % 2))
 	r["y"] = -0.25
 	return grounded(r)
 
@@ -89,7 +90,8 @@ static func pillar(v: int, ruins: bool) -> Dictionary:
 		r = fitted(["Bld_Ruins_Column_01", "Bld_Ruins_Column_02"][v % 2], 1.9, 6.0, 2.0)
 		r["y"] = -0.4
 	else:
-		r = fitted(["Env_Rock_Spike_01", "Env_Rock_Spike_02"][v % 2], FOOT, 3.5, 2.4)
+		# not only the cone-like spikes (Keval): a tall blocky rock too, each either way round
+		r = fitted(["Env_Rock_Spike_01", "Env_Rock_06", "Env_Rock_Spike_02", "Env_Rock_06"][v % 4], FOOT, 3.5, 2.4, PI * ((v / 4) % 2))
 		r["y"] = -0.4
 	return grounded(r)
 

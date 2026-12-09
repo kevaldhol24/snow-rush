@@ -78,8 +78,9 @@ func _ready() -> void:
 func is_jungle() -> bool:
 	return jsky != null
 
-## High quality: shadows in the classic look only (in the jungle: 40-55 fps with them, 60 without, and it
-## looked better without).
+## High quality: shadows in the classic look only. In the jungle a shadow map costs a second pass (40-55 fps)
+## and barely shows: the river bed is unlit and the water is see-through, so it falls on almost nothing. The
+## jungle fakes them instead (D-030): soft shadows on the bed under obstacles, dappled canopy shade on the water.
 func apply_quality(hi: bool) -> void:
 	sun.shadow_enabled = hi and not jsky
 

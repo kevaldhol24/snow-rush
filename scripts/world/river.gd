@@ -498,6 +498,9 @@ func _place_row(d: float, s: String) -> void:
 				var t := float(i + 1) / 7.0
 				_pickup("coin", d + RAMP_LEN + 3.0 + i * 3.2, lane_x(l), 2.2 + sin(t * PI) * 3.2)
 
+var _last_kind := ""
+var _last_d := -1e9
+var _last_v := 0
 func _obstacle(kind: String, lane: int, d: float) -> void:
 	if Save.settings.get("dev_clear_river", false) and not Engine.has_meta("autotest"):
 		return
@@ -505,7 +508,13 @@ func _obstacle(kind: String, lane: int, d: float) -> void:
 		kind = "log" # no fallen palms in the jungle look
 	var k: Dictionary = KINDS[kind]
 	var n: MeshInstance3D
-	var seed_v := rng.randi_range(0, 5)
+	var seed_v := rng.randi_range(0, 11)
+	if kind == _last_kind and absf(d - _last_d) < 6.0:
+		# neighbours in a row or a short run never repeat the same model (Keval: clusters of one stone)
+		seed_v = _last_v + 1 + rng.randi_range(0, 2)
+	_last_kind = kind
+	_last_d = d
+	_last_v = seed_v
 	var pal: String = BIOMES[biome_at(d)].rocks
 	var x := lane_x(lane)
 	if jungle:
@@ -627,6 +636,11 @@ func showcase(d0: float) -> void:
 	_gate(".##", d0 + 180.0)
 	_obstacle("bridge", 1, d0 + 210.0)
 	_obstacle("bridge", 1, d0 + 240.0)
+	# variety: a row of rocks and a row of tall rocks (neighbours never the same model), then a ramp
+	for l in 3:
+		_obstacle("rock", l, d0 + 270.0)
+	_obstacle("boulder", 0, d0 + 285.0); _obstacle("boulder", 1, d0 + 285.0)
+	_ramp(2, d0 + 300.0)
 	Save.settings.dev_clear_river = keep
 
 ## Dev (--food_showcase): the power-ups and a chest in a row, for close-ups.
@@ -736,7 +750,10 @@ func _jungle_obstacle(kind: String, lane: int, d: float, v: int) -> MeshInstance
 	if not ok.is_empty():
 		n = pool.take(ok.key, ok.mesh)
 		n.position.y = ok.y
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind == "bridge" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# real shadows (High only) from what's in the river; the tunnels are too big for the short shadow map
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if kind == "gate" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if kind != "bridge" and kind != "gate":
+			_blob(n)
 		var foam := {"rock": 3.0, "boulder": 3.4, "pillar": 3.0, "log": 3.2, "barrels": 2.8}
 		if foam.has(kind):
 			_foam(n, foam[kind])
@@ -772,6 +789,16 @@ func _anchor(n: Node3D, along_x: bool) -> void:
 		n.add_child(p)
 
 ## A foam ring on the water round an obstacle, so it reads from far away (once per pooled node).
+## A soft shadow on the river bed under an obstacle, sized to its model (D-030: shadows that cost nothing).
+func _blob(n: MeshInstance3D) -> void:
+	if n.has_meta("blob") or n.mesh == null:
+		return
+	n.set_meta("blob", true)
+	var a := n.mesh.get_aabb()
+	var b := JungleObs.decal(3, Vector2(snappedf(a.size.x * 1.25 + 0.6, 0.5), snappedf(a.size.z * 1.25 + 0.6, 0.5)))
+	b.position = Vector3(a.get_center().x, ObstacleKit.BED + 0.08 - n.position.y, a.get_center().z)
+	n.add_child(b)
+
 func _foam(n: Node3D, size: float) -> void:
 	if n.has_meta("foam"):
 		return
