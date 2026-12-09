@@ -27,7 +27,8 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 **Why:** the smooth painted pig clashed with the flat Synty world; jungle animal + jungle vehicle fits the setting and gives the shop a roster to sell.
 **How:** first bake converted colours to linear: Godot uses glTF vertex colours as they are, so the capybara came out red. Kept sRGB. Meshy's "Image" workspace URL is `/workspace?sidebar=image`.
 **Result / feedback:** bot seed 12 (fixed 60 fps) no script errors; screenshots menu + run. Keval also said the toot feels forced; Claude's view in D-021, undecided. Keval: "never always agree with what I say."
-**Next:** Keval's look on the phone; then the monkey/frog roster or the obstacle pass.
+**Phone test (Keval, after the lighting fix):** "good this feels good actually". PR builds now publish a `toot-run-pr-<n>` release so the APK installs straight from the phone.
+**Next:** the obstacle pass (Claude's pick), or the roster / scenery / toot decision.
 
 ---
 
