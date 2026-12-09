@@ -9,7 +9,7 @@ The jungle look was approved by Keval on 5 Dec 2026. Don't spend more time on sc
   - 2: cut-out leaves;
   - 3: rock (one-sample axis projection, moss on top, warm sandstone tint);
   - 4: vertex colour (the raft and animals).
-- **`JungleDecor`** (`scripts/world/jungle_decor.gd`): three zones that change at each waterfall: **Jungle River**, **Lost Ruins**, **Palm Jungle**.
+- **`JungleDecor`** (`scripts/world/jungle_decor.gd`): four zones that change at each waterfall: **Jungle River** (forest), **Lost Ruins** (low orange sun, columns), **Pirate Cove** (sand, leaning palms, wrecks, shack, bright lagoon water), **Canyon Gorge** (rock walls with vines, cool light; no Cliff_03 in the layers, it is 3.2k triangles). Each stays near 130k triangles (D-027).
   - Layers per bank: edge plants, a near layer, mid trees and cards, a far wall of 12-triangle tree cards.
   - An **overhang** row of big Forest trees (LOD2) leaning over the water: the tunnel.
   - Landmarks.
