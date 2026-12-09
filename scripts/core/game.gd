@@ -16,6 +16,7 @@ var raft: Raft
 var croc: CrocChase
 var cam: CameraRig
 var ui: UI
+var drops: LensDrops # water on the camera after a landing
 var input: TouchInput
 var look: WorldLook
 var fx: RunFx
@@ -81,6 +82,8 @@ func _ready() -> void:
 	add_child(audio)
 	ui = UI.new()
 	add_child(ui)
+	drops = LensDrops.new()
+	add_child(drops)
 	ui.play_pressed.connect(start_run)
 	ui.retry_pressed.connect(start_run)
 	ui.menu_pressed.connect(go_menu)
@@ -440,7 +443,7 @@ func _play_step(delta: float) -> void:
 func _falls_step(delta: float) -> void:
 	var lv := river.hard_level(dist)
 	if lv < _lvl - 0.01:
-		raft.over_lip(_lvl - lv, 6.0)
+		raft.over_lip(_lvl - lv, 1.2) # tip over the lip and drop (was a 6 m/s launch; Keval: "why does it jump")
 		_ramp = {}
 		checkpoints += 1
 		audio.play("boost", -4.0)
@@ -628,6 +631,8 @@ func _on_landed(grade: String, flips: int, air: float) -> void:
 		cam.shake = clamp(air * 0.12, 0.1, 0.35)
 	if air > 1.0:
 		fx.mist_burst(Vector3(raft.x * 0.5, raft.y_vis, 0.5))
+	if air > 0.5:
+		drops.splash(clampf((air - 0.5) / 1.5, 0.0, 1.0)) # splashed onto the camera
 	match grade:
 		"crash":
 			ui.popup("BELLY FLOP!", Color(1.0, 0.5, 0.35))

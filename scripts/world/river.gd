@@ -35,7 +35,7 @@ const KINDS := {
 	"pillar": {"h": 99.0, "r": 0.95, "depth": 0.9, "jump": false}, # a ruin column
 	"ruinwall": {"h": 99.0, "r": 1.15, "depth": 2.6, "jump": false, "long": true},
 	"wreck": {"h": 99.0, "r": 2.55, "depth": 3.8, "jump": false, "long": true, "lanes": 2},
-	"gate": {"h": 99.0, "r": 0.0, "depth": 0.55, "jump": false},
+	"gate": {"h": 99.0, "r": 0.0, "depth": 2.5, "jump": false, "long": true}, # rock tunnel
 }
 
 const CLASSIC_BIOMES := [
@@ -96,16 +96,16 @@ const SECTIONS := [
 	{"name": "fallen tree", "tier": 1, "jungle": true, "rows": [[0, "b.b"], [16, "==="], [30, ".C."]]},
 	{"name": "turtle leap", "tier": 1, "jungle": true, "rows": [[0, "T.."], [10, "a.."], [14, ".BB"], [28, "..T"]]},
 	# jungle set pieces (ObstacleKit): P ruin column, K ruin wall along a lane (long), ZZ wreck over two lanes (long),
-	# a row with "#" = a ruin wall across the river, arches over the "." lanes (ride through)
+	# a row with "#" = a rock tunnel: rock over the "#" lanes, an arch over the "." lane (ride through)
 	{"name": "the gate", "tier": 0, "jungle": true, "rows": [[0, ".c."], [16, "#.#"], [32, "r.r"], [32, ".a."]]},
 	{"name": "columns", "tier": 0, "jungle": true, "rows": [[0, "P.P"], [0, ".c."], [20, ".P."], [20, "c.c"]]},
 	{"name": "wall lanes", "tier": 0, "jungle": true, "rows": [[0, "K.K"], [0, ".c."], [26, ".l."], [26, ".a."]]},
 	{"name": "shipwreck", "tier": 1, "jungle": true, "rows": [[0, "ZZ."], [0, "..c"], [30, ".ZZ"], [30, "c.."]]},
 	{"name": "side door", "tier": 1, "jungle": true, "rows": [[0, "c.."], [16, ".##"], [30, "..b"], [30, "c.."]]},
-	{"name": "two doors", "tier": 1, "jungle": true, "rows": [[0, "..#"], [14, "c.."], [28, "#.."], [28, "..c"]]},
+	{"name": "two doors", "tier": 1, "jungle": true, "rows": [[0, "##."], [0, "..c"], [30, ".##"], [30, "c.."]]},
 	{"name": "wall weave", "tier": 1, "jungle": true, "rows": [[0, "K.."], [0, ".c."], [18, "..K"], [36, "K.."], [36, "..c"]]},
 	{"name": "ruins run", "tier": 2, "jungle": true, "rows": [[0, "#.#"], [12, ".l."], [12, ".a."], [26, "##."], [40, ".P."], [40, "c.c"]]},
-	{"name": "wreck and gate", "tier": 2, "jungle": true, "rows": [[0, "ZZ."], [0, "..c"], [24, "..#"], [38, "P.P"], [38, ".c."]]},
+	{"name": "wreck and gate", "tier": 2, "jungle": true, "rows": [[0, "ZZ."], [0, "..c"], [24, "#.#"], [38, "P.P"], [38, ".c."]]},
 	{"name": "barrel alley", "tier": 2, "jungle": true, "rows": [[0, "C.C"], [14, ".C."], [28, "C.C"], [28, ".c."]]},
 	{"name": "jungle mix", "tier": 2, "jungle": true, "rows": [[0, "W.b"], [14, ".D."], [30, "..C"], [30, "T.."], [44, "B.B"]]},
 ]
@@ -470,7 +470,7 @@ func _place_row(d: float, s: String) -> void:
 		match ch:
 			"b": _obstacle("barrels", l, d)
 			"C": _obstacle("barrels", l, d) # no croc obstacles (Keval): the croc only chases
-			"D": _obstacle("drift", l, d)
+			"D": _obstacle("rock", l, d) # the rolling drum was dropped (Keval): a rock in its place
 			"T": _feature("turtle", l, d)
 			"W": _feature("whirl", l, d)
 			"R": _feature("rapids", l, d)
@@ -595,7 +595,7 @@ func _gate(pattern: String, d: float) -> void:
 				spans.append(Vector2(a, b))
 	var open_l := pattern.find(".")
 	obstacles.append({"kind": "gate", "d": d, "lane": open_l, "x": lane_x(open_l), "r": 0.0, "depth": KINDS.gate.depth, "node": n,
-		"dead": false, "y0": o.y, "over": false, "h": 99.0, "bottom": 0.0, "top": 0.0, "long": false, "spans": spans,
+		"dead": false, "y0": o.y, "over": false, "h": 99.0, "bottom": 0.0, "top": 0.0, "long": true, "spans": spans,
 		"pattern": pattern})
 	obstacles.sort_custom(func(a, b): return a.d < b.d)
 
@@ -604,12 +604,12 @@ func showcase(d0: float) -> void:
 	var keep: bool = Save.settings.get("dev_clear_river", false)
 	Save.settings.dev_clear_river = false
 	_obstacle("log", 0, d0); _obstacle("barrels", 1, d0); _obstacle("drift", 2, d0)
-	_obstacle("rock", 0, d0 + 30.0); _obstacle("boulder", 1, d0 + 30.0); _obstacle("drift", 2, d0 + 30.0)
+	_obstacle("rock", 0, d0 + 30.0); _obstacle("boulder", 1, d0 + 30.0); _obstacle("pillar", 2, d0 + 30.0)
 	_feature("turtle", 0, d0 + 60.0); _feature("whirl", 1, d0 + 60.0); _feature("rapids", 2, d0 + 60.0)
 	_obstacle("pillar", 0, d0 + 90.0); _obstacle("ruinwall", 2, d0 + 90.0)
 	_obstacle("wreck", 0, d0 + 120.0)
-	_gate(".#.", d0 + 150.0)
-	_gate("#..", d0 + 180.0)
+	_gate("#.#", d0 + 150.0)
+	_gate(".##", d0 + 180.0)
 	_obstacle("bridge", 1, d0 + 210.0)
 	_obstacle("bridge", 1, d0 + 240.0)
 	Save.settings.dev_clear_river = keep

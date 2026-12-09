@@ -170,15 +170,15 @@ func decor(d: float, dens: int, rng: RandomNumberGenerator) -> void:
 			for i in 2:
 				if rng.randf() < 0.55:
 					_layer(z, "edge", d, side, W + 0.3, W + 2.6, rng)
-			if rng.randf() < 0.75:
+			if rng.randf() < 0.6: # a little less dense (Keval, 9 Dec): was 0.75
 				_layer(z, "near", d, side, W + 2.4, W + 8.5, rng)
-			if rng.randf() < 0.6:
+			if rng.randf() < 0.48: # was 0.6
 				_layer(z, "mid", d, side, W + 8.5, W + 18.0, rng)
 			for i in 2:
 				_layer(z, "far", d, side, W + 16.0, W + 38.0, rng)
 	# overhang: a big tree right at the water, leaning in, its canopy over the edge of the river
 	for s3 in [-1, 1]:
-		if rng.randf() > 0.28:
+		if rng.randf() > 0.22: # was 0.28
 			continue
 		var nm: String = BIG[rng.randi() % BIG.size()]
 		var x3: float = s3 * rng.randf_range(W + 1.4, W + 3.2)

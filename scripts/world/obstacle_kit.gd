@@ -80,7 +80,7 @@ static func rock(v: int) -> Dictionary:
 	var nm: String = ["Env_Rock_01", "Env_Rock_02", "Env_Rock_03", "Env_Rock_Round_01"][v % 4]
 	var r := fitted(nm, FOOT, 1.15, 2.2, PI * (v % 2))
 	r["y"] = -0.25
-	return r
+	return grounded(r)
 
 ## Swerve: a rock spike, or (in ruins) a stone column: too tall to jump.
 static func pillar(v: int, ruins: bool) -> Dictionary:
@@ -91,7 +91,7 @@ static func pillar(v: int, ruins: bool) -> Dictionary:
 	else:
 		r = fitted(["Env_Rock_Spike_01", "Env_Rock_Spike_02"][v % 2], FOOT, 3.5, 2.4)
 		r["y"] = -0.4
-	return r
+	return grounded(r)
 
 ## Jump: driftwood lying across the lane.
 static func driftwood(v: int) -> Dictionary:
@@ -120,7 +120,7 @@ static func barrels(v: int) -> Dictionary:
 static func ruin_wall(v: int) -> Dictionary:
 	var r := fitted("Bld_Ruins_Wall_02", FOOT, 3.2, 5.4, PI * 0.5 + PI * (v % 2))
 	r["y"] = -0.4
-	return r
+	return grounded(r)
 
 ## Long swerve over two lanes: a wrecked ship lying along the river.
 static func wreck(v: int) -> Dictionary:
@@ -128,34 +128,50 @@ static func wreck(v: int) -> Dictionary:
 	r["y"] = -1.3 # settled on the bed
 	return r
 
-## A ruin wall across the whole river (bank to bank), with an arch over each open lane ("." in pattern,
-## "#" = walled), like a tunnel mouth. Walls stack two courses high to match the arches.
-const GATE_S := 0.42 # ruin pieces' scale: an arch opening of ~2.5 m
+## A rock tunnel (like Subway's): big rock bank to bank over the walled lanes ("#"), a rock arch over each
+## open lane (".") that you ride through. ~5 m deep. Base on the river bed, so nothing floats in the clear water.
+const BED := -1.4 # river bed under the middle (river_bed.gdshader: level - 0.15 - max_depth 1.2)
 static func gate(pattern: String) -> Dictionary:
-	var key := "gate_" + pattern
+	var key := "tunnel_" + pattern
 	if not _cache.has(key):
 		var parts := []
-		var arch_y := 0.0
-		var wall := Jungle.mesh("Bld_Ruins_Wall_01", 0).get_aabb()
-		var arch := Jungle.mesh("Bld_Ruins_Archway_02", 0).get_aabb()
-		var ws: float = 2.9 / wall.size.x # one lane wide, a hair over so neighbours meet
-		var wh: float = wall.size.y * ws
-		var ah: float = arch.size.y * GATE_S
+		var arch := Jungle.mesh("Env_Rock_Arch_01", 0).get_aabb()
+		var cliff := Jungle.mesh("Env_Rock_Cliff_02", 0).get_aabb()
+		# arch: opening ~3.2 m wide, ~3.4 m high, 5 m deep
+		var ax := 0.24
+		var ay := 0.36
+		var az := 5.0 / arch.size.z
 		for l in 3:
+			if pattern[l] != ".":
+				continue
 			var x := (l - 1) * 2.8
-			if pattern[l] == ".":
-				parts.append(["Bld_Ruins_Archway_02", GATE_S, Transform3D(Basis.IDENTITY, Vector3(x - arch.get_center().x * GATE_S, arch_y - arch.position.y * GATE_S, -arch.get_center().z * GATE_S))])
-			else:
-				var courses := int(ceil(ah / wh))
-				for k in courses:
-					var flip := Basis(Vector3.UP, PI * ((l + k) % 2))
-					parts.append(["Bld_Ruins_Wall_01", ws, Transform3D(flip, Vector3(x, k * wh * 0.97, 0.0))])
-		# on to the banks
-		for side in [-1, 1]:
-			for k in 2:
-				parts.append(["Bld_Ruins_Wall_01", ws * 1.2, Transform3D(Basis(Vector3.UP, PI * k), Vector3(side * (4.2 + 2.9 * 1.2 * 0.5 + k * 2.9), k * 0.5, 0.0))])
+			var b := Basis.IDENTITY.scaled(Vector3(ax, ay, az))
+			parts.append(["Env_Rock_Arch_01", 1.0, Transform3D(b, Vector3(x - arch.get_center().x * ax, BED - arch.position.y * ay, -arch.get_center().z * az))])
+		# rock over each run of walled lanes, out to the bank
+		var runs := []
+		for l in 3:
+			if pattern[l] == "#":
+				var a := (l - 1) * 2.8 - 1.4
+				var e := (l - 1) * 2.8 + 1.4
+				if l == 0:
+					a = -9.5
+				if l == 2:
+					e = 9.5
+				if not runs.is_empty() and absf(runs[-1].y - a) < 0.01:
+					runs[-1].y = e
+				else:
+					runs.append(Vector2(a, e))
+		for r: Vector2 in runs:
+			var w: float = r.y - r.x + 0.8 # a hair into the arch legs, so it reads as one rock
+			var sx := w / cliff.size.x
+			var sy := minf(sx, 5.2 / cliff.size.y)
+			var sz := 5.6 / cliff.size.z
+			var bs := Basis(Vector3.UP, PI * float(runs.find(r) % 2)).scaled(Vector3(sx, sy, sz))
+			var cc := bs * cliff.get_center()
+			var c: float = (r.x + r.y) * 0.5
+			parts.append(["Env_Rock_Cliff_02", 1.0, Transform3D(bs, Vector3(c - cc.x, BED - cliff.position.y * sy, -cc.z))])
 		_cache[key] = merged(key, parts)
-	return {"key": "ok_" + key, "mesh": _cache[key], "y": -0.3}
+	return {"key": "ok_" + key, "mesh": _cache[key], "y": 0.0}
 
 ## Dive: a whole canopy tree fallen across the river: root plate on one bank, crown on the other, the trunk
 ## spanning the water at the bridge's height (bottom 1.1, top 2.2). Stretched along the trunk so the crown lands
@@ -188,3 +204,26 @@ static func fallen_tree(v: int) -> Dictionary:
 			out.surface_set_material(out.get_surface_count() - 1, mat)
 		_cache[key] = lit(out, key)
 	return {"key": "ok_" + key, "mesh": _cache[key], "y": TREE_Y}
+
+## The same mesh with its underwater part stretched down to the river bed (the water is see-through: without
+## it a rock looks as if it floats). node_y = where the node sits (< 0); its waterline stays where it is.
+static func grounded(r: Dictionary) -> Dictionary:
+	var node_y: float = r.y
+	var key: String = r.key + "_bed"
+	if not _cache.has(key):
+		var m: Mesh = r.mesh
+		var wl := -node_y
+		var drop := BED - node_y
+		var out := ArrayMesh.new()
+		for i in m.get_surface_count():
+			var arr := m.surface_get_arrays(i)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for k in v.size():
+				var y := v[k].y
+				if y < wl:
+					v[k].y = y + drop * clampf(1.0 - y / wl, 0.0, 1.0)
+			arr[Mesh.ARRAY_VERTEX] = v
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			out.surface_set_material(i, m.surface_get_material(i))
+		_cache[key] = out
+	return {"key": key, "mesh": _cache[key], "y": node_y}

@@ -15,6 +15,22 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Phone feedback on the obstacle pass (0.9.1)
+**Phase:** P2 visual polish · **Build:** PR 5 preview release
+**Feedback (Keval, phone):** rocks and pillars float (the water is clear now); the gate walls are one piece repeated; remove the rolling drum; no constant bubbles, a V-shaped foam wake instead; a splash on landing with water on the camera; he wanted a real tunnel (two lanes blocked by big rock, one lane through); the waterfall lip looks bad with the clear water, and why does the raft jump at the lip; the forest is a little too dense.
+**What:**
+- Grounded obstacles (rocks, spikes, columns, ruin walls) have their underwater part stretched down to the bed (`ObstacleKit.grounded`).
+- Gates are rock tunnels: Env_Rock_Arch_01 over the open lane, Env_Rock_Cliff_02 over the walled lanes out to the banks, 5 m deep, base on the bed; they hit along their length. Sections now block two lanes.
+- The drifting (rolling) barrel is gone: "D" places a rock.
+- Wake: a V of foam arms (`shaders/wake.gdshader`) streaming back from the stern; the spray particles only fire on lane changes.
+- Landing: a bigger splash ring and drops on the camera (`scripts/fx/lens_drops.gd`, drawn circles, cheap).
+- Waterfall: the lip launch (6 m/s up) was a design choice for air time over the drop; now it only tips over (1.2 m/s) and falls. The water rushes and goes opaque over the last 10 m, the face and the pool are bright white water (the clear water showed the step as a grey band).
+- Forest: near trees 0.75 → 0.6, mid 0.6 → 0.48, overhangs 0.28 → 0.22 per step (about 20 % fewer; also ~25k fewer triangles in view).
+**Result:** bot seeds 12 and 3 (fixed 60 fps) alive at the cap, no script errors. Screenshots: tunnels, grounded rocks, waterfall lip, scenery.
+**Next:** Keval's phone test.
+
+---
+
 ## 2026-12-09: Obstacle pass: what you see is what hits you (0.9.0)
 **Phase:** P2 visual polish · **Build:** PR preview release
 **What:**
