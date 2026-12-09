@@ -15,6 +15,17 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Volcano Valley (0.14.0)
+**Phase:** P2 visual polish · **Build:** PR preview release
+**What:** (D-028) a fifth zone after Canyon Gorge: low red sun, pink sky, dark banks, deep teal water; red-flowering Pohutukawa trees, rock spikes, cliffs, tiki torches; landmarks: monoliths, rock spikes. The volcano stands on the skyline (WorldLook.volcano, fades in and out with the zone).
+**Why:** Keval approved the four zones ("looks good", with the gorge rocks fix, merged in PR 9) and said do the next one.
+**How:** a volcano placed with the scenery never showed: at 100+ m it is fogged out, and closer it falls outside the narrow portrait view. So it follows the camera like the sky, with fog off and its colour hazed toward the fog.
+**Result:** screenshots; ~85–120k triangles; bot seed 12 alive at the cap, no script errors.
+**Feedback (Keval):** "looks so much saturated". Agreed: the orange sun on top of the 1.15 saturation grade turned rock, banks and hero orange. Now a softer sun (1.55, paler), a neutral ambient, a muted fog, and zones can set their own grade (`sat`: 0.92 here, 1.15 elsewhere).
+**Next:** Keval's phone test.
+
+---
+
 ## 2026-12-09: Four river zones (0.13.0)
 **Phase:** P2 visual polish · **Build:** PR preview release
 **What:** (D-027) zones change at each waterfall and now each look different.

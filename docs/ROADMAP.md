@@ -30,7 +30,7 @@ Work top to bottom. Tick boxes as you go and keep **Current status** up to date.
 - [ ] Rider and raft roster in the new style: monkey + log canoe, frog + lily pad, more later
 - [x] The toot: a beans power-up, the toot rocket (D-024, 0.10.0); no button or meter
 - [x] Obstacles: jump = low and wide, swerve = tall, dive = overhead; fitted to the lane, hits match the model; gates, columns, long walls, wreck, fallen tree; smaller coins (0.9.0, D-022), phone test pending
-- [x] Scenery variety: four distinct zones (0.13.0, D-027); next: Volcano Valley
+- [x] Scenery variety: five distinct zones (0.13.0–0.14.0, D-027)
 - [ ] Scenery: river bends, reeds/lilypads, a stronger waterfall
 - [ ] SFX for every action (lane swish, dive gurgle, flip whoosh, coin pitch-up, croc snap); music that rises with speed
 - [ ] Haptics, hit-stop on bumps, boost and dive particles, croc tension cues (red edges + snapping croc done in 0.12.0)
