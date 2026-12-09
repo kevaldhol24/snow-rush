@@ -51,6 +51,7 @@ On every push to `main` and every pull request:
 2. Import, then a **smoke test**: the bot plays 300 s headless (seed 12); script errors fail the build.
 3. Export a debug APK signed with `ci/debug.keystore`. Version name from `VERSION`, version code 100 + run number. The jungle build leaves out `assets/nature/`.
 4. Pushes to `main` (`PUBLISH_BRANCH`) also publish the APK to the `toot-run-latest` release and the web build to `gh-pages`.
+5. Pull requests (from this repo) publish their APK to a `toot-run-pr-<n>` prerelease, replaced on every push, so Keval can install it from his phone. Delete old ones after merging.
 
 **`ASSETS_TOKEN`:** a fine-grained personal access token with *Contents: read-only* on `kevaldhol24/Game-assets` only, saved as a repository secret of this repo.
 
