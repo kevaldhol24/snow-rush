@@ -159,6 +159,23 @@ void fragment() {
 	// far away and at grazing angles water reads as a surface, not glass
 	float grazing = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	alpha = mix(alpha, 1.0, max(smoothstep(30.0, 75.0, dist), grazing * 0.25));
+	float falls_glow = 0.0;
+	if (jungle_look == 1) {
+		// waterfalls: the water speeds up, whitens and goes opaque over the last metres to the lip, down the face
+		// and in the churned pool under it (clear water there showed the bed's step as a grey band)
+		vec4 rel = vec4(flow - v_flat.z) - falls_d;
+		vec4 a4 = smoothstep(vec4(-10.0), vec4(-0.5), rel) * step(rel, vec4(0.0)); // rushing to the lip
+		vec4 p4 = step(vec4(0.0), rel) * (1.0 - smoothstep(vec4(FALL_LEN + 5.0), vec4(FALL_LEN + 16.0), rel)); // face + pool
+		float appr = max(max(a4.x, a4.y), max(a4.z, a4.w));
+		float pool = max(max(p4.x, p4.y), max(p4.z, p4.w));
+		float rush = vnoise(vec2(v_flat.x * 1.7, (flow - v_flat.z) * 0.8 + TIME * 7.0));
+		vec3 fast = mix(vec3(0.25, 0.7, 0.72), vec3(0.85, 0.97, 1.0), smoothstep(0.45, 0.8, rush) * appr);
+		vec3 white = mix(vec3(0.7, 0.9, 0.92), vec3(0.97, 1.0, 1.0), smoothstep(0.25, 0.65, rush));
+		col = mix(col, fast, appr * 0.6);
+		col = mix(col, white, pool * 0.85);
+		alpha = mix(alpha, 1.0, max(appr, pool));
+		falls_glow = pool * (0.35 + 0.25 * rush); // white water stays bright: the face is in its own shade
+	}
 	ALPHA = alpha;
 	ALBEDO = col * (1.0 - f);
 	vec3 fc = fog_color.rgb;
@@ -166,7 +183,7 @@ void fragment() {
 		fc = haze_col(fc, normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz), sun_dir);
 	}
 	float self_lit = jungle_look == 1 ? 0.42 : 0.1; // clear water keeps its turquoise in the shade
-	EMISSION = mix(col * self_lit + vec3(fres * 0.25), fc, f);
+	EMISSION = mix(col * (self_lit + falls_glow) + vec3(fres * 0.25), fc, f);
 	ROUGHNESS = jungle_look == 1 ? 1.0 : mix(0.1, 0.6, foam);
 	SPECULAR = jungle_look == 1 ? 0.0 : 0.65;
 }

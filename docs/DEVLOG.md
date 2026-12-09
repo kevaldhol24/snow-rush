@@ -15,6 +15,39 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Phone feedback on the obstacle pass (0.9.1)
+**Phase:** P2 visual polish · **Build:** PR 5 preview release
+**Feedback (Keval, phone):** rocks and pillars float (the water is clear now); the gate walls are one piece repeated; remove the rolling drum; no constant bubbles, a V-shaped foam wake instead; a splash on landing with water on the camera; he wanted a real tunnel (two lanes blocked by big rock, one lane through); the waterfall lip looks bad with the clear water, and why does the raft jump at the lip; the forest is a little too dense.
+**What:**
+- Grounded obstacles (rocks, spikes, columns, ruin walls) have their underwater part stretched down to the bed (`ObstacleKit.grounded`).
+- Gates are rock tunnels: Env_Rock_Arch_01 over the open lane, Env_Rock_Cliff_02 over the walled lanes out to the banks, 5 m deep, base on the bed; they hit along their length. Sections now block two lanes.
+- The drifting (rolling) barrel is gone: "D" places a rock.
+- Wake: a V of foam arms (`shaders/wake.gdshader`) streaming back from the stern; the spray particles only fire on lane changes.
+- Landing: a bigger splash ring and drops on the camera (`scripts/fx/lens_drops.gd`, drawn circles, cheap).
+- Waterfall: the lip launch (6 m/s up) was a design choice for air time over the drop; now it only tips over (1.2 m/s) and falls. The water rushes and goes opaque over the last 10 m, the face and the pool are bright white water (the clear water showed the step as a grey band).
+- Forest: near trees 0.75 → 0.6, mid 0.6 → 0.48, overhangs 0.28 → 0.22 per step (about 20 % fewer; also ~25k fewer triangles in view).
+**Result:** bot seeds 12 and 3 (fixed 60 fps) alive at the cap, no script errors. Screenshots: tunnels, grounded rocks, waterfall lip, scenery.
+- Keval: "tunnels are still gates, I said a mid-long tunnel to go through." Tunnels are now 18 m long: the arch is stretched along the river by its roof (7.2 m of its 14.6 m depth; the longer feet are clipped to the ends), the rock beside it runs the full length, a shade darker. Opening 3.2 m × 5.5 m; the camera drops low (2.5 m), closer and straight behind while you're in one, so it never clips the rock. Sections spaced for the length. Bot seeds 12/3 alive at the cap, no errors.
+**Next:** Keval's phone test.
+
+---
+
+## 2026-12-09: Obstacle pass: what you see is what hits you (0.9.0)
+**Phase:** P2 visual polish · **Build:** PR preview release
+**What:**
+- Keval: obstacles poke into the next lane and you pass through them ("feels like I'm about to crash but not"); wants Subway-Surfers-style lane blockers, "make it professional"; coins sometimes sit inside obstacles; the fallen tree looks bad.
+- Every jungle obstacle is a pack model fitted to its lane (`scripts/world/obstacle_kit.gd`): at most 2.3 m wide, never turned so it pokes sideways, lit with the hero key light (0.75).
+- Hit areas are spans across the river, as wide as the model's own box (D-022). Inside a span = crash; touching its edge = bump.
+- New obstacles: ruin **gates** (a wall bank to bank, arches over the open lanes: ride through), **ruin columns** (too tall to jump), **ruin walls along a lane** (long, like a train), a **shipwreck** over two lanes (long). Nine new jungle sections use them.
+- Fallen tree: a whole canopy tree (Forest_01) lying across the river, roots on one bank, crown on the other, alternating with the rope bridge (dive). Logs are always pack driftwood (no more bark cylinders).
+- Coins never inside an obstacle: after a section is built, coins in a jumpable obstacle go over it, coins under a bridge/tree go low, coins in a tall one are removed. Coins are 0.9× (were 1.25×).
+**Why:** the old jungle models were scaled by height only and spun at random (rock spikes up to 3 m wide), while the hit was a fixed 1.95 m.
+**How:** `ObstacleKit.fitted()` centres a model, base at 0, inside w×h×d. Bot: long obstacles count from their front; anything taller than 2 m is never jumped. Canoe tried for the long one-laner, dropped: it looks low enough to jump. Headless (dummy renderer) prints harmless "Parameter m is null" errors for the merged meshes; none under GL.
+**Result / feedback:** bot seeds 12, 3, 7 (fixed 60 fps): alive at the 300 s cap, no script errors. Screenshots: each new obstacle close up, and a run.
+**Next:** Keval's phone test (fps, readability of gates and walls); then scenery.
+
+---
+
 ## 2026-12-09: Clear river water (prototype)
 **Phase:** P2 visual polish · **Build:** PR preview release
 **What:** see-through river like the Synty pack's: a river bed mesh (`river_bed.gdshader`: sand, pebbles, stones, weeds, caustics, depth-tinted) under a thin, alpha-blended surface. See `docs/ART.md` (Clear water).

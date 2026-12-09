@@ -18,6 +18,10 @@ const RAMP_H := 1.3
 
 # obstacles: h = height to clear (jump over), r = half width across, depth = half length along the river.
 # Overhead ones (trunk, bridge) have a gap under them: bottom..top; duck under, or be above top.
+# long: hits along its whole length (a train-like obstacle: steer into its side and you bounce off).
+# lanes: how many lanes wide (the wreck: its lane and the next). A gate's walls are its own spans.
+# Jungle footprints come from ObstacleKit (one lane = ObstacleKit.FOOT wide): see `_spans`.
+const RAFT_HALF := 0.7 # the raft's half width for hits (its look is ~0.9; a little forgiving)
 const KINDS := {
 	"rock": {"h": 0.95, "r": 0.95, "depth": 0.8, "jump": true},
 	"boulder": {"h": 2.6, "r": 1.15, "depth": 1.0, "jump": false},
@@ -28,6 +32,10 @@ const KINDS := {
 	"barrels": {"h": 1.0, "r": 1.0, "depth": 0.9, "jump": true},
 	"croc": {"h": 0.85, "r": 0.75, "depth": 1.4, "jump": true}, # surfaces as you come near
 	"drift": {"h": 0.95, "r": 0.6, "depth": 0.7, "jump": true}, # a barrel drifting across the lanes
+	"pillar": {"h": 99.0, "r": 0.95, "depth": 0.9, "jump": false}, # a ruin column
+	"ruinwall": {"h": 99.0, "r": 1.15, "depth": 2.6, "jump": false, "long": true},
+	"wreck": {"h": 99.0, "r": 2.55, "depth": 3.8, "jump": false, "long": true, "lanes": 2},
+	"gate": {"h": 99.0, "r": 0.0, "depth": 9.0, "jump": false, "long": true}, # rock tunnel
 }
 
 const CLASSIC_BIOMES := [
@@ -87,6 +95,17 @@ const SECTIONS := [
 	{"name": "rapids run", "tier": 1, "jungle": true, "rows": [[0, "R.R"], [0, ".c."], [18, ".R."], [18, "c.c"], [34, "b.b"]]},
 	{"name": "fallen tree", "tier": 1, "jungle": true, "rows": [[0, "b.b"], [16, "==="], [30, ".C."]]},
 	{"name": "turtle leap", "tier": 1, "jungle": true, "rows": [[0, "T.."], [10, "a.."], [14, ".BB"], [28, "..T"]]},
+	# jungle set pieces (ObstacleKit): P ruin column, K ruin wall along a lane (long), ZZ wreck over two lanes (long),
+	# a row with "#" = a rock tunnel: rock over the "#" lanes, an arch over the "." lane (ride through)
+	{"name": "the gate", "tier": 0, "jungle": true, "rows": [[0, ".c."], [16, "#.#"], [16, ".c."], [36, "r.r"], [36, ".a."]]},
+	{"name": "columns", "tier": 0, "jungle": true, "rows": [[0, "P.P"], [0, ".c."], [20, ".P."], [20, "c.c"]]},
+	{"name": "wall lanes", "tier": 0, "jungle": true, "rows": [[0, "K.K"], [0, ".c."], [26, ".l."], [26, ".a."]]},
+	{"name": "shipwreck", "tier": 1, "jungle": true, "rows": [[0, "ZZ."], [0, "..c"], [30, ".ZZ"], [30, "c.."]]},
+	{"name": "side door", "tier": 1, "jungle": true, "rows": [[0, "c.."], [16, ".##"], [16, "c.."], [36, "..b"], [36, "c.."]]},
+	{"name": "two doors", "tier": 1, "jungle": true, "rows": [[0, "##."], [0, "..c"], [34, ".##"], [34, "c.."]]},
+	{"name": "wall weave", "tier": 1, "jungle": true, "rows": [[0, "K.."], [0, ".c."], [18, "..K"], [36, "K.."], [36, "..c"]]},
+	{"name": "ruins run", "tier": 2, "jungle": true, "rows": [[0, "#.#"], [16, ".l."], [16, ".a."], [36, "##."], [56, ".P."], [56, "c.c"]]},
+	{"name": "wreck and gate", "tier": 2, "jungle": true, "rows": [[0, "ZZ."], [0, "..c"], [26, "#.#"], [46, "P.P"], [46, ".c."]]},
 	{"name": "barrel alley", "tier": 2, "jungle": true, "rows": [[0, "C.C"], [14, ".C."], [28, "C.C"], [28, ".c."]]},
 	{"name": "jungle mix", "tier": 2, "jungle": true, "rows": [[0, "W.b"], [14, ".D."], [30, "..C"], [30, "T.."], [44, "B.B"]]},
 ]
@@ -363,6 +382,7 @@ func _make_section() -> void:
 		cursor = nf + 48.0
 		return
 	var tier := _tier(cursor)
+	var start := cursor
 	var pick := []
 	for s in SECTIONS:
 		if s.get("jungle", false) and not jungle:
@@ -397,24 +417,67 @@ func _make_section() -> void:
 		if fl == coin_lane:
 			fl = (fl + 1 + rng.randi_range(0, 1)) % 3
 		_pickup(FOODS[rng.randi() % FOODS.size()], cursor - 9.0, lane_x(fl), 0.6)
+	_unclip_pickups(start - 30.0)
+
+## Nothing to collect inside an obstacle: over something you jump, coins lift to just above it; inside a wall,
+## a pillar or a wreck they go; under a bridge they stay low enough to dive for.
+func _unclip_pickups(from_d: float) -> void:
+	var i := pickups.size() - 1
+	while i >= 0:
+		var p: Dictionary = pickups[i]
+		if p.d < from_d or p.taken:
+			i -= 1
+			continue
+		var drop := false
+		for o in obstacles:
+			if o.has("move") or abs(float(o.d) - float(p.d)) > o.depth + 1.4:
+				continue
+			var inside := false
+			for sp in o.spans:
+				if p.x > sp.x - 0.5 and p.x < sp.y + 0.5:
+					inside = true
+			if not inside:
+				continue
+			if o.over:
+				if p.y > o.bottom - 0.4 and p.y < o.top + 0.4:
+					p.y = min(p.y, o.bottom - 0.5)
+			elif o.h < 5.0:
+				p.y = max(p.y, o.h + 0.8) # over the top: a jump collects it
+			else:
+				drop = true
+		if drop:
+			pool.give(p.node)
+			pickups.remove_at(i)
+		else:
+			p.y0 = p.y
+			p.node.position.y = p.y
+		i -= 1
 
 func _place_row(d: float, s: String) -> void:
 	if s == "===":
 		_obstacle("bridge", 1, d)
 		return
+	if s.contains("#"):
+		_gate(s.replace("c", ".").replace("a", "."), d) # a ruin wall with arches over the open lanes
 	for l in 3:
 		var ch := s[l]
+		if ch == "Z":
+			if l < 2 and s[l + 1] == "Z" and (l == 0 or s[l - 1] != "Z"):
+				_obstacle("wreck", l, d) # over lanes l and l + 1
+			continue
 		if jungle and ch == "t":
 			ch = "b" # no fallen palms in the jungle: barrels
 		match ch:
 			"b": _obstacle("barrels", l, d)
 			"C": _obstacle("barrels", l, d) # no croc obstacles (Keval): the croc only chases
-			"D": _obstacle("drift", l, d)
+			"D": _obstacle("rock", l, d) # the rolling drum was dropped (Keval): a rock in its place
 			"T": _feature("turtle", l, d)
 			"W": _feature("whirl", l, d)
 			"R": _feature("rapids", l, d)
 			"r": _obstacle("rock", l, d)
 			"B": _obstacle("boulder", l, d)
+			"P": _obstacle("pillar" if jungle else "boulder", l, d)
+			"K": _obstacle("ruinwall" if jungle else "boulder", l, d)
 			"l": _obstacle("log", l, d)
 			"t": _obstacle("trunk", l, d)
 			"^": _ramp(l, d)
@@ -447,8 +510,15 @@ func _obstacle(kind: String, lane: int, d: float) -> void:
 		elif kind == "bridge":
 			x = 0.0
 		n.position.x = x if kind != "trunk" else (-1.0 if lane == 0 else 1.0) * HALF_W
-		var e0 := {"kind": kind, "d": d, "lane": lane, "x": x, "r": k.r, "depth": k.depth, "node": n, "dead": false, "y0": n.position.y,
-			"over": k.get("over", false), "h": k.get("h", 0.0), "bottom": k.get("bottom", 0.0), "top": k.get("top", 0.0)}
+		if kind == "wreck":
+			x = lane_x(lane) + Raft.LANE_W * 0.5 # between its two lanes
+			n.position.x = x
+		var r: float = k.r
+		if kind in ["rock", "boulder", "pillar", "log", "barrels", "ruinwall", "wreck"]:
+			r = n.mesh.get_aabb().size.x * 0.5 # fitted, centred: the hit is exactly as wide as the model
+		var e0 := {"kind": kind, "d": d, "lane": lane, "x": x, "r": r, "depth": k.depth, "node": n, "dead": false, "y0": n.position.y,
+			"over": k.get("over", false), "h": k.get("h", 0.0), "bottom": k.get("bottom", 0.0), "top": k.get("top", 0.0),
+			"long": k.get("long", false), "spans": _spans(kind, x, r)}
 		if kind == "croc":
 			e0["move"] = "croc"
 		elif kind == "drift":
@@ -487,18 +557,70 @@ func _obstacle(kind: String, lane: int, d: float) -> void:
 	if kind == "trunk":
 		n.position.x = (-1.0 if lane == 0 else 1.0) * HALF_W
 	var e := {"kind": kind, "d": d, "lane": lane, "x": x, "r": k.r, "depth": k.depth, "node": n, "dead": false, "y0": 0.0,
-		"over": k.get("over", false), "h": k.get("h", 0.0), "bottom": k.get("bottom", 0.0), "top": k.get("top", 0.0)}
+		"over": k.get("over", false), "h": k.get("h", 0.0), "bottom": k.get("bottom", 0.0), "top": k.get("top", 0.0),
+		"long": k.get("long", false), "spans": _spans(kind, x, k.r)}
 	obstacles.append(e)
 	obstacles.sort_custom(func(a, b): return a.d < b.d)
+
+## Where an obstacle hits, across the river: [Vector2(x_min, x_max)]. One lane: its fitted footprint.
+func _spans(kind: String, x: float, r: float) -> Array:
+	if kind == "bridge":
+		return [Vector2(-HALF_W, HALF_W)]
+	return [Vector2(x - r, x + r)]
+
+## A ruin wall across the river: one obstacle whose spans are its walled lanes (pattern "#" = wall, "." = arch).
+func _gate(pattern: String, d: float) -> void:
+	if not jungle:
+		for l in 3:
+			if pattern[l] == "#":
+				_obstacle("boulder", l, d)
+		return
+	if Save.settings.get("dev_clear_river", false) and not Engine.has_meta("autotest"):
+		return
+	var o := ObstacleKit.gate(pattern)
+	var n := pool.take(o.key, o.mesh)
+	n.position = Vector3(0.0, o.y, 0.0)
+	var spans := []
+	for l in 3:
+		if pattern[l] == "#":
+			var a := lane_x(l) - Raft.LANE_W * 0.5
+			var b := lane_x(l) + Raft.LANE_W * 0.5
+			if l == 0:
+				a = -HALF_W - 3.0
+			if l == 2:
+				b = HALF_W + 3.0
+			if not spans.is_empty() and abs(spans[-1].y - a) < 0.01:
+				spans[-1].y = b
+			else:
+				spans.append(Vector2(a, b))
+	var open_l := pattern.find(".")
+	obstacles.append({"kind": "gate", "d": d, "lane": open_l, "x": lane_x(open_l), "r": 0.0, "depth": KINDS.gate.depth, "node": n,
+		"dead": false, "y0": o.y, "over": false, "h": 99.0, "bottom": 0.0, "top": 0.0, "long": true, "spans": spans,
+		"pattern": pattern})
+	obstacles.sort_custom(func(a, b): return a.d < b.d)
+
+## True from just before a rock tunnel until the camera is out of it (the camera drops low inside).
+func tunnel_near(d: float) -> bool:
+	for o in obstacles:
+		if o.kind == "gate" and d > o.d - o.depth - 14.0 and d < o.d + o.depth + 7.0:
+			return true
+		if o.d > d + 40.0:
+			break
+	return false
 
 ## Dev (--showcase): one of each jungle obstacle at known distances after d0, for close-up checks.
 func showcase(d0: float) -> void:
 	var keep: bool = Save.settings.get("dev_clear_river", false)
 	Save.settings.dev_clear_river = false
 	_obstacle("log", 0, d0); _obstacle("barrels", 1, d0); _obstacle("drift", 2, d0)
-	_obstacle("rock", 0, d0 + 30.0); _obstacle("boulder", 1, d0 + 30.0); _obstacle("drift", 2, d0 + 30.0)
+	_obstacle("rock", 0, d0 + 30.0); _obstacle("boulder", 1, d0 + 30.0); _obstacle("pillar", 2, d0 + 30.0)
 	_feature("turtle", 0, d0 + 60.0); _feature("whirl", 1, d0 + 60.0); _feature("rapids", 2, d0 + 60.0)
-	_obstacle("bridge", 1, d0 + 90.0)
+	_obstacle("pillar", 0, d0 + 90.0); _obstacle("ruinwall", 2, d0 + 90.0)
+	_obstacle("wreck", 0, d0 + 120.0)
+	_gate("#.#", d0 + 150.0)
+	_gate(".##", d0 + 180.0)
+	_obstacle("bridge", 1, d0 + 210.0)
+	_obstacle("bridge", 1, d0 + 240.0)
 	Save.settings.dev_clear_river = keep
 
 ## Dev (--food_showcase): the power-ups and a chest in a row, for close-ups.
@@ -517,6 +639,7 @@ func _move_obstacle(e: Dictionary, dd: float) -> void:
 	elif e.move == "drift":
 		var x: float = clamp(e.x_end - e.dir * max(dd, 0.0) * 0.3, -HALF_W + 0.6, HALF_W - 0.6)
 		e.x = x
+		e.spans = [Vector2(x - e.r, x + e.r)]
 		e.lane = clampi(int(round(x / Raft.LANE_W)) + 1, 0, 2)
 		n.position.x = x
 		# floating upright: bobbing and turning slowly as it drifts
@@ -579,38 +702,38 @@ func _jungle_obstacle(kind: String, lane: int, d: float, v: int) -> MeshInstance
 		n.position.y = 0.55
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		return n
-	if kind in ["log", "barrels", "croc", "drift"]:
-		var mesh: Mesh
-		match kind:
-			"log": mesh = JungleObs.log_mesh()
-			"barrels": mesh = JungleObs.barrels(v)
-			"drift": mesh = Jungle.mesh("Prop_Barrel_01", 0, 1.1)
-			"croc": mesh = LowPolyStyle.croc()
-		n = pool.take("j_" + kind + (str(v % 2) if kind == "barrels" else ""), mesh)
+	if kind in ["croc", "drift"]:
+		var mesh: Mesh = LowPolyStyle.croc() if kind == "croc" else Jungle.mesh("Prop_Barrel_01", 0, 1.1)
+		n = pool.take("j_" + kind, mesh)
 		n.rotation = Vector3.ZERO
-		match kind:
-			"log":
-				n.rotation.y = rng.randf_range(-0.12, 0.12)
-				n.position.y = 0.18
-			"barrels":
-				n.rotation.y = rng.randf() * TAU
-				n.scale = Vector3.ONE * 1.3
-				n.position.y = -0.2
-			"drift":
-				n.position.y = -0.15
-			"croc":
-				n.scale = Vector3.ONE * 0.8
-				n.rotation.y = PI # jaws towards the raft
-				n.position.y = 0.05
-		if kind in ["log", "barrels"]:
-			_foam(n, 3.6 if kind == "log" else 2.8)
+		if kind == "drift":
+			n.position.y = -0.15
+		else:
+			n.scale = Vector3.ONE * 0.8
+			n.rotation.y = PI # jaws towards the raft
+			n.position.y = 0.05
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return n
-	if kind == "bridge" and rng.randf() < 0.5:
-		n = pool.take("j_fallen", JungleObs.fallen_tree())
-		n.rotation = Vector3(0, rng.randf_range(-0.05, 0.05), 0)
-		n.position.y = 1.72
-		_anchor(n, true)
+	# fitted to their footprints (ObstacleKit): no random turns that poke into the next lane
+	var ok := {}
+	match kind:
+		"rock": ok = ObstacleKit.rock(v)
+		"boulder": ok = ObstacleKit.pillar(v, false)
+		"pillar": ok = ObstacleKit.pillar(v, true)
+		"log": ok = ObstacleKit.driftwood(v)
+		"bridge":
+			if v % 2 == 1: # every other one: a fallen tree in place of the rope bridge
+				ok = ObstacleKit.fallen_tree(v / 2)
+		"barrels": ok = ObstacleKit.barrels(v)
+		"ruinwall": ok = ObstacleKit.ruin_wall(v)
+		"wreck": ok = ObstacleKit.wreck(v)
+	if not ok.is_empty():
+		n = pool.take(ok.key, ok.mesh)
+		n.position.y = ok.y
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind == "bridge" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var foam := {"rock": 3.0, "boulder": 3.4, "pillar": 3.0, "log": 3.2, "barrels": 2.8}
+		if foam.has(kind):
+			_foam(n, foam[kind])
 		return n
 	var o := JungleDecor.obstacle(kind, z, v)
 	n = pool.take(o.key, o.mesh)
@@ -664,7 +787,7 @@ func _pickup(type: String, d: float, x: float, y: float) -> void:
 	match type:
 		"coin":
 			n = pool.take("coin", Meshes.coin())
-			n.scale = Vector3.ONE * 1.25
+			n.scale = Vector3.ONE * 0.9 # smaller: reads as a pickup next to lane-wide obstacles
 		"beans":
 			n = pool.take("beans", RiverMeshes.beans())
 			n.scale = Vector3.ONE * 1.3
@@ -813,10 +936,18 @@ func hit_test(x: float, y: float, dist: float, head: float) -> Dictionary:
 		var dd: float = o.d - dist
 		if dd > 3.0:
 			break
-		# no hits once we're past its middle: coming down on the back of a rock just splashes
-		if dd > o.depth + 0.75 or dd < -0.4:
+		# no hits once we're past its middle: coming down on the back of a rock just splashes (long ones: all along)
+		if dd > o.depth + 0.75 or dd < (-o.depth - 0.3 if o.long else -0.4):
 			continue
-		if abs(o.x - x) > o.r + 0.65:
+		# across: the nearest of its spans; the raft's centre inside one is head-on (core), its edge only a clip
+		var gap := 1e9
+		var hx := 0.0
+		for sp in o.spans:
+			var g: float = max(sp.x - x, x - sp.y)
+			if g < gap:
+				gap = g
+				hx = clamp(x, sp.x, sp.y)
+		if gap > RAFT_HALF:
 			continue
 		if o.over:
 			# overhead: clear if the top of the raft is under its bottom, or the raft is above it
@@ -824,6 +955,8 @@ func hit_test(x: float, y: float, dist: float, head: float) -> Dictionary:
 				continue
 		elif y >= o.h:
 			continue
+		o["hx"] = hx
+		o["core"] = gap <= 0.0
 		return o
 	return {}
 

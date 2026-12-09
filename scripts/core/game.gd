@@ -16,6 +16,7 @@ var raft: Raft
 var croc: CrocChase
 var cam: CameraRig
 var ui: UI
+var drops: LensDrops # water on the camera after a landing
 var input: TouchInput
 var look: WorldLook
 var fx: RunFx
@@ -81,6 +82,8 @@ func _ready() -> void:
 	add_child(audio)
 	ui = UI.new()
 	add_child(ui)
+	drops = LensDrops.new()
+	add_child(drops)
 	ui.play_pressed.connect(start_run)
 	ui.retry_pressed.connect(start_run)
 	ui.menu_pressed.connect(go_menu)
@@ -247,7 +250,8 @@ func _die(reason: String) -> void:
 	Save.save_data()
 	if auto_test:
 		_autotest_report(reason)
-	var msg := {"croc": "CHOMPED!", "rock": "BONK!", "boulder": "BOULDERED!", "log": "LOGGED!"}
+	var msg := {"croc": "CHOMPED!", "rock": "BONK!", "boulder": "BOULDERED!", "log": "LOGGED!", "pillar": "BONK!",
+		"ruinwall": "SMACK!", "wreck": "SHIPWRECKED!", "gate": "WALLED!", "bridge": "CLONK!"}
 	await get_tree().create_timer(1.1).timeout
 	if state == State.DEAD:
 		ui.show_game_over({"title": msg.get(reason, "WIPEOUT!"), "score": final, "best": Save.best, "new_best": new_best,
@@ -346,6 +350,7 @@ func _process(delta: float) -> void:
 			cam.menu_orbit(raft, delta, ui.shop.visible)
 		State.PLAY:
 			_play_step(delta)
+			cam.tunnel = river.tunnel_near(dist)
 			cam.follow(raft, speed, false, delta)
 		State.DEAD:
 			_dead_step(delta)
@@ -409,16 +414,16 @@ func _play_step(delta: float) -> void:
 		_smash(hit)
 		hit = {}
 	if not hit.is_empty() and grace_t <= 0.0:
-		if hit.over or abs(hit.x - raft.x) < 0.95:
+		if hit.over or hit.core:
 			if auto_test:
 				print("HIT kind=%s dd=%.1f lane=%d x=%.1f y=%.2f vy=%.1f grounded=%s gas=%.0f ramp=%s air_toots=%d" % [hit.kind, hit.d - dist, raft.lane, raft.x, raft.y, raft.vy, raft.grounded, raft.gas, not _ramp.is_empty(), raft.air_toots])
 			_die(hit.kind)
 			return
 		# clipped the side while changing lanes: bounce back, croc gets closer (never under a bridge: that's head-on)
 		if auto_test:
-			print("BUMP kind=%s dd=%.3f lane=%d x=%.1f hitx=%.1f y=%.2f dead=%s n=%d t=%.3f" % [hit.kind, hit.d - dist, raft.lane, raft.x, hit.x, raft.y, hit.dead, river.obstacles.count(hit), run_time])
+			print("BUMP kind=%s dd=%.3f lane=%d x=%.1f hitx=%.1f y=%.2f dead=%s n=%d t=%.3f" % [hit.kind, hit.d - dist, raft.lane, raft.x, hit.hx, raft.y, hit.dead, river.obstacles.count(hit), run_time])
 		hit.dead = true
-		raft.lane = clampi(raft.lane + (1 if raft.x > hit.x else -1), 0, 2)
+		raft.lane = clampi(raft.lane + (1 if raft.x > hit.hx else -1), 0, 2)
 		_bump("BUMP!")
 		if state != State.PLAY:
 			return
@@ -439,7 +444,7 @@ func _play_step(delta: float) -> void:
 func _falls_step(delta: float) -> void:
 	var lv := river.hard_level(dist)
 	if lv < _lvl - 0.01:
-		raft.over_lip(_lvl - lv, 6.0)
+		raft.over_lip(_lvl - lv, 1.2) # tip over the lip and drop (was a 6 m/s launch; Keval: "why does it jump")
 		_ramp = {}
 		checkpoints += 1
 		audio.play("boost", -4.0)
@@ -594,7 +599,7 @@ func _smash(hit: Dictionary) -> void:
 	hit.node.visible = false
 	audio.play("smash", -4.0)
 	cam.shake = 0.35
-	fx.coin_burst(Vector3(hit.x, raft.y_vis + 0.8, 0.0))
+	fx.coin_burst(Vector3(hit.hx, raft.y_vis + 0.8, 0.0))
 	trick_score += 50
 	if power.fire():
 		ui.popup("SMASH! +50", Color(1.0, 0.55, 0.2))
@@ -627,6 +632,8 @@ func _on_landed(grade: String, flips: int, air: float) -> void:
 		cam.shake = clamp(air * 0.12, 0.1, 0.35)
 	if air > 1.0:
 		fx.mist_burst(Vector3(raft.x * 0.5, raft.y_vis, 0.5))
+	if air > 0.5:
+		drops.splash(clampf((air - 0.5) / 1.5, 0.0, 1.0)) # splashed onto the camera
 	match grade:
 		"crash":
 			ui.popup("BELLY FLOP!", Color(1.0, 0.5, 0.35))
