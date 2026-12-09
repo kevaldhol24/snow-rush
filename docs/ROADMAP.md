@@ -5,7 +5,7 @@ Work top to bottom. Tick boxes as you go and keep **Current status** up to date.
 ## Current status (9 Dec 2026)
 - Playable prototype (last hand build 0.5.2, code 12). Jungle look approved, about 60 fps on Low on Keval's Oppo Reno. Controls and a first obstacle set done.
 - **In progress: P0 (foundation).** Docs rewritten for Toot Run, `game.gd` split up, jungle builds automated in CI (needs the `ASSETS_TOKEN` secret).
-- **Next: P1 (core loop).**
+- **P1 in progress:** food power-ups and waterfall checkpoints done (0.7.0). Next: missions and player level, then scoring and the tutorial.
 
 ## P0: Foundation
 - [x] Docs for Toot Run; snowboard docs archived (`docs/archive/snow-rush/`)
@@ -16,8 +16,9 @@ Work top to bottom. Tick boxes as you go and keep **Current status** up to date.
 - [x] Repo renamed to `toot-run`, Toot Run on `main`, snowboard game on `snow-rush-archive`
 
 ## P1: Core loop (the fun test)
-- [ ] Food power-ups: chili (fire boost), cabbage (big toot shield), soda (fizzy double jump), beans (gas). Pickup models: the Generic pack's food, coconuts, bottles
-- [ ] Waterfalls as **checkpoints** with a reward chest and a bigger payout; upgrades make the next stretch easier (instead of hard "upgrade to continue" gates, which read as a paywall)
+- [x] Food power-ups: chili (fire dash), cabbage (shield), soda (double jump), beans (gas); low-poly code-made models
+- [x] Waterfalls as **checkpoints** with a reward chest (20 coins, +10 each next one)
+- [ ] Keval's playtest of 0.7.0: power-up frequency and durations, chest payout
 - [ ] Missions, 3 at a time ("dive under 5 bridges"), and a player level
 - [ ] Near-miss and combo scoring; perfect-flip streaks
 - [ ] First-run tutorial in the first 20 s (jump, lane, dive, toot)

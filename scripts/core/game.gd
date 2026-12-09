@@ -21,6 +21,7 @@ var look: WorldLook
 var fx: RunFx
 var audio: GameAudio
 var perf: PerfMonitor
+var power: PowerUps
 
 var dist := 0.0
 var speed := 0.0
@@ -34,8 +35,10 @@ var flips_total := 0
 var perfects := 0
 var combo := 0
 var revives := 0
-var magnet_t := 0.0
 var grace_t := 0.0
+var checkpoints := 0 # waterfalls passed this run
+const CHEST_BASE := 20 # coins in the first checkpoint chest
+const CHEST_STEP := 10 # and this many more at each next one
 var _ramp: Dictionary = {}
 var _seed := 0
 var _debug_seed := 0
@@ -57,6 +60,9 @@ func _ready() -> void:
 	add_child(river)
 	raft = Raft.new()
 	add_child(raft)
+	power = PowerUps.new()
+	add_child(power)
+	power.setup(raft)
 	croc = CrocChase.new()
 	add_child(croc)
 	cam = CameraRig.new()
@@ -165,6 +171,8 @@ func start_run() -> void:
 		river.showcase(dist + 9.0)
 	if DevFlags.value("--showcase_at=") != "":
 		river.showcase(float(DevFlags.value("--showcase_at=")))
+	if DevFlags.has("--food_showcase"):
+		river.food_showcase(dist + 9.0)
 	speed = START_SPEED
 	speed_mod = 1.0
 	run_time = 0.0
@@ -175,9 +183,13 @@ func start_run() -> void:
 	perfects = 0
 	combo = 0
 	revives = 0
-	magnet_t = 0.0
+	checkpoints = 0
+	power.reset()
 	grace_t = 0.0
 	croc.start()
+	for k in DevFlags.value("--power=").split(",", false): # dev: start with power-ups on (chili,cabbage,soda,magnet)
+		power.take(k)
+	power.step(0.0)
 	state = State.PLAY
 	input.enabled = true
 	input.reset()
@@ -239,7 +251,7 @@ func _die(reason: String) -> void:
 	await get_tree().create_timer(1.1).timeout
 	if state == State.DEAD:
 		ui.show_game_over({"title": msg.get(reason, "WIPEOUT!"), "score": final, "best": Save.best, "new_best": new_best,
-			"coins": run_coins, "dist": int(dist), "tricks": flips_total,
+			"coins": run_coins, "dist": int(dist), "tricks": flips_total, "checkpoints": checkpoints,
 			"can_revive": revives == 0 and Save.coins >= REVIVE_COST, "revive_cost": REVIVE_COST})
 
 ## Clears the obstacles just around and ahead of the raft (after a revive).
@@ -368,12 +380,15 @@ func _play_step(delta: float) -> void:
 		ui.update_hud(int(score), run_coins, int(dist), speed, {"magnet": [0.0, 1.0]})
 		return
 	run_time += delta
+	var surging := raft.boost_t > 0.0 or power.fire()
 	if raft.boost_t > 0.0:
 		speed_mod = max(speed_mod, BOOST_MUL) # held for the whole boost
+	elif power.fire():
+		speed_mod = max(speed_mod, PowerUps.CHILI_MUL)
 	else:
 		speed_mod = move_toward(speed_mod, 1.0, 0.6 * delta)
-	speed = move_toward(speed, _target_speed() * speed_mod, (40.0 if raft.boost_t > 0.0 else 8.0) * delta)
-	cam.boost = raft.boost_t > 0.0
+	speed = move_toward(speed, _target_speed() * speed_mod, (40.0 if surging else 8.0) * delta)
+	cam.boost = surging
 	dist += speed * delta
 	var hold := input.holding
 	if auto_test:
@@ -390,6 +405,9 @@ func _play_step(delta: float) -> void:
 	river.update(dist)
 	# obstacles
 	var hit := river.hit_test(raft.x, raft.y, dist, raft.head())
+	if not hit.is_empty() and grace_t <= 0.0 and (power.fire() or power.shielded()):
+		_smash(hit)
+		hit = {}
 	if not hit.is_empty() and grace_t <= 0.0:
 		if hit.over or abs(hit.x - raft.x) < 0.95:
 			if auto_test:
@@ -409,10 +427,10 @@ func _play_step(delta: float) -> void:
 		ui.set_croc("")
 	if state != State.PLAY:
 		return
-	magnet_t = max(0.0, magnet_t - delta)
+	power.step(delta)
 	grace_t = max(0.0, grace_t - delta)
 	score += speed * delta * 0.5
-	ui.update_hud(int(score + trick_score), run_coins, int(dist), speed, {"magnet": [magnet_t, Save.magnet_time()]})
+	ui.update_hud(int(score + trick_score), run_coins, int(dist), speed, power.hud())
 	ui.set_gas(raft.gas / raft.gas_max, raft.gas < Raft.BOOST_COST)
 	input.boost_rect = ui.toot_btn.get_global_rect().grow(20.0) if ui.toot_btn.is_visible_in_tree() else Rect2()
 
@@ -423,8 +441,9 @@ func _falls_step(delta: float) -> void:
 	if lv < _lvl - 0.01:
 		raft.over_lip(_lvl - lv, 6.0)
 		_ramp = {}
+		checkpoints += 1
 		audio.play("boost", -4.0)
-		ui.popup("WATERFALL!", Color(0.55, 0.9, 1.0), true)
+		ui.popup("CHECKPOINT %d!" % checkpoints, Color(0.55, 0.9, 1.0), true)
 	_lvl = lv
 	river.ref = lerp(river.ref, _lvl, 1.0 - exp(-3.2 * delta))
 	raft.y_vis = _lvl - river.ref
@@ -511,7 +530,7 @@ func _dead_step(delta: float) -> void:
 
 func _collect(delta: float) -> void:
 	var py := raft.y + 0.7
-	var magnet := magnet_t > 0.0
+	var magnet := power.magnet_t > 0.0
 	var rpos := raft.position + Vector3.UP * 0.8
 	for p in river.pickups:
 		if p.taken:
@@ -534,6 +553,8 @@ func _collect(delta: float) -> void:
 func _take(p: Dictionary) -> void:
 	p.taken = true
 	p.node.visible = false
+	if auto_test and p.type != "coin":
+		print("PICKUP %s d=%d" % [p.type, int(p.d)])
 	match p.type:
 		"coin":
 			run_coins += 1
@@ -544,13 +565,63 @@ func _take(p: Dictionary) -> void:
 			audio.play("pickup", -4.0)
 			ui.popup("TOOT BEANS! +GAS", Color(0.6, 1.0, 0.35))
 		"magnet":
-			magnet_t = Save.magnet_time()
 			audio.play("pickup", -4.0)
-			ui.popup("MAGNET!", Color(1, 0.35, 0.4))
+			ui.popup(power.take("magnet"), Color(1, 0.35, 0.4))
+		"chili":
+			audio.play("boost", -4.0, 1.2)
+			ui.popup(power.take("chili"), Color(1.0, 0.5, 0.2), true)
+			croc.drop_back()
+			cam.kick()
+		"cabbage":
+			audio.play("pickup", -4.0, 0.8)
+			ui.popup(power.take("cabbage"), Color(0.55, 1.0, 0.45), true)
+		"soda":
+			audio.play("pickup", -4.0, 1.3)
+			ui.popup(power.take("soda"), Color(0.55, 0.9, 1.0), true)
+		"chest":
+			_open_chest(p)
+
+## A head-on hit while on fire (chili) or shielded (cabbage): the obstacle breaks instead.
+func _smash(hit: Dictionary) -> void:
+	hit.dead = true
+	if hit.over:
+		# bridges and fallen trees overhead: ride through them, they stay
+		if not power.fire():
+			power.pop_shield()
+			grace_t = 0.6
+			ui.popup("SHIELD POP!", Color(0.55, 1.0, 0.45))
+		return
+	hit.node.visible = false
+	audio.play("smash", -4.0)
+	cam.shake = 0.35
+	fx.coin_burst(Vector3(hit.x, raft.y_vis + 0.8, 0.0))
+	trick_score += 50
+	if power.fire():
+		ui.popup("SMASH! +50", Color(1.0, 0.55, 0.2))
+	else:
+		power.pop_shield()
+		grace_t = 0.6
+		ui.popup("SHIELD POP!", Color(0.55, 1.0, 0.45))
+
+## The checkpoint chest after a waterfall: coins, more at each one. Taking one lane's chest takes the row.
+func _open_chest(p: Dictionary) -> void:
+	for q in river.pickups:
+		if q.type == "chest" and abs(float(q.d) - float(p.d)) < 0.5:
+			q.taken = true
+			q.node.visible = false
+	var n: int = max(checkpoints, 1)
+	var reward: int = CHEST_BASE + CHEST_STEP * (n - 1)
+	run_coins += reward
+	audio.play("pickup", -2.0, 0.9)
+	audio.play("coin", -6.0, 0.8)
+	fx.coin_burst(p.node.global_position)
+	ui.stamp("CHECKPOINT %d" % n, Color(1.0, 0.85, 0.3))
+	ui.popup("CHEST +%d COINS" % reward, Color(1.0, 0.85, 0.2), true)
 
 func _on_landed(grade: String, flips: int, air: float) -> void:
 	if state != State.PLAY:
 		return
+	power.on_landed()
 	audio.play("splash", -10.0 if air < 0.8 else -5.0)
 	if air > 0.9:
 		cam.shake = clamp(air * 0.12, 0.1, 0.35)
@@ -590,7 +661,7 @@ func _on_landed(grade: String, flips: int, air: float) -> void:
 				ui.popup("BIG AIR +%d" % pts, Color(0.7, 1.0, 0.7))
 
 func _autotest_report(reason: String) -> void:
-	print("AUTOTEST died reason=%s dist=%d t=%.0fs speed=%.1f score=%d coins=%d flips=%d perfect=%d sections=%d" % [
-		reason, dist, run_time, speed, int(score + trick_score), run_coins, flips_total, perfects, river.sections_made])
+	print("AUTOTEST died reason=%s dist=%d t=%.0fs speed=%.1f score=%d coins=%d flips=%d perfect=%d sections=%d checkpoints=%d" % [
+		reason, dist, run_time, speed, int(score + trick_score), run_coins, flips_total, perfects, river.sections_made, checkpoints])
 	if DevFlags.has("--quit_on_death"):
 		get_tree().quit()

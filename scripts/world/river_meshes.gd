@@ -127,6 +127,64 @@ static func beans() -> ArrayMesh:
 	Meshes._cone(st, Vector3(0, -0.35, 0), 0.3, -0.02, 10, Color(0.7, 0.72, 0.75), 0.0, false)
 	return _done("beans", st, "glow")
 
+## Chili pepper (fire dash): a curved red pod, stem up. ~1 m tall.
+static func chili() -> ArrayMesh:
+	if _cache.has("chili"):
+		return _cache["chili"]
+	var st := Meshes._begin()
+	var red := Color(0.95, 0.16, 0.08)
+	# (centre, radius) from the tip up to the shoulder: the pod curls at the bottom
+	var pts := [[Vector3(0.28, -0.5, 0), 0.02], [Vector3(0.14, -0.36, 0), 0.1], [Vector3(0.03, -0.16, 0), 0.17],
+		[Vector3(-0.02, 0.06, 0), 0.22], [Vector3(0.0, 0.24, 0), 0.24], [Vector3(0.02, 0.34, 0), 0.2]]
+	for i in pts.size() - 1:
+		Meshes._frustum(st, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 9, red if i % 2 == 0 else red.darkened(0.08))
+	Meshes._cone(st, Vector3(0.02, 0.34, 0), 0.2, 0.06, 9, Color(0.3, 0.62, 0.18)) # calyx
+	Meshes._frustum(st, Vector3(0.02, 0.38, 0), 0.05, Vector3(-0.08, 0.56, 0), 0.035, 6, Color(0.3, 0.55, 0.16)) # stem
+	return _done("chili", st)
+
+## Cabbage (toot shield): a round green head with looser outer leaves. ~0.9 m.
+static func cabbage() -> ArrayMesh:
+	if _cache.has("cabbage"):
+		return _cache["cabbage"]
+	var st := Meshes._begin()
+	Meshes._sphere(st, Vector3(0, 0.0, 0), 0.36, Color(0.62, 0.86, 0.4), 5, 9)
+	for i in 5:
+		var a := TAU * i / 5.0
+		var c := Vector3(cos(a) * 0.14, -0.08, sin(a) * 0.14)
+		Meshes._sphere(st, c, 0.3, Color(0.36, 0.7, 0.26) if i % 2 == 0 else Color(0.3, 0.62, 0.22), 3, 7)
+	return _done("cabbage", st)
+
+## Soda can (fizzy double jump). ~0.85 m tall.
+static func soda() -> ArrayMesh:
+	if _cache.has("soda"):
+		return _cache["soda"]
+	var st := Meshes._begin()
+	var can := Color(0.15, 0.75, 0.95)
+	var silver := Color(0.85, 0.88, 0.92)
+	Meshes._cone(st, Vector3(0, -0.36, 0), 0.24, -0.04, 12, silver, 0.0, false)
+	Meshes._frustum(st, Vector3(0, -0.36, 0), 0.24, Vector3(0, -0.3, 0), 0.26, 12, silver)
+	Meshes._frustum(st, Vector3(0, -0.3, 0), 0.26, Vector3(0, -0.05, 0), 0.26, 12, can)
+	Meshes._frustum(st, Vector3(0, -0.05, 0), 0.26, Vector3(0, 0.08, 0), 0.26, 12, Color(1.0, 0.95, 0.9)) # label band
+	Meshes._frustum(st, Vector3(0, 0.08, 0), 0.26, Vector3(0, 0.3, 0), 0.26, 12, can)
+	Meshes._frustum(st, Vector3(0, 0.3, 0), 0.26, Vector3(0, 0.38, 0), 0.2, 12, silver)
+	Meshes._cone(st, Vector3(0, 0.38, 0), 0.2, 0.0, 12, silver.darkened(0.1), 0.0, false)
+	Meshes._box(st, Vector3(-0.04, 0.38, -0.1), Vector3(0.04, 0.41, 0.06), silver.darkened(0.2)) # tab
+	return _done("soda", st)
+
+## Reward chest at each waterfall checkpoint: wood, gold bands and lock. ~1.1 m wide.
+static func chest() -> ArrayMesh:
+	if _cache.has("chest"):
+		return _cache["chest"]
+	var st := Meshes._begin()
+	var wood := Color(0.62, 0.36, 0.16)
+	var gold := Color(1.0, 0.8, 0.2)
+	Meshes._box(st, Vector3(-0.55, -0.35, -0.38), Vector3(0.55, 0.15, 0.38), wood)
+	Meshes._box(st, Vector3(-0.57, 0.15, -0.4), Vector3(0.57, 0.42, 0.4), wood.lightened(0.08)) # lid
+	for x in [-0.4, 0.4]:
+		Meshes._box(st, Vector3(x - 0.06, -0.36, -0.41), Vector3(x + 0.06, 0.43, 0.41), gold) # bands
+	Meshes._box(st, Vector3(-0.1, -0.02, 0.39), Vector3(0.1, 0.22, 0.45), gold) # lock
+	return _done("chest", st)
+
 ## Crocodile chasing from behind (faces -z, jaws open). ~3.6 m long.
 static func croc() -> ArrayMesh:
 	if _cache.has("croc"):

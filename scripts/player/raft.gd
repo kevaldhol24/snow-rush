@@ -47,6 +47,7 @@ var slammed := false
 var land_t := 0.0 # squash after a landing
 var toot_t := 0.0 # strain after a toot
 var turn := 0.0 # head turn towards the last lane change
+var extra_jumps := 0 # jumps left in the air (the soda power-up gives one per airtime)
 
 var tilt: Node3D # lean + flip pivot
 var body: Node3D # raft + animal
@@ -415,9 +416,17 @@ func duck() -> void:
 func lane_x(l: int) -> float:
 	return (l - 1) * LANE_W
 
-## Tap: a hop off the water. Free (no gas).
+## Tap: a hop off the water. Free (no gas). In the air, only with an extra jump left (soda).
 func jump() -> void:
-	if crashed or not grounded:
+	if crashed:
+		return
+	if not grounded:
+		if extra_jumps <= 0:
+			return
+		extra_jumps -= 1
+		vy = JUMP_V * 0.95 * Save.jump_mult()
+		slammed = false
+		jumped.emit()
 		return
 	vy = JUMP_V * Save.jump_mult()
 	grounded = false
