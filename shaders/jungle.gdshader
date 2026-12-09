@@ -30,6 +30,10 @@ uniform float sway = 0.0;        // metres of wind at full weight
 uniform float brightness = 1.0;
 uniform float translucency = 0.5; // light through leaves lit from behind
 uniform float saturation = 1.1;
+// the hero (modes 4, 5): a studio key light fixed to the camera (up and to the left), so its form always reads,
+// whatever the sun is doing (the sun is mostly behind the camera: flat front light), plus a cool rim
+uniform vec3 hero_key = vec3(-0.55, 0.65, 0.5);
+uniform float hero_shade = 1.0; // 0 = off
 
 varying vec3 v_world;
 varying vec3 v_n;
@@ -72,6 +76,13 @@ void fragment() {
 	vec3 col = c.rgb * brightness;
 	float l = dot(col, vec3(0.3, 0.59, 0.11));
 	col = clamp(mix(vec3(l), col, saturation), 0.0, 1.0);
+	if ((mode == 4 || mode == 5) && hero_shade > 0.0) {
+		float k = dot(NORMAL, normalize(hero_key));
+		float shade = mix(0.5, 1.15, smoothstep(-0.5, 0.75, k));
+		col *= mix(1.0, shade, hero_shade);
+		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		col += vec3(0.25, 0.3, 0.35) * rim * 0.35 * hero_shade;
+	}
 	float f = smoothstep(fog_start, fog_end, length(VERTEX));
 	ALBEDO = col * (1.0 - f);
 	vec3 fc = fog_color.rgb;
