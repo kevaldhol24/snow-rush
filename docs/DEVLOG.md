@@ -15,6 +15,22 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Obstacle pass: what you see is what hits you (0.9.0)
+**Phase:** P2 visual polish · **Build:** PR preview release
+**What:**
+- Keval: obstacles poke into the next lane and you pass through them ("feels like I'm about to crash but not"); wants Subway-Surfers-style lane blockers, "make it professional"; coins sometimes sit inside obstacles; the fallen tree looks bad.
+- Every jungle obstacle is a pack model fitted to its lane (`scripts/world/obstacle_kit.gd`): at most 2.3 m wide, never turned so it pokes sideways, lit with the hero key light (0.75).
+- Hit areas are spans across the river, as wide as the model's own box (D-022). Inside a span = crash; touching its edge = bump.
+- New obstacles: ruin **gates** (a wall bank to bank, arches over the open lanes: ride through), **ruin columns** (too tall to jump), **ruin walls along a lane** (long, like a train), a **shipwreck** over two lanes (long). Nine new jungle sections use them.
+- Fallen tree: a whole canopy tree (Forest_01) lying across the river, roots on one bank, crown on the other, alternating with the rope bridge (dive). Logs are always pack driftwood (no more bark cylinders).
+- Coins never inside an obstacle: after a section is built, coins in a jumpable obstacle go over it, coins under a bridge/tree go low, coins in a tall one are removed. Coins are 0.9× (were 1.25×).
+**Why:** the old jungle models were scaled by height only and spun at random (rock spikes up to 3 m wide), while the hit was a fixed 1.95 m.
+**How:** `ObstacleKit.fitted()` centres a model, base at 0, inside w×h×d. Bot: long obstacles count from their front; anything taller than 2 m is never jumped. Canoe tried for the long one-laner, dropped: it looks low enough to jump. Headless (dummy renderer) prints harmless "Parameter m is null" errors for the merged meshes; none under GL.
+**Result / feedback:** bot seeds 12, 3, 7 (fixed 60 fps): alive at the 300 s cap, no script errors. Screenshots: each new obstacle close up, and a run.
+**Next:** Keval's phone test (fps, readability of gates and walls); then scenery.
+
+---
+
 ## 2026-12-09: Clear river water (prototype)
 **Phase:** P2 visual polish · **Build:** PR preview release
 **What:** see-through river like the Synty pack's: a river bed mesh (`river_bed.gdshader`: sand, pebbles, stones, weeds, caustics, depth-tinted) under a thin, alpha-blended surface. See `docs/ART.md` (Clear water).

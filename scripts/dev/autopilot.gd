@@ -13,22 +13,26 @@ func drive(g, _delta: float) -> bool:
 	for o in rv.obstacles:
 		if o.dead:
 			continue
-		var dd: float = o.d - g.dist
-		if dd < -1.0:
+		var half: float = o.depth if o.long else 0.0
+		var dd: float = o.d - half - g.dist # to its front (a long one: we're beside it until its back passes)
+		if dd < -1.0 - 2.0 * half:
 			continue
 		if dd > look:
 			break
-		var lanes := [o.lane]
-		if o.kind == "bridge":
-			lanes = [0, 1, 2]
-		elif o.has("x_end"):
+		var lanes := []
+		for l in 3:
+			for sp in o.spans:
+				if r.lane_x(l) > sp.x - 0.9 and r.lane_x(l) < sp.y + 0.9:
+					lanes.append(l)
+					break
+		if o.has("x_end"):
 			# a drifting barrel: where it is now and where it'll be when it reaches us
 			var arrive := clampi(int(round(o.x_end / Raft.LANE_W)) + 1, 0, 2)
 			lanes = [o.lane] if arrive == o.lane else [o.lane, arrive]
 		for l in lanes:
 			var c := 4.0 # jump / duck: fine but not free
-			if o.kind == "boulder":
-				c = 40.0
+			if o.h > 2.0:
+				c = 40.0 # too tall to jump: a pillar, a ruin wall, a wreck, a wall
 			elif o.kind in ["croc", "drift"]:
 				c = 18.0 # jumpable, but long: steer round it
 			cost[l] += c * (1.5 if dd < g.speed * 0.6 else 1.0)
@@ -66,7 +70,7 @@ func drive(g, _delta: float) -> bool:
 		if kind == "bridge" or kind == "trunk":
 			if r.grounded and tt < 0.45:
 				r.duck()
-		elif kind != "boulder":
+		elif kind not in ["boulder", "pillar", "ruinwall", "wreck", "gate"]:
 			if r.grounded:
 				if tt < 0.4:
 					r.toot()

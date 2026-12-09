@@ -13,6 +13,7 @@ static func material() -> ShaderMaterial:
 		_mat.set_shader_parameter("mode", 4)
 		_mat.set_shader_parameter("saturation", 1.0)
 		_mat.set_shader_parameter("tint", Color(1.12, 1.12, 1.12))
+		_mat.set_shader_parameter("hero_shade", 1.0)
 	return _mat
 
 static var _tex_mats := {}
@@ -26,6 +27,7 @@ static func textured(tex: Texture2D) -> ShaderMaterial:
 		m.set_shader_parameter("tex", tex)
 		m.set_shader_parameter("saturation", 1.15)
 		m.set_shader_parameter("tint", Color(1.08, 1.08, 1.08))
+		m.set_shader_parameter("hero_shade", 1.0)
 		_tex_mats[tex] = m
 	return _tex_mats[tex]
 
