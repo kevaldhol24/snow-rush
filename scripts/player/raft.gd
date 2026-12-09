@@ -23,6 +23,7 @@ const BOOST_TIME := 1.4 # s of boost
 const GAS_REGEN := 6.0 # per second on the water
 const MAX_AIR_TOOTS := 2
 const SCALE := 0.75
+const ANIMAL_SCALE := 1.38 # the rider, in the body's space (was 1.2: too small seen from behind)
 const DUCK_TIME := 0.85 # a dive under the water
 const HEAD_UP := 1.35 # top of the animal above the water
 const HEAD_DUCK := -0.2 # under the water: clears anything overhead
@@ -59,11 +60,15 @@ var splash_fx: CPUParticles3D
 var bubble_fx: CPUParticles3D
 var wake_fx: CPUParticles3D
 var shadow: MeshInstance3D
+var seat_shadow: MeshInstance3D # a soft dark patch under the rider (no real shadows on Low)
 var voxel_donut: MeshInstance3D
 var low_donut: MeshInstance3D
 static var _low_animals := {}
 var _t := 0.0
 var _lane_prev_x := 0.0
+var _animal_y := 0.06 # the seat: on a donut's deck, or on top of the bamboo
+var _sway := 0.0 # the animal's own lean, a spring that lags the raft's
+var _sway_v := 0.0
 
 func _ready() -> void:
 	tilt = Node3D.new()
@@ -159,6 +164,16 @@ func _build_raft() -> void:
 	shadow.material_override = m
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shadow)
+	seat_shadow = MeshInstance3D.new()
+	var sq := QuadMesh.new()
+	sq.size = Vector2(1.7, 1.7)
+	sq.orientation = PlaneMesh.FACE_Y
+	seat_shadow.mesh = sq
+	var sm2 := m.duplicate() as StandardMaterial3D
+	sm2.albedo_color = Color(0.05, 0.08, 0.02, 0.5)
+	seat_shadow.material_override = sm2
+	seat_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(seat_shadow)
 
 func _shadow_tex() -> Texture2D:
 	var g := Gradient.new()
@@ -174,9 +189,12 @@ func _shadow_tex() -> Texture2D:
 func set_animal(id: String) -> void:
 	if animal:
 		animal.queue_free()
+	if not ResourceLoader.exists("res://assets/animals/%s.glb" % id):
+		id = "pig" # a rider whose model isn't in this build yet
 	var scene: PackedScene = load("res://assets/animals/%s.glb" % id)
 	animal = scene.instantiate()
-	if ArtStyle.style == 3:
+	var tex := _albedo_texture(animal)
+	if ArtStyle.style == 3 and tex == null:
 		# rebuild the model from blocks
 		var mis := animal.find_children("*", "MeshInstance3D", true, false)
 		if not mis.is_empty():
@@ -187,16 +205,25 @@ func set_animal(id: String) -> void:
 			var vm := MeshInstance3D.new()
 			vm.mesh = ArtStyle.voxelize(merged, 20.0)
 			animal.add_child(vm)
-	animal.position.y = 0.06
-	animal.scale = Vector3.ONE * 1.2
+	animal.position.y = _animal_y
+	animal.scale = Vector3.ONE * ANIMAL_SCALE
 	animal.rotation.y = PI # the models face +z; we ride towards -z
 	body.add_child(animal)
+	if tex:
+		# a textured model (made in Meshy): keep its mesh and texture, light it like the hero
+		for mi in animal.find_children("*", "MeshInstance3D", true, false):
+			if Jungle.available():
+				(mi as MeshInstance3D).material_override = LowPolyStyle.textured(tex)
+		return
 	if Jungle.available():
 		# low-poly, faceted, lit like the jungle; no outline
 		for mi in animal.find_children("*", "MeshInstance3D", true, false):
 			var key := "%s/%s" % [id, mi.name]
 			if not _low_animals.has(key):
-				_low_animals[key] = LowPolyStyle.simplify((mi as MeshInstance3D).mesh, 0.3)
+				# Fart Rafting models get simplified; ones made low-poly (Meshy, baked) are faceted as they are
+				var m: Mesh = (mi as MeshInstance3D).mesh
+				var low := m.get_faces().size() / 3 <= 4000
+				_low_animals[key] = LowPolyStyle.simplify(m, 1.0 if low else 0.3)
 			(mi as MeshInstance3D).mesh = _low_animals[key]
 			(mi as MeshInstance3D).material_override = null
 		return
@@ -208,6 +235,16 @@ func set_animal(id: String) -> void:
 	ArtStyle.with_outline(mat)
 	for mi in animal.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat
+
+## The model's base-colour texture, if it has one (vertex-coloured models don't).
+func _albedo_texture(root: Node) -> Texture2D:
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		for sidx in m.get_surface_count():
+			var mat := m.surface_get_material(sidx) as BaseMaterial3D
+			if mat and mat.albedo_texture:
+				return mat.albedo_texture
+	return null
 
 ## All of a model's meshes in one, in the model's space (for the voxel style).
 func _merged(root: Node3D) -> ArrayMesh:
@@ -224,8 +261,14 @@ func set_raft(id: String) -> void:
 	var d := Save.raft_def(id)
 	icing_mat.set_shader_parameter("icing", d.icing)
 	icing_mat.set_shader_parameter("dough", d.dough)
+	var bamboo: bool = d.get("kind", "donut") == "bamboo"
+	_animal_y = 0.33 if bamboo else 0.06
+	if animal:
+		animal.position.y = _animal_y
+	seat_shadow.position.y = _animal_y + 0.03
+	seat_shadow.visible = bamboo # the donut's hole has its own deck
 	if low_donut:
-		low_donut.mesh = LowPolyStyle.donut(d.icing, d.dough)
+		low_donut.mesh = LowPolyStyle.bamboo_raft(d.icing, d.dough) if bamboo else LowPolyStyle.donut(d.icing, d.dough)
 	if voxel_donut:
 		voxel_donut.mesh = _voxel_donut(d.icing, d.dough)
 		voxel_donut.material_override = Meshes.mat("vc")
@@ -382,6 +425,8 @@ func reset() -> void:
 	land_t = 0.0
 	toot_t = 0.0
 	turn = 0.0
+	_sway = 0.0
+	_sway_v = 0.0
 	y_vis = 0.0
 	tilt.rotation = Vector3.ZERO
 	tilt.position.y = 0.55
@@ -602,8 +647,15 @@ func _sync() -> void:
 		if flipping:
 			sq *= 0.9
 		var w := 1.0 / sqrt(sq)
-		animal.scale = animal.scale.lerp(Vector3(w, sq, w) * 1.2, 0.35)
+		animal.scale = animal.scale.lerp(Vector3(w, sq, w) * ANIMAL_SCALE, 0.35)
 		var shake := 0.0
 		if toot_t > 0.0:
 			shake = sin(_t * 70.0) * 0.06 * toot_t / 0.35
-		animal.rotation = Vector3(-toot_t * 0.6 + shake, PI + shake * 0.5, 0)
+		# riding: the animal is thrown against a lane change and swings back past upright (a spring), looks
+		# into the turn, and bobs a beat behind the raft
+		var dts := minf(dt, 0.05)
+		_sway_v += ((lean * -0.9) - _sway) * 90.0 * dts - _sway_v * 9.0 * dts
+		_sway += _sway_v * dts
+		var hop := sin(_t * 3.1 - 0.9) * 0.05 if grounded and duck_k == 0.0 else 0.0
+		animal.position.y = _animal_y + hop
+		animal.rotation = Vector3(-toot_t * 0.6 + shake, PI + shake * 0.5 + turn * 0.4, _sway)

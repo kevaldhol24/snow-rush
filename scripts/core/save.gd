@@ -3,9 +3,11 @@ extends Node
 
 const PATH := "user://toot_save.cfg"
 
-## Animals from Fart Rafting (assets/animals/*.glb, exported from TootRapids src/world/Animals.ts).
+## Riders (assets/animals/*.glb). The capybara is the new low-poly look (Meshy, faceted in game); the rest are
+## the Fart Rafting animals (exported from TootRapids src/world/Animals.ts) until the jungle roster replaces them.
 const ANIMALS := [
-	{"id": "pig", "name": "Pig", "price": 0, "pitch": 1.0},
+	{"id": "capybara", "name": "Capybara", "price": 0, "pitch": 0.9},
+	{"id": "pig", "name": "Pig", "price": 300, "pitch": 1.0},
 	{"id": "frog", "name": "Frog", "price": 500, "pitch": 1.25},
 	{"id": "penguin", "name": "Penguin", "price": 800, "pitch": 1.15},
 	{"id": "sheep", "name": "Sheep", "price": 1200, "pitch": 1.05},
@@ -17,12 +19,14 @@ const ANIMALS := [
 	{"id": "panda", "name": "Panda", "price": 9000, "pitch": 0.85},
 ]
 
+## Rafts: "kind" picks the mesh (LowPolyStyle.bamboo_raft / donut); "icing" is also the shop card colour.
 const RAFTS := [
-	{"id": "strawberry", "name": "Strawberry", "price": 0, "icing": Color(1.0, 0.55, 0.72), "dough": Color(0.93, 0.68, 0.38)},
-	{"id": "mint", "name": "Mint", "price": 400, "icing": Color(0.55, 0.95, 0.78), "dough": Color(0.93, 0.68, 0.38)},
-	{"id": "lemon", "name": "Lemon", "price": 900, "icing": Color(1.0, 0.92, 0.35), "dough": Color(0.93, 0.68, 0.38)},
-	{"id": "choc", "name": "Chocolate", "price": 1600, "icing": Color(0.42, 0.24, 0.14), "dough": Color(0.96, 0.76, 0.48)},
-	{"id": "blueberry", "name": "Blueberry", "price": 2600, "icing": Color(0.45, 0.55, 1.0), "dough": Color(0.93, 0.68, 0.38)},
+	{"id": "bamboo", "name": "Bamboo Raft", "price": 0, "kind": "bamboo", "icing": Color(0.5, 0.62, 0.2), "dough": Color(0.55, 0.38, 0.2)},
+	{"id": "strawberry", "name": "Strawberry", "price": 300, "kind": "donut", "icing": Color(0.95, 0.22, 0.5), "dough": Color(0.88, 0.58, 0.28)},
+	{"id": "mint", "name": "Mint", "price": 400, "kind": "donut", "icing": Color(0.25, 0.88, 0.62), "dough": Color(0.88, 0.58, 0.28)},
+	{"id": "lemon", "name": "Lemon", "price": 900, "kind": "donut", "icing": Color(1.0, 0.85, 0.12), "dough": Color(0.88, 0.58, 0.28)},
+	{"id": "choc", "name": "Chocolate", "price": 1600, "kind": "donut", "icing": Color(0.36, 0.18, 0.08), "dough": Color(0.94, 0.7, 0.4)},
+	{"id": "blueberry", "name": "Blueberry", "price": 2600, "kind": "donut", "icing": Color(0.3, 0.42, 1.0), "dough": Color(0.88, 0.58, 0.28)},
 ]
 
 ## Stat upgrades: kept to four on purpose (everything else is cosmetic).
@@ -36,10 +40,10 @@ const UPGRADES := [
 var coins := 0
 var best := 0
 var best_dist := 0
-var animal := "pig"
-var raft := "strawberry"
-var owned_animals := ["pig"]
-var owned_rafts := ["strawberry"]
+var animal := "capybara"
+var raft := "bamboo"
+var owned_animals := ["capybara"]
+var owned_rafts := ["bamboo"]
 var levels := {"tank": 0, "power": 0, "magnet": 0, "helmet": 0}
 var total_runs := 0
 var sound_on := true
@@ -60,6 +64,18 @@ func load_data() -> void:
 	raft = cf.get_value("p", "raft", "strawberry")
 	owned_animals = cf.get_value("p", "owned_animals", ["pig"])
 	owned_rafts = cf.get_value("p", "owned_rafts", ["strawberry"])
+	if int(cf.get_value("p", "version", 1)) < 2:
+		# 0.8: the capybara on bamboo is the new starter; old saves keep what they had and get the new pair on
+		if animal == "pig":
+			animal = "capybara"
+		if raft == "strawberry":
+			raft = "bamboo"
+	for id in ["capybara"]:
+		if id not in owned_animals:
+			owned_animals.append(id)
+	for id in ["bamboo"]:
+		if id not in owned_rafts:
+			owned_rafts.append(id)
 	var lv: Dictionary = cf.get_value("p", "levels", {})
 	for k in levels.keys():
 		levels[k] = int(lv.get(k, 0))
@@ -74,7 +90,7 @@ func load_data() -> void:
 
 func save_data() -> void:
 	var cf := ConfigFile.new()
-	cf.set_value("p", "version", 1)
+	cf.set_value("p", "version", 2)
 	cf.set_value("p", "coins", coins)
 	cf.set_value("p", "best", best)
 	cf.set_value("p", "best_dist", best_dist)

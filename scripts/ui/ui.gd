@@ -18,7 +18,7 @@ const C_GREEN := Color(0.25, 0.8, 0.35)
 const C_PURPLE := Color(0.55, 0.3, 0.9)
 const C_GOLD := Color(1.0, 0.82, 0.2)
 const C_DARK := Color(0.07, 0.15, 0.32)
-const ANIMAL_COL := {"pig": Color(1.0, 0.68, 0.72), "frog": Color(0.45, 0.8, 0.35), "penguin": Color(0.2, 0.25, 0.35),
+const ANIMAL_COL := {"capybara": Color(0.85, 0.52, 0.25), "pig": Color(1.0, 0.68, 0.72), "frog": Color(0.45, 0.8, 0.35), "penguin": Color(0.2, 0.25, 0.35),
 	"sheep": Color(0.95, 0.93, 0.88), "bunny": Color(0.9, 0.85, 0.8), "cat": Color(1.0, 0.65, 0.3), "fox": Color(0.95, 0.45, 0.15),
 	"bear": Color(0.55, 0.35, 0.2), "hippo": Color(0.6, 0.55, 0.75), "panda": Color(0.95, 0.95, 0.95)}
 
@@ -268,7 +268,7 @@ func _build_hud() -> void:
 	hint_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	hint_l.position = Vector2(-320, -330)
+	hint_l.position = Vector2(-320, -800) # above the hero, not over it
 	hint_l.size = Vector2(640, 200)
 	hud.add_child(hint_l)
 	stamp_l = _label("", 72, Color.WHITE, 14)

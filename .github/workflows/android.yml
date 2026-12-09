@@ -2,6 +2,7 @@ name: Build Toot Run (Android + web)
 
 # Every push to main and every pull request: import, a headless bot run (smoke test), a debug APK.
 # Pushes to main also publish the APK to the `toot-run-latest` release and the web build to gh-pages.
+# Pull requests publish their APK to a `toot-run-pr-<n>` prerelease (for installing on a phone).
 #
 # The Synty jungle pack lives in the PRIVATE repo kevaldhol24/Game-assets. With the repo secret ASSETS_TOKEN
 # (a fine-grained token with read access to that repo's contents) CI builds the real jungle game; without it,
@@ -136,6 +137,23 @@ jobs:
           gh release create toot-run-latest build/TootRun.apk --prerelease --target "$GITHUB_SHA" \
             --title "Toot Run (latest)" \
             --notes "Debug APK from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}, $LOOK look. Play in the browser: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+
+      - name: Publish PR preview APK as a release
+        # one prerelease per pull request (replaced on every push), so the APK can be opened on a phone;
+        # artifacts need a GitHub login and come zipped. Same-repo PRs only (forks get a read-only token).
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+          LOOK: ${{ steps.assets.outputs.jungle == 'true' && 'jungle' || 'classic fallback (no ASSETS_TOKEN)' }}
+        run: |
+          cp build/TootRun.apk "build/TootRun-pr$PR.apk"
+          gh release delete "toot-run-pr-$PR" -y --cleanup-tag || true
+          gh release create "toot-run-pr-$PR" "build/TootRun-pr$PR.apk" --prerelease --target "$HEAD_SHA" \
+            --title "Toot Run preview: PR #$PR" \
+            --notes "Debug APK from ${HEAD_SHA::7} on $HEAD_REF (PR #$PR), $LOOK look. Replaced on every push; deleted by hand once merged."
 
       - name: Export web build
         if: github.event_name == 'push' && github.ref_name == env.PUBLISH_BRANCH

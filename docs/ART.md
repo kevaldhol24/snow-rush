@@ -25,7 +25,12 @@ The jungle look was approved by Keval on 5 Dec 2026. Don't spend more time on sc
 Blue: deep in the middle, sky-blue shallows with a sandy bed and caustics, foam patches, self-lit so it stays bright in the shade, no specular. Water and bank meshes are snapped to the world (`push_globals`) so the waterfall lip doesn't jitter. Decals (`shaders/water_decal.gdshader`): foam rings round obstacles, the whirlpool spiral, choppy rapids.
 
 ## Raft and animals (`scripts/style/lowpoly.gd`)
-The Fart Rafting animal models, simplified to about 30 % with meshoptimizer, faceted, with wrapped light. The donut is a chunky faceted ring. The crocs are faceted the same way. **The pig needs a proper model** (the auto-simplified one was rejected).
+The Fart Rafting animal models, simplified to about 30 % with meshoptimizer, faceted, with wrapped light. The crocs are faceted the same way.
+- **New riders (D-021):** Meshy image ("low-poly, flat-shaded" prompt) → image to 3D → remesh to 3k triangles → texture (PBR off) → `tools/bake_glb.py` (one colour per face from the texture, feet at 0, scaled; `--hat` recolours the top). Models of 4k triangles or fewer are faceted as they are; the old Fart Rafting ones are simplified to 30 %. The capybara (starter) is 1.2 m with a khaki hat. Meshy prompts must never include Synty files or names. (A textured model would use the jungle shader's mode 5, kept but unused.)
+- **Rafts:** `kind` in `Save.RAFTS` picks the mesh. The bamboo raft (starter, `LowPolyStyle.bamboo_raft`): seven poles with nodes, pale cut ends, rope lashings; the rider sits on top (y 0.33).
+- **Hero lighting:** the jungle shader's modes 4/5 add a key light fixed to the camera (up-left) and a cool rim, because the sun is mostly behind the chase camera (flat front light). A soft dark patch under the rider stands in for shadows.
+- **Riding motion** (`Raft._sync`): the animal leans against a lane change and swings back past upright (a spring), looks into the turn, bobs a beat behind the raft; plus the existing squash/stretch, toot strain and flip tuck.
+- **The donut** (a late unlock, `LowPolyStyle.donut`): 18×8 faceted ring, tube 0.46; the icing is a separate layer 5 cm proud of the dough with a darker lip, tapered drips down the outside, toasted dough just under the icing, 40 chunky sprinkles. Icing colours are saturated (hot pink starter) so the pig reads against it and the raft reads against the water.
 
 ## Classic fallback
 Without the pack (forks, CI without the token): Pine Creek / Red Canyon / Jungle Falls with Quaternius models in a cartoon style. Keep it working, but don't polish it.
