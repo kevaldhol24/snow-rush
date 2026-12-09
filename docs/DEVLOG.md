@@ -23,8 +23,9 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 - Rocks: six models (Rock_01–05, Round_01), each either way round, model and turn varied separately. Tall rocks: Spike_01, Spike_02 and the blocky Rock_06, either way round. Obstacles of the same kind within 6 m never get the same model.
 - Shadows (D-030): soft shadows on the bed under obstacles; dappled canopy shade on the water under overhanging trees (`water_decal` modes 3 and 4).
 - Showcase (`--showcase_at`) gains a rock row, a tall-rock row and a ramp.
-**Result:** screenshots; perfect bot seeds 3 and 12 alive at the cap; no script errors.
-**Next:** Keval's phone test.
+- Then Keval: "I mean the forest shadow and shadow of animal on raft to make it alive". Added (D-031): a sun shadow map over 12 m round the raft on every quality (the rider shades its deck; near rocks and trees shade the raft and banks), deeper hero shade in shadow (30 %), and dappled forest shade on the banks in the bank shader (per-zone `shade`).
+**Result:** screenshots; perfect bot seeds 3 and 12 alive at the cap; no script errors. The shadow pass adds ~40k triangles: fps to check on the phone.
+**Next:** Keval's phone test, fps on Low.
 
 ---
 

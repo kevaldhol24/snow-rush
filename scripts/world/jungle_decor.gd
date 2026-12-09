@@ -28,13 +28,13 @@ const ZONES := [
 		"grass_a": Color(0.78, 0.66, 0.44), "grass_b": Color(0.9, 0.78, 0.54), "dirt": Color(0.66, 0.52, 0.34),
 		"stone_a": Color(0.62, 0.54, 0.42), "stone_b": Color(0.74, 0.66, 0.5),
 		"fog": Color(0.84, 0.92, 0.94), "sky": Color(0.08, 0.5, 0.92), "hills": Color(0.3, 0.5, 0.42),
-		"sun": Color(1.0, 0.94, 0.78), "sun_e": 2.2, "sun_rot": Vector3(-40, 200, 0), "amb": Color(0.7, 0.7, 0.62)},
+		"sun": Color(1.0, 0.94, 0.78), "sun_e": 2.2, "sun_rot": Vector3(-40, 200, 0), "amb": Color(0.7, 0.7, 0.62), "shade": 0.35},
 	{"name": "CANYON GORGE", "rocks": "jungle", "rock_tex": "Rocks_Dark_Green.png", # rock walls, mist, cool light
 		"deep": Color(0.01, 0.24, 0.32), "shallow": Color(0.36, 0.72, 0.74),
 		"grass_a": Color(0.22, 0.3, 0.14), "grass_b": Color(0.3, 0.38, 0.18), "dirt": Color(0.4, 0.34, 0.28),
 		"stone_a": Color(0.46, 0.44, 0.42), "stone_b": Color(0.58, 0.56, 0.52),
 		"fog": Color(0.66, 0.74, 0.78), "sky": Color(0.2, 0.42, 0.66), "hills": Color(0.36, 0.42, 0.46),
-		"sun": Color(0.86, 0.9, 1.0), "sun_e": 1.6, "sun_rot": Vector3(-55, 190, 0), "amb": Color(0.5, 0.56, 0.62)},
+		"sun": Color(0.86, 0.9, 1.0), "sun_e": 1.6, "sun_rot": Vector3(-55, 190, 0), "amb": Color(0.5, 0.56, 0.62), "shade": 0.3},
 	{"name": "VOLCANO VALLEY", "rocks": "jungle", "rock_tex": "Rocks_Dark_Green.png", # dusk under a smoking volcano
 		"deep": Color(0.03, 0.2, 0.26), "shallow": Color(0.5, 0.66, 0.62),
 		"grass_a": Color(0.2, 0.18, 0.1), "grass_b": Color(0.28, 0.24, 0.12), "dirt": Color(0.32, 0.22, 0.18),

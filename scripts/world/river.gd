@@ -322,6 +322,7 @@ func _apply_palette() -> void:
 		bank_mat.set_shader_parameter(k, a[k])
 		bank_mat.set_shader_parameter(k + "2", b[k])
 	bank_mat.set_shader_parameter("pal_d", pal_d)
+	bank_mat.set_shader_parameter("canopy_shade", float(a.get("shade", 1.0)))
 
 # ------------------------------------------------------------------ streaming
 func update(dist: float) -> void:

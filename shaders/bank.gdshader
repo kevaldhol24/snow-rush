@@ -9,6 +9,7 @@ global uniform float fog_end;
 global uniform int art_style;
 global uniform int jungle_look;
 global uniform vec3 sun_dir;
+uniform float canopy_shade = 1.0; // per zone: 0 in open ground (cove sand, gorge)
 uniform sampler2D ground_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
 
@@ -74,6 +75,11 @@ void fragment() {
 		vec3 rock = rt * vec3(1.05, 0.95, 0.82);
 		col = mix(g2, sandc, sand);
 		col = mix(col, rock, rocky * smoothstep(0.35, 0.6, vnoise(p * 0.45)));
+		// forest shade (D-031): the canopy's dappled shadow on the ground, deeper away from the open water, with
+		// a slow stir of leaves. Faked here: a shadow map that far out would cost a frame budget we don't have.
+		float leaves = vnoise(p * 0.18 + vec2(TIME * 0.03, 0.0)) * 0.6 + vnoise(p * 0.55 - vec2(0.0, TIME * 0.05)) * 0.4;
+		float under = smoothstep(water_edge + 0.5, water_edge + 4.0, ax) * canopy_shade;
+		col *= 1.0 - under * smoothstep(0.35, 0.6, leaves) * 0.55;
 	} else if (art_style == 4) {
 		// painted grass: soft blobs of a lighter tone, a darker band near the water's edge
 		float blob = smoothstep(0.5, 0.56, vnoise(p * 0.35));
