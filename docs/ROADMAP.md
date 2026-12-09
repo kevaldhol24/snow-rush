@@ -20,7 +20,7 @@ Work top to bottom. Tick boxes as you go and keep **Current status** up to date.
 - [x] Food power-ups: chili (fire dash), cabbage (shield), soda (double jump), beans (gas); low-poly code-made models
 - [x] Waterfalls as **checkpoints** with a reward chest (20 coins, +10 each next one)
 - [ ] Keval's playtest of 0.7.0: power-up frequency and durations, chest payout
-- [ ] Missions, 3 at a time ("dive under 5 bridges"), and a player level
+- [x] Missions, 3 at a time, and a player level (0.11.0, D-025)
 - [ ] Near-miss and combo scoring; perfect-flip streaks
 - [ ] First-run tutorial in the first 20 s (jump, lane, dive, toot)
 - [ ] Difficulty pass: top speed, obstacle density, the croc rule
