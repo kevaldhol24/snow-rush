@@ -15,6 +15,20 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Difficulty and the croc (0.12.0)
+**Phase:** P1 gameplay · **Build:** PR preview release
+**What:** (D-026)
+- Speed: top 32 → 38 m/s, time constant 75 → 100 s (~31 m/s at 2 min, ~35 at 3); hard cap 42 m/s with chili or rocket on top.
+- Obstacles: rows spread with the speed (up to 1.65× by 5 km) so forced lane switches stay possible; breathers between sections 24 → 15 m (1 km to 5 km); past 3.5 km only tier-2 sections.
+- Croc: 12 s per bump before it drops back (was 9). One bump from the bite: red screen edges pulse, the croc comes closer (z 2.9) so its head shows, snapping, and the warning reads "ONE MORE BUMP AND IT BITES!". No red during the start-of-run chase.
+- Dev: `--bot_skill=0..1` for the autopilot (misses some obstacles, looks less far ahead, rethinks lanes less often).
+**Why:** Keval picked "Difficulty and the croc": the game should get hard by 2–3 minutes, and the croc should be a threat you can see.
+**How:** a fixed 1.2× row spread was tried first and was unfair: at 35 m/s, "BB." then ".BB" 13 m apart can't be dodged and even the perfect bot died there. Speed-scaled spread fixed it.
+**Result:** bot at skill 0.85, seeds 1–8: died at 11, 37, 41, 86, 95, 169, 229, 270 s (median ~90 s; before: ~141 s). Perfect bot: seeds 3, 7, 12 alive at the 300 s cap, seed 9 died on a pillar at 204 s. No script errors. Screenshot: croc alarm.
+**Next:** Keval's phone test; the numbers are guesses until he plays them.
+
+---
+
 ## 2026-12-09: Missions and player level (0.11.0)
 **Phase:** P1 gameplay · **Build:** PR preview release
 **What:** `scripts/core/missions.gd` (D-025): three missions from 11 kinds (coins / distance / waterfalls in one run, flip combo, perfect flips, tunnels, toot rockets, bridges and fallen trees gone under, power-ups, total coins, runs), goals scaled by level, dealt from a seeded sequence. Done: popup in the run, +100 XP, +50 coins, replaced at the next run. XP also from distance (1 per 25 m, paid once even with a revive). Levels: 200 + 100(n−1) XP, +100 × n coins, score ×(1 + 0.1(n−1)) on run score and tricks. Menu: a level / XP / missions panel under a smaller title; game over: the same card with "LEVEL UP!". Save gains xp, level, missions, m_seq.

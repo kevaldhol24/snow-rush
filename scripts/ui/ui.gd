@@ -62,6 +62,7 @@ var gas_l: Label
 var toot_btn: Panel
 var toot_sb: StyleBoxFlat
 var croc_l: Label
+var croc_glow: TextureRect # red screen edges while the croc is close (D-026)
 var m_missions: VBoxContainer # menu: level, XP bar, the three missions
 var o_missions: VBoxContainer # game over: the same, after the run
 
@@ -331,6 +332,25 @@ func _build_gas() -> void:
 	toot_btn.add_child(tl)
 	hud.add_child(toot_btn)
 	toot_btn.visible = false # no TOOT button (D-024)
+	var g := Gradient.new()
+	g.set_color(0, Color(0.85, 0.05, 0.0, 0.0))
+	g.set_color(1, Color(0.85, 0.05, 0.0, 0.6))
+	g.add_point(0.78, Color(0.85, 0.05, 0.0, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.05, 0.5)
+	gt.width = 64
+	gt.height = 64
+	croc_glow = TextureRect.new()
+	croc_glow.texture = gt
+	croc_glow.stretch_mode = TextureRect.STRETCH_SCALE
+	croc_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	croc_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	croc_glow.modulate.a = 0.0
+	hud.add_child(croc_glow)
+	hud.move_child(croc_glow, 0)
 	croc_l = _label("", 40, Color(1.0, 0.45, 0.35), 9)
 	croc_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	croc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -346,6 +366,11 @@ func set_gas(frac: float, low: bool) -> void:
 
 func set_croc(txt: String) -> void:
 	croc_l.text = txt
+
+## How close the croc is, 0..1: red screen edges (pulsing when one more bump means the bite).
+func croc_alarm(k: float, t: float) -> void:
+	var pulse := 0.75 + 0.25 * sin(t * 9.0) if k >= 1.0 else 1.0
+	croc_glow.modulate.a = move_toward(croc_glow.modulate.a, clampf(k, 0.0, 1.0) * pulse, 0.08)
 
 func shake_gas() -> void:
 	var tw := create_tween()

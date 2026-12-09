@@ -1,14 +1,15 @@
 class_name CrocChase
 extends MeshInstance3D
 ## The crocodile chasing the raft. Each bump raises `danger` one step and the croc closes in; one step more than
-## the Helmet allows and it bites. Nine seconds without a bump, or a toot boost, and it drops back a step.
+## the Helmet allows and it bites. Twelve seconds without a bump, or a toot boost, and it drops back a step.
 
-const DANGER_COOL := 9.0 # seconds without a bump before the croc drops back one step
+const DANGER_COOL := 12.0 # seconds without a bump before the croc drops back one step
 const FAR_Z := 14.0 # out of sight behind the camera
 
 var danger := 0
 var danger_t := 0.0
 var z := 30.0
+var intro := false # the start-of-run chase: no red screen for that
 
 func _init() -> void:
 	mesh = LowPolyStyle.croc() if Jungle.available() else RiverMeshes.croc()
@@ -17,7 +18,8 @@ func _init() -> void:
 ## A new run: the croc starts right behind you, then drops back.
 func start() -> void:
 	danger = 1
-	danger_t = 0.0
+	intro = true
+	danger_t = DANGER_COOL - 5.0 # drops back after ~5 s, as before
 	z = 4.0
 	visible = true
 
@@ -34,7 +36,14 @@ func drop_back() -> void:
 func close_in() -> bool:
 	danger += 1
 	danger_t = 0.0
+	intro = false
 	return danger > Save.hits_allowed()
+
+## 0 = gone, 0.45 = following, 1 = one more bump and it bites. Drives the red screen edges.
+func alarm() -> float:
+	if danger == 0 or intro:
+		return 0.0
+	return 1.0 if danger >= Save.hits_allowed() else 0.45
 
 ## Follows the raft. Returns true when the croc is gone from view (clear the warning).
 func step(delta: float, raft: Raft, run_time: float) -> bool:
@@ -46,11 +55,13 @@ func step(delta: float, raft: Raft, run_time: float) -> bool:
 		if danger == 0:
 			cleared = true
 	# the camera sees the water from z ~2.7 forward, so the croc's jaws only show when it's close
-	var want := FAR_Z if danger == 0 else (3.4 if danger >= Save.hits_allowed() else 4.3)
+	var want := FAR_Z if danger == 0 else (2.9 if danger >= Save.hits_allowed() else 4.0)
 	z = move_toward(z, want, 4.0 * delta)
 	visible = z < 9.0
 	position = Vector3(lerp(position.x, raft.x, 1.0 - exp(-2.5 * delta)), raft.y_vis - 0.12 + sin(run_time * 9.0) * 0.05, z)
 	rotation.y = sin(run_time * 4.0) * 0.15
+	# one bump from the bite: the croc snaps its head up at you
+	rotation.x = -absf(sin(run_time * 7.0)) * 0.22 if danger >= Save.hits_allowed() else 0.0
 	return cleared or (danger == 0 and z > 8.0)
 
 ## The bite after a croc death: lunges onto the raft. Returns true once the raft is swallowed.
