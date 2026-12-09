@@ -8,6 +8,7 @@ Godot 4.3, GDScript, GL Compatibility renderer (widest device support), portrait
 |---|---|
 | `scripts/core/game.gd` | Run states, speed and boost, scoring, pickups, landing grades, river features, collisions. Wires everything |
 | `scripts/core/croc_chase.gd` | `CrocChase`: the croc, danger steps, cool-down, the bite |
+| `scripts/core/power_ups.gd` | `PowerUps`: chili / cabbage / soda / magnet timers, effects, bubble and particles |
 | `scripts/core/game_audio.gd` | `GameAudio`: music, pooled SFX, toots |
 | `scripts/core/save.gd` | Autoload `Save`: save file (`user://toot_save.cfg`), shop catalogue, upgrades, settings |
 | `scripts/player/raft.gd` | `Raft`: lanes, jump, boost, dive, flips, landing grades, raft FX |
@@ -69,7 +70,7 @@ For a local APK (rarely needed now CI builds it): the export templates and an An
 | Scenery stats | `$G --headless --path . -- --batch_stats --seed=3` |
 
 - The bot run is **deterministic per seed**: the same `AUTOTEST` / `BUMP` lines every time. For a refactor, diff them before and after.
-- The bot stops at 300 s of game time (`alive_at_cap`). It prints `AUTOTEST` every 20 s, plus `BUMP` / `HIT` lines.
+- The bot stops at 300 s of game time (`alive_at_cap`). It prints `AUTOTEST` every 20 s, plus `BUMP` / `HIT` / `PICKUP` lines.
 - Software rendering runs at about 3 fps; give screenshots a long timeout.
 - Headless "Parameter m is null" and shader global-uniform errors come from the dummy renderer and are harmless.
 - GDScript: avoid `:=` when the right side is a Variant (array element, `abs()`, `lerp()`); give an explicit type.
@@ -86,6 +87,8 @@ For a local APK (rarely needed now CI builds it): the export templates and an An
 | `--showcase` / `--showcase_at=D` | One of each new obstacle, 30 m apart |
 | `--dive` | Hold a dive (with `--still`) |
 | `--density=N`, `--animal=id` | Scenery density, rider |
+| `--power=chili,cabbage,soda,magnet` | Start the run with those power-ups on |
+| `--food_showcase` | The three foods and a chest just ahead (with `--run --still`) |
 | `--batch_stats` | Triangles per model, obstacle and feature lists; quit |
 | `--style=toy\|cel\|voxel\|cartoon` | Classic look only |
 

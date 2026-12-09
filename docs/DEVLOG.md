@@ -15,6 +15,21 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Food power-ups and waterfall checkpoints (0.7.0)
+**Phase:** P1 core loop · **Build:** CI APK from the PR
+**What:**
+- `PowerUps` (`scripts/core/power_ups.gd`): **chili** = fire dash (4 s, speed ×1.45, smash whatever you hit for +50, ride through bridges, croc drops back); **cabbage** = shield bubble (one hit or 20 s); **soda** = double jump (10 s, one air jump per airtime, `Raft.extra_jumps`); the magnet moved in here too. HUD bars for each.
+- Foods spawn in the gap after about one section in three (`River.FOOD_CHANCE` 0.3, from 250 m), never in the coin line's lane; beans join the same table.
+- Waterfalls are **checkpoints**: "CHECKPOINT n!", a chest in each lane after the landing (20 coins +10 per checkpoint; taking one takes the row). Game over shows checkpoints reached.
+- Low-poly code-made chili, cabbage, soda can and chest (`RiverMeshes`), same flat style as the coins and beans. The Synty packs have no chili or soda; a Generic-pack chest is an option later.
+- Dev: `--power=…`, `--food_showcase`; the bot prints `PICKUP` lines.
+**Why:** Keval picked "food power-ups + checkpoints" as the first P1 step (D-020 accepted).
+**How:** first try used the "glow" material: white emission washed the foods out to grey blobs at 10 m; plain vertex colour reads clearly. Scale 1.5.
+**Result / feedback:** bot: seeds 5 and 12 (jungle) and 12 (classic) run 300 s with no script errors, ~10 checkpoints and 8–20 power-ups per run. Screenshots: foods and chest in the river; shield bubble, flames and fizz on the raft.
+**Next:** Keval's playtest (frequency, durations, chest payout), then missions + player level.
+
+---
+
 ## 2026-12-09: Repo cleanup, game.gd refactor, jungle builds in CI
 **Phase:** P0 foundation · **Commits:** see PR · **Build:** first CI jungle APK once `ASSETS_TOKEN` is set
 **What:**

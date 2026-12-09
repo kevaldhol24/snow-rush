@@ -98,6 +98,11 @@ var bank_mat: ShaderMaterial
 var pool: Pool
 var rng := RandomNumberGenerator.new()
 
+## Food power-ups (`Game` / `PowerUps` apply them): dropped in the gap after a section.
+const FOODS := ["chili", "cabbage", "soda", "beans"]
+const FOOD_CHANCE := 0.3
+const FOOD_FROM := 250.0 # metres: none in the first stretch
+
 var obstacles: Array = [] # {kind, d, lane, x, h, r, depth, node, dead, y0, over, bottom, top}
 var ramps: Array = [] # {d, lane, x, node, used, y0}
 var pickups: Array = [] # {type, d, x, y, node, taken}
@@ -362,8 +367,16 @@ func _make_section() -> void:
 		_place_row(d, s)
 		end = max(end, row[0] * stretch)
 	cursor += end + rng.randf_range(20.0, 28.0) * stretch
+	var coin_lane := -1
 	if rng.randf() < 0.5:
-		_coin_line(rng.randi_range(0, 2), cursor - 14.0, 4, 0.0)
+		coin_lane = rng.randi_range(0, 2)
+		_coin_line(coin_lane, cursor - 14.0, 4, 0.0)
+	# a food power-up in the gap before the next section (never in the coin line's lane)
+	if cursor > FOOD_FROM and rng.randf() < FOOD_CHANCE:
+		var fl := rng.randi_range(0, 2)
+		if fl == coin_lane:
+			fl = (fl + 1 + rng.randi_range(0, 1)) % 3
+		_pickup(FOODS[rng.randi() % FOODS.size()], cursor - 9.0, lane_x(fl), 0.6)
 
 func _place_row(d: float, s: String) -> void:
 	if s == "===":
@@ -467,6 +480,11 @@ func showcase(d0: float) -> void:
 	_feature("turtle", 0, d0 + 60.0); _feature("whirl", 1, d0 + 60.0); _feature("rapids", 2, d0 + 60.0)
 	_obstacle("bridge", 1, d0 + 90.0)
 	Save.settings.dev_clear_river = keep
+
+## Dev (--food_showcase): the power-ups and a chest in a row, for close-ups.
+func food_showcase(d0: float) -> void:
+	_pickup("chili", d0, lane_x(0), 0.6); _pickup("cabbage", d0, lane_x(1), 0.6); _pickup("soda", d0, lane_x(2), 0.6)
+	_pickup("chest", d0 + 8.0, lane_x(1), 0.0)
 
 ## Crocs rise from under the water as the raft comes near; drifting barrels slide across the lanes, arriving in
 ## their row's lane at the raft.
@@ -632,6 +650,17 @@ func _pickup(type: String, d: float, x: float, y: float) -> void:
 			n.scale = Vector3.ONE * 1.3
 		"magnet":
 			n = pool.take("magnet", Meshes.magnet())
+		"chili":
+			n = pool.take("chili", RiverMeshes.chili())
+			n.scale = Vector3.ONE * 1.5
+		"cabbage":
+			n = pool.take("cabbage", RiverMeshes.cabbage())
+			n.scale = Vector3.ONE * 1.5
+		"soda":
+			n = pool.take("soda", RiverMeshes.soda())
+			n.scale = Vector3.ONE * 1.5
+		"chest":
+			n = pool.take("chest", RiverMeshes.chest())
 	n.position = Vector3(x, y + 0.6, 0)
 	_far_cheap(n, 85.0)
 	pickups.append({"type": type, "d": d, "x": x, "y": y + 0.6, "y0": y + 0.6, "node": n, "taken": false})
@@ -663,6 +692,9 @@ func _falls_feature(f: float) -> void:
 			var d := f + 3.0 + i * 3.4
 			# y is relative to level_at(d), which is already the lower water past the lip
 			_pickup("coin", d, lane_x(l), hs[i] - 0.6)
+	# the checkpoint chest, one in each lane after the landing (taking one takes the row)
+	for l in 3:
+		_pickup("chest", f + 36.0, lane_x(l), 0.0)
 
 ## Bank scenery from the stylized nature pack, per biome: [model names, height range, chance weight, near/far].
 const DECOR := [

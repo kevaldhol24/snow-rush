@@ -225,7 +225,8 @@ func _build_hud() -> void:
 	pv.add_theme_constant_override("separation", 10)
 	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(pv)
-	for k in [["magnet", "MAGNET", Color(1, 0.3, 0.35)]]:
+	for k in [["magnet", "MAGNET", Color(1, 0.3, 0.35)], ["chili", "CHILI", Color(1.0, 0.5, 0.2)],
+			["soda", "SODA", Color(0.45, 0.85, 1.0)], ["shield", "CABBAGE", Color(0.5, 0.95, 0.4)]]:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 2)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -718,7 +719,7 @@ func show_game_over(d: Dictionary) -> void:
 	o_score.text = str(d.score)
 	o_newbest.visible = d.new_best
 	o_newbest.text = "NEW BEST!" if d.new_best else ""
-	o_stats.text = "%d m    %d coins    %d flips\nBEST  %d" % [d.dist, d.coins, d.tricks, d.best]
+	o_stats.text = "%d m    %d coins    %d flips\n%d checkpoints    BEST  %d" % [d.dist, d.coins, d.tricks, d.get("checkpoints", 0), d.best]
 	o_revive.visible = d.can_revive
 	o_revive.text = "REVIVE  (%d coins)" % d.revive_cost
 	_fade_in(over)

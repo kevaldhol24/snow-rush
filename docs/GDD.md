@@ -36,8 +36,19 @@ Keyboard: arrows / A D lanes, Space / ↑ / W jump (hold to flip), S dive, Shift
 - **Whirlpool:** slows to ×0.72 and spins you.
 - **Rapids:** bumpy hops.
 
-## Pickups
-Coins, toot beans (+45 gas), magnet.
+## Pickups and power-ups
+Coins, toot beans (+45 gas), magnet. **Food power-ups** (`PowerUps`) turn up in the gap after about one section in three, from 250 m:
+| Food | Effect | Time |
+|---|---|---|
+| Chili | **Fire dash**: speed ×1.45, smash through anything you hit (+50 each), ride through bridges, the croc drops back | 4 s |
+| Cabbage | **Toot shield**: a green bubble that takes one hit (head-on or a bump) | 20 s or one hit |
+| Soda | **Fizzy double jump**: one more jump in the air, every airtime | 10 s |
+| Beans | +45 gas | — |
+
+The HUD shows a bar for each active one.
+
+## Waterfall checkpoints
+Each waterfall is a **checkpoint** ("CHECKPOINT n!"). A chest waits in every lane after the landing; taking one gives 20 coins, +10 more at each next checkpoint (20, 30, 40…). The game-over screen shows checkpoints reached. Upgrades make the next stretch easier rather than gating it (D-020).
 
 ## Meta (prototype level)
 - Coins → **Shop**: 10 animals and 5 raft icings, all cosmetic.
@@ -45,7 +56,7 @@ Coins, toot beans (+45 gas), magnet.
 - One revive per run for 200 coins.
 
 ## Planned (see ROADMAP)
-Food power-ups (chili, cabbage, soda, beans), waterfalls as checkpoints with rewards, missions and player level, near-miss and combo scoring, a first-run tutorial. Earlier yeses from Keval: a charged toot jump, a duckling train, bouncy hippos, weather and seasons through palette swaps.
+Missions and player level, near-miss and combo scoring, a first-run tutorial. Earlier yeses from Keval: a charged toot jump, a duckling train, bouncy hippos, weather and seasons through palette swaps.
 
 ## Open questions
 - The name ("Toot Run" is a placeholder) and the brand tie-in with Fart Rafting.
