@@ -1,127 +1,92 @@
-# Snow Rush — Technical Design
+# Toot Run: technical guide
 
-## 1. Stack
-- Godot **4.3-stable**, GDScript, **GL Compatibility** renderer (see `DECISIONS.md` D-007), portrait 720×1280 reference, `canvas_items` stretch, `expand` aspect.
-- Android export, non-gradle for test builds (debug keystore in `ci/`). Phase 5 moves release builds to gradle (needed for the AdMob plugin) + AAB + private release keystore (GitHub secret).
-- CI: `.github/workflows/android.yml` builds a debug APK on push to `main` → download from Actions artifacts.
+## Stack
+Godot 4.3, GDScript, GL Compatibility renderer (widest device support), portrait 720×1280. Everything (UI included) is built in code; `scenes/main.tscn` is one node running `scripts/core/game.gd`. One autoload: `Save`.
 
-## 2. Current code (v0.1 prototype, commit `6a25503`)
-| File | Role | Fate in v0.2 |
-|---|---|---|
-| `scripts/game.gd` | States (MENU/PLAY/PAUSED/DEAD), swipe input, scoring, pickups, camera, env, audio, autopilot, screenshot tooling | Split: `game.gd` (state/score) + `input.gd` + `camera_rig.gd` + `env_manager.gd` + `dev_tools.gd` |
-| `scripts/level.gd` | Lane pattern generator, chunk streaming, collisions | **Rewrite** as `world/` (slope, safe line, sections, spawner, pools) |
-| `scripts/player.gd` | Lane movement, jump/ramp physics, tricks, anim | **Rewrite** movement (free carve, slope space); keep the trick state machine |
-| `scripts/terrain.gd` | Height fn + chunk mesh | **Rewrite** for slope + features (cliffs, rollers, crevasses) |
-| `scripts/meshes.gd` | Procedural meshes | Keep for VFX/utility meshes; props come from asset packs |
-| `scripts/ui.gd` | All UI in code | Keep; restyle in Phase 3; split per screen when it grows |
-| `scripts/save.gd` | Autoload: save + catalogue | Keep; move catalogue to `data/*.tres` or JSON; add versioned migration |
-| `shaders/world.gdshader` | Fake curve + fog + piste pattern | Replace with `snow.gdshader` + `prop.gdshader` (snow cap) |
-| `shaders/water.gdshader` | River + ice | Keep, upgrade |
+## Code map
+| File | Role |
+|---|---|
+| `scripts/core/game.gd` | Run states, speed and boost, scoring, pickups, landing grades, river features, collisions. Wires everything |
+| `scripts/core/croc_chase.gd` | `CrocChase`: the croc, danger steps, cool-down, the bite |
+| `scripts/core/game_audio.gd` | `GameAudio`: music, pooled SFX, toots |
+| `scripts/core/save.gd` | Autoload `Save`: save file (`user://toot_save.cfg`), shop catalogue, upgrades, settings |
+| `scripts/player/raft.gd` | `Raft`: lanes, jump, boost, dive, flips, landing grades, raft FX |
+| `scripts/player/touch_input.gd` | `TouchInput`: swipe / tap / hold, the boost button's area, keyboard |
+| `scripts/world/river.gd` | `River`: water and banks, sections, obstacles, moving obstacles, features, hit tests, pooling |
+| `scripts/world/world_look.gd` | `WorldLook`: sun, sky, fog, hills, biome blending at waterfalls |
+| `scripts/world/jungle.gd` | `Jungle`: Synty FBX → mesh + material |
+| `scripts/world/jungle_decor.gd` | `JungleDecor`: zones, scenery tables, landmarks, falls cliffs, pack obstacles |
+| `scripts/world/jungle_obstacles.gd` | `JungleObs`: bark log, fallen tree, barrels, turtle, water decals |
+| `scripts/world/decor_batch.gd` | `DecorBatch`: batched scenery chunks |
+| `scripts/world/river_meshes.gd`, `meshes.gd`, `nature.gd` | Code-made meshes and the classic (no pack) scenery |
+| `scripts/style/lowpoly.gd`, `art_style.gd` | Low-poly raft / animals / croc; classic style tests |
+| `scripts/fx/camera_rig.gd` | `CameraRig`: chase camera, shake, boost FOV |
+| `scripts/fx/run_fx.gd` | `RunFx`: speed lines, coin sparkle, waterfall mist |
+| `scripts/fx/perf_monitor.gd` | `PerfMonitor`: FPS line and adaptive 3D resolution |
+| `scripts/ui/ui.gd` | `UI`: menu, HUD, shop, settings, pause, game over |
+| `scripts/dev/dev_flags.gd`, `autopilot.gd`, `shots.gd` | Command-line flags, the bot, screenshots |
+| `shaders/` | `jungle*`, `river*`, `bank`, `water_decal`, `sun_shaft`; classic: `world`, `nature`, `hills`, `outline`, `donut` |
+| `tools/prepare_jungle.py` | Synty pack → `assets/jungle/` |
+| `tools/gallery.gd`, `probe_*.gd`, `bb.gd` | Model line-ups and FBX probes |
 
-## 3. Target architecture (v0.2+)
-```
-scripts/
-  core/      game.gd, save.gd (autoload), settings.gd (autoload: quality, sensitivity, audio), events.gd (autoload signal bus)
-  player/    rider.gd (physics), rider_visual.gd (anims/poses/IK), tricks.gd, input.gd
-  world/     slope.gd (coords + height), safe_line.gd, section_gen.gd, sections/*.gd, spawner.gd, pool.gd, chunk_mesh.gd, biome.gd
-  fx/        trail_ribbon.gd, particles.gd, camera_rig.gd, env_manager.gd
-  ui/        hud.gd, menu.gd, shop.gd, results.gd, missions.gd, widgets.gd
-  meta/      missions.gd, economy.gd, daily.gd
-  services/  ads.gd, iap.gd, analytics.gd (all with no-op stubs for desktop/CI)
-  dev/       autopilot.gd, shots.gd, perf_hud.gd
-data/        boards.json, characters.json, missions.json, sections.json, biomes.json
-```
+## The Synty pack
+`assets/jungle/` is gitignored (this repo is public). Its source is the private repo `kevaldhol24/Game-assets`, folder `POLYGON_NatureBiomes_TropicalJungle_SourceFiles_v3`.
 
-### 3.1 Coordinates: slope space
-- Gameplay lives in **slope space**: `a` = distance down the fall line (m, monotonic), `x` = lateral offset (m), `h` = height above the *nominal* slope plane.
-- The **nominal slope** descends with pitch θ(a) (base 16°, varies per section). The world-space position of slope point (x, a, h): integrate the slope profile. Keep it simple: `Y(a) = −∫ tan θ(a) da`, `Z(a) = −a`. Lateral meander via the safe-line spline `cx(a)`: world X = `cx(a) + x`.
-- Terrain height above nominal = rollers + features (cliff = step in `Y`, lip = bump, crevasse = negative gap).
-- **The player node does not move forward in world space**. Instead, the world root is moved/rotated so the player sits near the origin (floating origin, rebase every 500 m). Props are placed upright in world space (trees vertical, not perpendicular to the slope). This is what sells "downhill".
-- The camera is behind/above, looking down the fall line.
-
-### 3.2 Generation
-1. `safe_line.gd`: a Catmull-Rom spline of control points every 40–80 m. Lateral offset changes are limited by speed (max lateral accel ~6 m/s²).
-2. `section_gen.gd`: picks section templates by weight × difficulty × biome. A section knows its length and emits features (cliff at a, lips, outcrops, obstacles, coins, power-ups).
-3. `spawner.gd`: Poisson-disc scatter of trees/rocks outside the safe-line radius, denser toward the corridor edges; deterministic per seed.
-4. Chunks (24–32 m): terrain mesh built on a worker thread (`WorkerThreadPool`), applied on the main thread.
-5. Validation: a kinematic bot rides the safe line. Failure → regenerate the section with a new seed.
-
-### 3.3 Collision
-Keep custom analytic collision (fast, deterministic):
-- Obstacles = vertical cylinders (trees) / spheres-capsules (rocks, snowmen) / boxes (fences) in slope space, with a spatial hash by `a` bucket (5 m).
-- The ground query `surface(x, a)` returns height + normal; the rider snaps or flies.
-- No Godot physics bodies needed (cheaper, deterministic for the autotest).
-
-### 3.4 Pooling (fixes v0.1's create/free churn)
-`pool.gd` keeps per-type free lists for props, coins and decals. Chunks reuse MultiMesh buffers. Zero `queue_free` during play.
-
-### 3.5 Rendering
-- Shared materials: `snow.gdshader` (terrain), `prop.gdshader` (props, with snow-cap-by-normal, wind sway for trees, rim, fog), `rider` (StandardMaterial + rim via next_pass or custom shader).
-- Fog: shader distance fog (Compat-safe) blended to the biome horizon colour.
-- `env_manager.gd` interpolates biome presets (sky, sun, ambient, fog, particle tint).
-- Quality presets (`settings.gd`): High / Medium / Low → shadows, render scale, MSAA, particle amounts, tree density, LOD distances. Auto-detect on first launch from a 3 s benchmark, then let the user change it.
-
-### 3.6 Save
-`user://save.cfg`, with a `version` key and migrations. Save on run end, purchase and settings change. Later: Google Play Games cloud save (Phase 5, optional).
-
-### 3.7 Services (Phase 5)
-- **Ads:** AdMob via the Poing Studios `godot-admob-android` plugin (gradle build required). Wrapper `ads.gd` with stubs.
-- **IAP:** Google Play Billing via Godot's official `GodotGooglePlayBilling` plugin.
-- **Analytics:** Firebase (via plugin), or GameAnalytics. Events: run_start/end (dist, score, cause), purchase, ad_watch, mission_complete, fps_avg.
-
-## 4. Dev environment (cloud session bootstrap)
-Claude sessions start empty. Set up like this (≈3 min):
 ```bash
-# Godot + export templates (GitHub releases are reachable)
-mkdir -p ~/tools && cd ~/tools
-curl -sSLO https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip && unzip -oq Godot_v4.3-stable_linux.x86_64.zip
-curl -sSL -o templates.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-unzip -oj -q templates.tpz 'templates/android_debug.apk' 'templates/android_release.apk' 'templates/version.txt' -d ~/.local/share/godot/export_templates/4.3.stable
-# Android SDK. As of 2026-11-12, dl.google.com is BLOCKED in cloud sessions (403 from the proxy).
-# Godot's non-gradle export only needs build-tools/*/apksigner + platform-tools/adb (existence check),
-# so build apksigner from the AOSP source mirror on GitHub with the system JDK 21:
-mkdir -p ~/src && cd ~/src && git clone -q --depth 1 https://github.com/LineageOS/android_tools_apksig.git apksig && cd apksig
-sed -i 's|Security.addProvider(new org.conscrypt.OpenSSLProvider());|if (false) throw new UnsatisfiedLinkError();|' src/apksigner/java/com/android/apksigner/ApkSignerTool.java
-find src -name '*.java' -not -path '*/test/*' > /tmp/srcs.txt && rm -rf /tmp/apkout && mkdir /tmp/apkout && javac -nowarn -d /tmp/apkout @/tmp/srcs.txt
-cp src/apksigner/java/com/android/apksigner/*.txt /tmp/apkout/com/android/apksigner/
-SDK=$HOME/android/sdk; mkdir -p $SDK/build-tools/34.0.0/lib $SDK/platform-tools
-jar cfm $SDK/build-tools/34.0.0/lib/apksigner.jar src/apksigner/apksigner.mf -C /tmp/apkout .
-printf '#!/bin/sh\nexec java -jar "$(dirname "$0")/lib/apksigner.jar" "$@"\n' > $SDK/build-tools/34.0.0/apksigner
-printf '#!/bin/sh\nexit 0\n' > $SDK/platform-tools/adb && chmod +x $SDK/build-tools/34.0.0/apksigner $SDK/platform-tools/adb
-# (If dl.google.com is reachable again, the official route still works:
-#  commandlinetools-linux-11076708_latest.zip → sdkmanager "platform-tools" "build-tools;34.0.0" "platforms;android-34")
-# Editor settings for export (keystore is committed in ci/)
-mkdir -p ~/.config/godot && cat > ~/.config/godot/editor_settings-4.3.tres <<EOF
-[gd_resource type="EditorSettings" format=3]
-[resource]
-export/android/android_sdk_path = "$HOME/android/sdk"
-export/android/java_sdk_path = "/usr/lib/jvm/java-21-openjdk-amd64"
-export/android/debug_keystore = "<ABSOLUTE repo path>/ci/debug.keystore"
-export/android/debug_keystore_user = "androiddebugkey"
-export/android/debug_keystore_pass = "android"
-EOF
+# clone only the jungle folder (about 240 MB)
+git clone --filter=blob:none --no-checkout https://github.com/kevaldhol24/Game-assets ~/game-assets
+git -C ~/game-assets sparse-checkout set POLYGON_NatureBiomes_TropicalJungle_SourceFiles_v3 && git -C ~/game-assets checkout
+pip install pillow
+python3 tools/prepare_jungle.py ~/game-assets/POLYGON_NatureBiomes_TropicalJungle_SourceFiles_v3 --project .
+# add --all-fbx to copy every model (for tools/gallery.gd), not only the ones the scripts name
+godot --headless --path . --import
 ```
-Note: `$HOME` is `/root`, not `/home/claude`. Keep paths absolute.
+The script copies the FBX models the scripts name (a quoted `"Env_…"`, `"Prop_…"`, `"Bld_…"`, `"Veh_…"`, `"FX_…"` or a `fbx/<name>.fbx` path), downscales textures to 512 px (the atlas to 1024) and writes `mats.json` from Synty's material list. **A new model only ships if its name appears as a literal in a script.**
 
-### Common commands (run from the repo root; `G=~/tools/Godot_v4.3-stable_linux.x86_64`)
-| Task | Command |
+## CI (`.github/workflows/android.yml`)
+On every push to the working branch and every pull request:
+1. With the `ASSETS_TOKEN` secret: check out the jungle folder of `Game-assets`, run `prepare_jungle.py`. Without it: the classic fallback.
+2. Import, then a **smoke test**: the bot plays 300 s headless (seed 12); script errors fail the build.
+3. Export a debug APK signed with `ci/debug.keystore`. Version name from `VERSION`, version code 100 + run number. The jungle build leaves out `assets/nature/`.
+4. Pushes to the working branch (`PUBLISH_BRANCH`) also publish the APK to the `toot-run-latest` release and the web build to `gh-pages`.
+
+**`ASSETS_TOKEN`:** a fine-grained personal access token with *Contents: read-only* on `kevaldhol24/Game-assets` only, saved as a repository secret of this repo.
+
+## Cloud session setup
+```bash
+mkdir -p ~/godot && cd ~/godot
+wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+unzip -q *.zip && rm *.zip && mv Godot_v4.3-stable_linux.x86_64 godot
+```
+For a local APK (rarely needed now CI builds it): the export templates and an Android SDK stub with `platform-tools/adb` and `build-tools/34.0.0/apksigner` (`dl.google.com` is blocked in cloud sessions; build apksigner from `LineageOS/android_tools_apksig`). The old steps are in `docs/archive/snow-rush/TECH.md §4`.
+
+## Testing
+| Task | Command (`G=~/godot/godot`, from the repo root) |
 |---|---|
 | Import | `$G --headless --path . --import` |
-| Parse-check a script | `$G --headless --path . --check-only --script scripts/x.gd` (autoload names show as errors here; that's expected) |
-| Headless autopilot run | `$G --headless --path . --fixed-fps 60 -- --autotest --quit_on_death --seed=12` |
-| Screenshots (software GL) | `xvfb-run -a -s "-screen 0 720x1280x24" $G --path . --rendering-driver opengl3 --resolution 720x1280 -- --shots=/abs/outdir --shot_times=4,9 --autotest` |
-| Force sections (v0.2) | add `--section=cruise,cliff` (forced sections start at a=0; put `cruise` first to film a cliff *approach*) |
-| Start run without autopilot | `--run` |
-| Shop screenshot | `--shop` |
-| Debug APK | `mkdir -p build && $G --headless --path . --export-debug "Android" build/SnowRush.apk` |
+| Bot run | `$G --headless --path . --fixed-fps 60 -- --autotest --quit_on_death --seed=12` |
+| Screenshot | `xvfb-run -a -s "-screen 0 720x1280x24" $G --rendering-driver opengl3 --path . -- --shots=/abs/dir --shot_times=8 --run --still --start_dist=600 --seed=5 --density=1` |
+| Scenery stats | `$G --headless --path . -- --batch_stats --seed=3` |
 
-Notes:
-- Software rendering runs ~4 FPS, and game timers use real time, so screenshots at "t seconds" show less distance than on device. Use `--force`/`--seed` to reach content quickly.
-- "Parameter m is null" and shader-global errors in **headless** mode come from the dummy renderer and are harmless.
-- GDScript: avoid `:=` when the right side is Variant (array element, `abs()`, `lerp()`, `clamp()`). Use an explicit type, or the parser errors out.
+- The bot run is **deterministic per seed**: the same `AUTOTEST` / `BUMP` lines every time. For a refactor, diff them before and after.
+- The bot stops at 300 s of game time (`alive_at_cap`). It prints `AUTOTEST` every 20 s, plus `BUMP` / `HIT` lines.
+- Software rendering runs at about 3 fps; give screenshots a long timeout.
+- Headless "Parameter m is null" and shader global-uniform errors come from the dummy renderer and are harmless.
+- GDScript: avoid `:=` when the right side is a Variant (array element, `abs()`, `lerp()`); give an explicit type.
 
-## 5. Testing checklist per phase
-- Headless autotest: 10 seeds, no script errors; bot survival median noted in the PR.
-- Screenshots of the menu, gameplay (3 moments), results and shop, attached in the session.
-- APK built and sent to Keval for on-device feel/FPS test (Oppo Reno 16c).
+## Dev flags (after `--`)
+| Flag | Effect |
+|---|---|
+| `--autotest` / `--quit_on_death` | The bot plays; quit when it dies (or at 300 s) |
+| `--seed=N` | Fixed river |
+| `--run` / `--still` | Start a run / freeze the world (screenshots) |
+| `--start_dist=D` | Start D metres down the river |
+| `--shots=DIR --shot_times=a,b` | Save PNGs, then quit (`--shop`, `--settings` open those screens) |
+| `--obstacles` | Force obstacles on |
+| `--showcase` / `--showcase_at=D` | One of each new obstacle, 30 m apart |
+| `--dive` | Hold a dive (with `--still`) |
+| `--density=N`, `--animal=id` | Scenery density, rider |
+| `--batch_stats` | Triangles per model, obstacle and feature lists; quit |
+| `--style=toy\|cel\|voxel\|cartoon` | Classic look only |
+
+In game: Settings → DEV: NEVER DIE, DEV: CLEAR RIVER.
