@@ -105,7 +105,7 @@ void light() {
 		float lit = smoothstep(-0.2, 0.6, ndl) * mix(0.12, 1.0, ATTENUATION);
 		if (mode == 4 || mode == 5) {
 			// the hero (raft and animal): wrapped light, so its shaded side still reads against the river
-			lit = mix(0.55, 1.0, clamp(ndl * 0.5 + 0.5, 0.0, 1.0)) * mix(0.6, 1.0, ATTENUATION);
+			lit = mix(0.55, 1.0, clamp(ndl * 0.5 + 0.5, 0.0, 1.0)) * mix(0.3, 1.0, ATTENUATION); // the rider's shadow on the deck shows
 		}
 		DIFFUSE_LIGHT += LIGHT_COLOR * lit / PI;
 		if (v_leaf > 0.5) {

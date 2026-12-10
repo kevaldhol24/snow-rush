@@ -78,10 +78,16 @@ func _ready() -> void:
 func is_jungle() -> bool:
 	return jsky != null
 
-## High quality: shadows in the classic look only (in the jungle: 40-55 fps with them, 60 without, and it
-## looked better without).
+## Shadows. Classic look: on High. Jungle (D-031): always, but a small map just round the raft (12 m,
+## orthogonal), so the animal shades its raft and nearby trees and rocks shade the raft and the banks; the
+## forest's shade further out is faked in the bank shader, and on the water by decals (D-030). (The old
+## full-scene shadow map ran 40-55 fps.)
 func apply_quality(hi: bool) -> void:
-	sun.shadow_enabled = hi and not jsky
+	sun.shadow_enabled = hi # Low: off, it cost ~25 fps on Keval's phone (55 → 30, 10 Dec)
+	if jsky:
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.directional_shadow_max_distance = 12.0
+		sun.shadow_opacity = 0.85
 
 ## The hills ring stays centred on the camera.
 func follow(cam_pos: Vector3) -> void:

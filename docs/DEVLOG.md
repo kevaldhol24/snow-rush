@@ -15,6 +15,21 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 
 ---
 
+## 2026-12-09: Ramp, rock variety, shadows (0.16.0)
+**Phase:** P2 visual polish · **Build:** PR preview release
+**Feedback (Keval, phone, PR 11):** "It good merge it" (PRs 10, 11 merged). The ramp floats on the water: make it reach the bed and drop the side sticks. Cone-shaped stones in clusters of the same stone look bad: add variants. Everything is shadowless: work on lighting and shadows, minding performance.
+**What:**
+- Ramp: sides, back and a new front face go down to the bed (`ObstacleKit.BED`); driftwood rails removed.
+- Rocks: six models (Rock_01–05, Round_01), each either way round, model and turn varied separately. Tall rocks: Spike_01, Spike_02 and the blocky Rock_06, either way round. Obstacles of the same kind within 6 m never get the same model.
+- Shadows (D-030): soft shadows on the bed under obstacles; dappled canopy shade on the water under overhanging trees (`water_decal` modes 3 and 4).
+- Showcase (`--showcase_at`) gains a rock row, a tall-rock row and a ramp.
+- Then Keval: "I mean the forest shadow and shadow of animal on raft to make it alive". Added (D-031): a sun shadow map over 12 m round the raft on every quality (the rider shades its deck; near rocks and trees shade the raft and banks), deeper hero shade in shadow (30 %), and dappled forest shade on the banks in the bank shader (per-zone `shade`).
+**Result:** screenshots; perfect bot seeds 3 and 12 alive at the cap; no script errors. The shadow pass adds ~40k triangles: fps to check on the phone.
+- Keval, 10 Dec: "getting average of 30 fps" (was ~55). The shadow map is now High only (Low: off), and the bank's leaf shade is one noise lookup without the stir.
+**Next:** Keval: fps on Low and on High.
+
+---
+
 ## 2026-12-09: River bends and a bigger waterfall (0.15.0)
 **Phase:** P2 visual polish · **Build:** PR preview release
 **What:** (D-029)
