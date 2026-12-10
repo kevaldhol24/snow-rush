@@ -77,7 +77,7 @@ void fragment() {
 		col = mix(col, rock, rocky * smoothstep(0.35, 0.6, vnoise(p * 0.45)));
 		// forest shade (D-031): the canopy's dappled shadow on the ground, deeper away from the open water, with
 		// a slow stir of leaves. Faked here: a shadow map that far out would cost a frame budget we don't have.
-		float leaves = vnoise(p * 0.18 + vec2(TIME * 0.03, 0.0)) * 0.6 + vnoise(p * 0.55 - vec2(0.0, TIME * 0.05)) * 0.4;
+		float leaves = vnoise(p * 0.22); // one lookup, no stir: banks cover a lot of the screen
 		float under = smoothstep(water_edge + 0.5, water_edge + 4.0, ax) * canopy_shade;
 		col *= 1.0 - under * smoothstep(0.35, 0.6, leaves) * 0.55;
 	} else if (art_style == 4) {

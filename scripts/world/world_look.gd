@@ -83,7 +83,7 @@ func is_jungle() -> bool:
 ## forest's shade further out is faked in the bank shader, and on the water by decals (D-030). (The old
 ## full-scene shadow map ran 40-55 fps.)
 func apply_quality(hi: bool) -> void:
-	sun.shadow_enabled = hi or jsky != null
+	sun.shadow_enabled = hi # Low: off, it cost ~25 fps on Keval's phone (55 → 30, 10 Dec)
 	if jsky:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 		sun.directional_shadow_max_distance = 12.0

@@ -25,7 +25,8 @@ One entry per task or session, **newest at the top**. Entries before 2026-12-03 
 - Showcase (`--showcase_at`) gains a rock row, a tall-rock row and a ramp.
 - Then Keval: "I mean the forest shadow and shadow of animal on raft to make it alive". Added (D-031): a sun shadow map over 12 m round the raft on every quality (the rider shades its deck; near rocks and trees shade the raft and banks), deeper hero shade in shadow (30 %), and dappled forest shade on the banks in the bank shader (per-zone `shade`).
 **Result:** screenshots; perfect bot seeds 3 and 12 alive at the cap; no script errors. The shadow pass adds ~40k triangles: fps to check on the phone.
-**Next:** Keval's phone test, fps on Low.
+- Keval, 10 Dec: "getting average of 30 fps" (was ~55). The shadow map is now High only (Low: off), and the bank's leaf shade is one noise lookup without the stir.
+**Next:** Keval: fps on Low and on High.
 
 ---
 
